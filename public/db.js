@@ -14,7 +14,7 @@ export async function connect() {
   // ننتظر Firebase يعرف إذا في مستخدم مسجّل على هاد الجهاز؛ إذا لا، هوية مؤقتة لحد ما يعمل حساب
   let user = await new Promise(ok => { const u = A.onAuthStateChanged(auth, x => { u(); ok(x); }); });
   if (!user) user = (await A.signInAnonymously(auth)).user;
-  const uid = user.uid;
+  const uid = () => auth.currentUser.uid;
   const acct = () => ({ isAnon: auth.currentUser.isAnonymous, email: auth.currentUser.email || '', verified: !!auth.currentUser.emailVerified });
   const db = fs.getFirestore(app);
   const col = fs.collection(db, 'orders');
@@ -25,14 +25,14 @@ export async function connect() {
   const ratingCache = {};
 
   return {
-    uid,
+    get uid() { return uid(); },
     get account() { return acct(); },
     pushReady: !!(vapidKey && !vapidKey.startsWith('PASTE')),
     // إنشاء حساب: بنربط الهوية المؤقتة بإيميل وكلمة سر (نفس الـ uid، فالطلبات القديمة بتضل)
     async signUp(email, pass, profile) {
       const cred = A.EmailAuthProvider.credential(email, pass);
       await A.linkWithCredential(auth.currentUser, cred);
-      await fs.setDoc(fs.doc(db, 'users', uid), { name: profile.name, phone: profile.phone, adult: !!profile.adult, createdAt: Date.now() });
+      await fs.setDoc(fs.doc(db, 'users', uid()), { name: profile.name, phone: profile.phone, adult: !!profile.adult, createdAt: Date.now() });
       await A.sendEmailVerification(auth.currentUser, { url: location.origin + '/' });
     },
     async signIn(email, pass) { await A.signInWithEmailAndPassword(auth, email, pass); },
@@ -41,8 +41,8 @@ export async function connect() {
     // بعد ما يكبس على رابط التأكيد بالإيميل
     async refreshUser() { await auth.currentUser.reload(); await auth.currentUser.getIdToken(true); return acct(); },
     async signOut() { await A.signOut(auth); },
-    async loadProfile() { const s = await fs.getDoc(fs.doc(db, 'users', uid)); return s.exists() ? s.data() : null; },
-    saveProfile(p) { return fs.setDoc(fs.doc(db, 'users', uid), { name: p.name, phone: p.phone, adult: !!p.adult }, { merge: true }); },
+    async loadProfile() { const s = await fs.getDoc(fs.doc(db, 'users', uid())); return s.exists() ? s.data() : null; },
+    saveProfile(p) { return fs.setDoc(fs.doc(db, 'users', uid()), { name: p.name, phone: p.phone, adult: !!p.adult }, { merge: true }); },
     // آخر 100 طلب (للطلبات المفتوحة)
     listen(onData, onErr) {
       const q = fs.query(col, fs.orderBy('createdAt', 'desc'), fs.limit(100));
@@ -52,8 +52,8 @@ export async function connect() {
     listenMine(onData, onErr) {
       let a = [], b = [];
       const push = () => onData([...a, ...b]);
-      const u1 = fs.onSnapshot(fs.query(col, fs.where('by', '==', uid), fs.limit(200)), s => { a = docs(s); push(); }, onErr);
-      const u2 = fs.onSnapshot(fs.query(col, fs.where('courier', '==', uid), fs.limit(200)), s => { b = docs(s); push(); }, onErr);
+      const u1 = fs.onSnapshot(fs.query(col, fs.where('by', '==', uid()), fs.limit(200)), s => { a = docs(s); push(); }, onErr);
+      const u2 = fs.onSnapshot(fs.query(col, fs.where('courier', '==', uid()), fs.limit(200)), s => { b = docs(s); push(); }, onErr);
       return () => { u1(); u2(); };
     },
     // صاحب الطلب بينشر: الطلب العام + رقم تلفونه + كود تسليم سري، بخطوة وحدة
@@ -80,7 +80,7 @@ export async function connect() {
       return fs.runTransaction(db, async t => {
         const snap = await t.get(pub(id));
         if (!snap.exists() || snap.data().status !== 'open') return false;
-        t.update(pub(id), { status: 'taken', courier: uid, courierName: profile.name || '', takenAt: Date.now() });
+        t.update(pub(id), { status: 'taken', courier: uid(), courierName: profile.name || '', takenAt: Date.now() });
         t.update(priv(id), { courierPhone: profile.phone || '' });
         return true;
       });
@@ -135,16 +135,16 @@ export async function connect() {
       return fs.onSnapshot(q, s => onData(docs(s)), () => onData([]));
     },
     sendChat(id, text, name) {
-      return fs.addDoc(fs.collection(db, 'orders', id, 'msgs'), { from: uid, name: name || '', text: String(text).slice(0, 500), at: Date.now() });
+      return fs.addDoc(fs.collection(db, 'orders', id, 'msgs'), { from: uid(), name: name || '', text: String(text).slice(0, 500), at: Date.now() });
     },
     // إبلاغ عن طلب أو مستخدم
     report(orderId, reason) {
-      return fs.addDoc(fs.collection(db, 'reports'), { by: uid, orderId, reason: String(reason).slice(0, 500), at: Date.now() });
+      return fs.addDoc(fs.collection(db, 'reports'), { by: uid(), orderId, reason: String(reason).slice(0, 500), at: Date.now() });
     },
     // المرسل بيعلن إنه متاح هلأ (كل دقيقة)
-    ping() { return fs.setDoc(fs.doc(db, 'online', uid), { at: Date.now() }).catch(() => {}); },
+    ping() { return fs.setDoc(fs.doc(db, 'online', uid()), { at: Date.now() }).catch(() => {}); },
     // المرسل بيطفّي حالة متاح
-    offline() { return fs.setDoc(fs.doc(db, 'online', uid), { at: 0 }).catch(() => {}); },
+    offline() { return fs.setDoc(fs.doc(db, 'online', uid()), { at: 0 }).catch(() => {}); },
     // قديش مرسل كان فاتح التطبيق بآخر دقيقتين
     async onlineCount() {
       const q = fs.query(fs.collection(db, 'online'), fs.where('at', '>', Date.now() - 120000));
@@ -155,7 +155,7 @@ export async function connect() {
     listenLive(id, onData) { return fs.onSnapshot(fs.doc(db, 'orders', id, 'live', 'pos'), s => onData(s.exists() ? s.data() : null), () => onData(null)); },
     // هل الإدارة حظرت هاد المستخدم؟
     async isBlocked() {
-      try { const s = await fs.getDoc(fs.doc(db, 'blocked', uid)); return s.exists(); } catch (e) { return false; }
+      try { const s = await fs.getDoc(fs.doc(db, 'blocked', uid())); return s.exists(); } catch (e) { return false; }
     },
     async del(id) {
       const b = fs.writeBatch(db);
@@ -177,10 +177,10 @@ export async function connect() {
       const token = await getToken(messaging, { vapidKey, serviceWorkerRegistration: reg });
       let lang = 'ar'; try { lang = localStorage.getItem('shlihli-lang') || 'ar'; } catch (e) {}
       const data = { token, lang, updatedAt: Date.now() }; if (asCourier) data.courier = true;
-      await fs.setDoc(fs.doc(db, 'tokens', uid), data, { merge: true });
+      await fs.setDoc(fs.doc(db, 'tokens', uid()), data, { merge: true });
       onMessage(messaging, () => {});   // التطبيق مفتوح: الصفحة نفسها بترن
       return 'ok';
     },
-    async disablePush() { await fs.deleteDoc(fs.doc(db, 'tokens', uid)); }
+    async disablePush() { await fs.deleteDoc(fs.doc(db, 'tokens', uid())); }
   };
 }
