@@ -92,7 +92,10 @@ export async function connect() {
     const functions = getFunctions(app, 'europe-west1');
     const deliverOrder = httpsCallable(functions, 'deliverOrder');
     const result = await deliverOrder({ id, code: String(code || '') });
-    return result.data;
+    if (!result.data.success) {
+  throw new Error('Incorrect delivery code.');
+}
+return result.data;
   }
 
   const data = { status, [status + 'At']: Date.now() };
