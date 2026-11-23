@@ -86,11 +86,18 @@ export async function connect() {
       });
     },
     // استلمت / وصّلت. "وصّلت" بتنقبل بس مع كود التسليم الصح (السيرفر بيفحص)
-    step(id, status, code) {
-      const data = { status, [status + 'At']: Date.now() };
-      if (status === 'delivered') data.code = String(code || '');
-      return fs.updateDoc(pub(id), data);
-    },
+    async step(id, status, code) {
+  if (status === 'delivered') {
+    const { getFunctions, httpsCallable } = await SDK('functions');
+    const functions = getFunctions(app, 'europe-west1');
+    const deliverOrder = httpsCallable(functions, 'deliverOrder');
+    const result = await deliverOrder({ id, code: String(code || '') });
+    return result.data;
+  }
+
+  const data = { status, [status + 'At']: Date.now() };
+  return fs.updateDoc(pub(id), data);
+},
     // صاحب الطلب بيقيّم المرسل مرة وحدة بعد التسليم
     rate(id, courier, stars) {
       const cref = fs.doc(db, 'couriers', courier);
