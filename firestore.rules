@@ -40,12 +40,7 @@ service cloud.firestore {
           && resource.data.status == 'taken' && request.resource.data.status == 'picked'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'pickedAt']))
         ||
-        // المرسل اللي أخذ الطلب: وصّلت، بس مع كود التسليم الصح
-        (resource.data.courier == request.auth.uid
-          && resource.data.status == 'picked' && request.resource.data.status == 'delivered'
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'deliveredAt', 'code'])
-          && request.resource.data.code == get(/databases/$(database)/documents/orders/$(id)/secret/code).data.code)
-        ||
+        
         // صاحب الطلب بيقيّم المرسل مرة وحدة بعد التسليم (1 لـ 5)
         (resource.data.by == request.auth.uid
           && resource.data.status == 'delivered'
