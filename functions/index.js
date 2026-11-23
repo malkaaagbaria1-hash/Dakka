@@ -1,5 +1,6 @@
 // إشعارات Dakka: بتوصل حتى لو التطبيق مسكّر
 const { onDocumentCreated, onDocumentUpdated } = require('firebase-functions/v2/firestore');
+const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
 const { getMessaging } = require('firebase-admin/messaging');
@@ -60,4 +61,51 @@ exports.notifyStatus = onDocumentUpdated({ document: 'orders/{id}', region: REGI
     const t = await tokenOf(db, a.courier);
     if (t) await send(db, [t], l => ({ title: tx(l).cancelled, body: route(b) + (b.cancelReason ? ' · ' + b.cancelReason : '') }), `/?role=drv`, id);
   }
+});
+
+// التحقق من كود التسليم على السيرفر
+exports.deliverOrder = onCall({ region: REGION }, async (request) => {
+  if (!request.auth) {
+    throw new HttpsError('unauthenticated', 'Please sign in.');
+  }
+
+  const id = request.data?.id;
+  const code = String(request.data?.code ?? '');
+
+  if (typeof id !== 'string' || !id || !/^\d{4}$/.test(code)) {
+    throw new HttpsError('invalid-argument', 'Invalid order or code.');
+  }
+
+  const db = getFirestore();
+  const ref = db.collection('orders').doc(id);
+  const secretRef = ref.collection('secret').doc('code');
+    return db.runTransaction(async (t) => {
+    const orderSnap = await t.get(ref);
+    const secretSnap = await t.get(secretRef);
+
+    if (!orderSnap.exists || !secretSnap.exists) {
+      throw new HttpsError('not-found', 'Order not found.');
+    }
+
+    const order = orderSnap.data();
+
+    if (order.courier !== request.auth.uid) {
+      throw new HttpsError('permission-denied', 'Not your order.');
+    }
+
+    if (order.status !== 'picked') {
+      throw new HttpsError('failed-precondition', 'Order is not ready.');
+    }
+
+    if (secretSnap.get('code') !== code) {
+      throw new HttpsError('permission-denied', 'Incorrect delivery code.');
+    }
+
+    t.update(ref, {
+      status: 'delivered',
+      deliveredAt: Date.now()
+    });
+
+    return { success: true };
+  });
 });
