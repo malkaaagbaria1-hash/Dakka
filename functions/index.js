@@ -79,10 +79,16 @@ exports.deliverOrder = onCall({ region: REGION }, async (request) => {
   const db = getFirestore();
   const ref = db.collection('orders').doc(id);
   const secretRef = ref.collection('secret').doc('code');
+  const attemptsRef = ref.collection('secret').doc('attempts');
     return db.runTransaction(async (t) => {
     const orderSnap = await t.get(ref);
     const secretSnap = await t.get(secretRef);
-
+    const attemptsSnap = await t.get(attemptsRef);
+      
+    const attempts = attemptsSnap.exists ? attemptsSnap.data().count || 0 : 0;
+if (attempts >= 5) {
+  throw new HttpsError('resource-exhausted', 'Too many attempts.');
+}
     if (!orderSnap.exists || !secretSnap.exists) {
       throw new HttpsError('not-found', 'Order not found.');
     }
@@ -97,9 +103,10 @@ exports.deliverOrder = onCall({ region: REGION }, async (request) => {
       throw new HttpsError('failed-precondition', 'Order is not ready.');
     }
 
-    if (secretSnap.get('code') !== code) {
-      throw new HttpsError('permission-denied', 'Incorrect delivery code.');
-    }
+   if (secretSnap.get('code') !== code) {
+  t.set(attemptsRef, { count: attempts + 1 });
+  return { success: false, reason: 'incorrect-code' };
+}
 
     t.update(ref, {
       status: 'delivered',
