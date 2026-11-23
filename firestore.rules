@@ -1,0 +1,222 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signed() { return request.auth != null; }
+    function orderPath(id)  { return /databases/$(database)/documents/orders/$(id); }
+    function order(id)      { return get(orderPath(id)).data; }
+    function orderAfter(id) { return getAfter(orderPath(id)).data; }
+    function party(id)      { return order(id).by == request.auth.uid || order(id).courier == request.auth.uid; }
+    // الإدارة: بس حساب Google تبع صاحب Dakka
+    function isAdmin()      { return request.auth != null && request.auth.token.email == 'muhammadfadous28@gmail.com' && request.auth.token.email_verified == true; }
+    // مستخدم محظور ما بيقدر ينشر، ولا ياخذ طلب، ولا يبعت بالشات
+    function notBlocked()   { return !exists(/databases/$(database)/documents/blocked/$(request.auth.uid)); }
+
+    match /orders/{id} {
+      // كل المستخدمين بيشوفوا الطلبات (بدون أرقام تلفون وبدون كود التسليم)
+      allow read: if signed();
+
+      // صاحب الطلب بينشر طلب جديد باسمه، وحالته "open"
+      allow create: if signed()
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.status == 'open'
+        && request.resource.data.courier == null
+        && !('phone' in request.resource.data)
+        && !('code' in request.resource.data)
+        && !('rating' in request.resource.data)
+        && notBlocked();
+
+      allow update: if signed() && (
+        // مرسل بياخد طلب لسا مفتوح (أول واحد بس)
+        (resource.data.status == 'open'
+          && request.resource.data.status == 'taken'
+          && request.resource.data.courier == request.auth.uid
+          && notBlocked()
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['status', 'courier', 'courierName', 'takenAt']))
+        ||
+        // المرسل اللي أخذ الطلب: استلمت
+        (resource.data.courier == request.auth.uid
+          && resource.data.status == 'taken' && request.resource.data.status == 'picked'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'pickedAt']))
+        ||
+        // المرسل اللي أخذ الطلب: وصّلت، بس مع كود التسليم الصح
+        (resource.data.courier == request.auth.uid
+          && resource.data.status == 'picked' && request.resource.data.status == 'delivered'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'deliveredAt', 'code'])
+          && request.resource.data.code == get(/databases/$(database)/documents/orders/$(id)/secret/code).data.code)
+        ||
+        // صاحب الطلب بيقيّم المرسل مرة وحدة بعد التسليم (1 لـ 5)
+        (resource.data.by == request.auth.uid
+          && resource.data.status == 'delivered'
+          && !('rating' in resource.data)
+          && request.resource.data.rating is int
+          && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rating', 'ratedAt']))
+        ||
+        // المرسل بيقيّم صاحب الطلب مرة وحدة بعد التسليم (1 لـ 5)
+        (resource.data.courier == request.auth.uid
+          && resource.data.status == 'delivered'
+          && !('courierRating' in resource.data)
+          && request.resource.data.courierRating is int
+          && request.resource.data.courierRating >= 1 && request.resource.data.courierRating <= 5
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['courierRating']))
+        ||
+        // صاحب الطلب بيلغي طلبه قبل ما المرسل يستلمه
+        (resource.data.by == request.auth.uid
+          && resource.data.status in ['open', 'taken']
+          && request.resource.data.status == 'cancelled'
+          && request.resource.data.cancelReason is string && request.resource.data.cancelReason.size() <= 200
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'cancelReason', 'cancelledAt']))
+      );
+
+      // صاحب الطلب بيحذف طلبه إذا لسا ما انقبل أو بعد ما انوصل
+      allow delete: if isAdmin() || (signed()
+        && resource.data.by == request.auth.uid
+        && resource.data.status in ['open', 'delivered', 'cancelled']);
+
+      // أرقام التلفون: بس صاحب الطلب والمرسل اللي أخذ الطلب بيشوفوها
+      match /private/{doc} {
+        allow read: if isAdmin() || (signed() && party(id));
+        allow create: if signed() && orderAfter(id).by == request.auth.uid;
+        allow update: if signed()
+          && orderAfter(id).courier == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['courierPhone']);
+        allow delete: if isAdmin() || (signed() && order(id).by == request.auth.uid);
+      }
+
+      // كود التسليم: بس صاحب الطلب بيشوفه (المرسل لازم ياخده من المستلم)
+      match /secret/{doc} {
+        allow read: if signed() && order(id).by == request.auth.uid;
+        allow create: if signed() && orderAfter(id).by == request.auth.uid
+          && request.resource.data.keys().hasOnly(['code']) && request.resource.data.code is string;
+        allow delete: if isAdmin() || (signed() && order(id).by == request.auth.uid);
+      }
+
+      // موقع المرسل المباشر: المرسل بيكتب وهو بالطريق، وصاحب الطلب بيشوف
+      match /live/{doc} {
+        allow read: if signed() && party(id);
+        allow write: if signed() && order(id).courier == request.auth.uid
+          && order(id).status in ['taken', 'picked']
+          && request.resource.data.keys().hasOnly(['lat', 'lng', 'at'])
+          && request.resource.data.lat is number && request.resource.data.lng is number;
+      }
+
+      // شات: بس صاحب الطلب والمرسل
+      match /msgs/{m} {
+        allow read: if signed() && party(id);
+        allow create: if signed() && party(id) && notBlocked()
+          && request.resource.data.from == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 500
+          && request.resource.data.keys().hasOnly(['from', 'name', 'text', 'at']);
+      }
+    }
+
+    // تقييم المرسلين: بيتحدّث بس مع تقييم حقيقي لطلب انوصل
+    match /couriers/{cid} {
+      allow read: if signed();
+      allow write: if signed()
+        && request.resource.data.keys().hasOnly(['sum', 'count', 'lastOrder'])
+        && orderAfter(request.resource.data.lastOrder).courier == cid
+        && orderAfter(request.resource.data.lastOrder).by == request.auth.uid
+        && !('rating' in order(request.resource.data.lastOrder))
+        && request.resource.data.sum == (resource == null ? 0 : resource.data.sum) + orderAfter(request.resource.data.lastOrder).rating
+        && request.resource.data.count == (resource == null ? 0 : resource.data.count) + 1;
+    }
+
+    // تقييم أصحاب الطلبات (من المرسلين): بيتحدّث بس مع تقييم حقيقي لطلب انوصل
+    match /senders/{sid} {
+      allow read: if signed();
+      allow write: if signed()
+        && request.resource.data.keys().hasOnly(['sum', 'count', 'lastOrder'])
+        && orderAfter(request.resource.data.lastOrder).by == sid
+        && orderAfter(request.resource.data.lastOrder).courier == request.auth.uid
+        && !('courierRating' in order(request.resource.data.lastOrder))
+        && request.resource.data.sum == (resource == null ? 0 : resource.data.sum) + orderAfter(request.resource.data.lastOrder).courierRating
+        && request.resource.data.count == (resource == null ? 0 : resource.data.count) + 1;
+    }
+
+    // بلاغات: كل واحد بيقدر يبلّغ، ومحدا بيقرأها غير الإدارة (من الـ Console)
+    match /reports/{r} {
+      allow read, delete: if isAdmin();
+      allow create: if signed()
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() <= 500;
+    }
+
+    // ================= النسخة الأساسية (للجامعة): مجموعة منفصلة basic_orders =================
+    function bPath(id)     { return /databases/$(database)/documents/basic_orders/$(id); }
+    function bOrder(id)    { return get(bPath(id)).data; }
+    function bOrderAfter(id) { return getAfter(bPath(id)).data; }
+
+    match /basic_orders/{id} {
+      allow read: if signed();
+      allow create: if signed()
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.status == 'open'
+        && request.resource.data.courier == null
+        && !('phone' in request.resource.data);
+      allow update: if signed() && (
+        (resource.data.status == 'open'
+          && request.resource.data.status == 'taken'
+          && request.resource.data.courier == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['status', 'courier', 'courierName', 'takenAt']))
+        ||
+        (resource.data.courier == request.auth.uid
+          && ((resource.data.status == 'taken' && request.resource.data.status == 'picked')
+              || (resource.data.status == 'picked' && request.resource.data.status == 'delivered'))
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['status', 'pickedAt', 'deliveredAt']))
+      );
+      allow delete: if signed()
+        && resource.data.by == request.auth.uid
+        && resource.data.status in ['open', 'delivered'];
+
+      match /private/{doc} {
+        allow read: if signed()
+          && (bOrder(id).by == request.auth.uid || bOrder(id).courier == request.auth.uid);
+        allow create: if signed() && bOrderAfter(id).by == request.auth.uid;
+        allow update: if signed()
+          && bOrderAfter(id).courier == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['courierPhone']);
+        allow delete: if signed() && bOrder(id).by == request.auth.uid;
+      }
+    }
+
+    match /basic_tokens/{uid} {
+      allow read: if false;
+      allow write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // حسابات المستخدمين: كل واحد بيقرأ ويكتب تبعه بس، والإدارة بتقرأ
+    match /users/{uid} {
+      allow read: if signed() && (request.auth.uid == uid || isAdmin());
+      allow write: if signed() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'phone', 'adult', 'createdAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60
+        && request.resource.data.phone is string && request.resource.data.phone.size() <= 20;
+    }
+
+    // المرسلين المتاحين هلأ: كل واحد بيكتب وقته بس
+    match /online/{uid} {
+      allow read: if signed();
+      allow write: if signed() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at is int;
+    }
+
+    // المحظورين: الإدارة بس بتكتب، وكل مستخدم بيقدر يعرف إذا هو محظور
+    match /blocked/{uid} {
+      allow read: if isAdmin() || (signed() && request.auth.uid == uid);
+      allow write: if isAdmin();
+    }
+
+    // توكنات الإشعارات: كل واحد بيكتب تبعه بس، ومحدا بيقرأها (السيرفر بس)
+    match /tokens/{uid} {
+      allow read: if false;
+      allow write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}
