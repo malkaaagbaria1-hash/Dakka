@@ -44,10 +44,29 @@ exports.notifyCouriers = onDocumentCreated({ document: 'orders/{id}', region: RE
   const o = event.data && event.data.data();
   if (!o || o.status !== 'open') return;
   const db = getFirestore();
-  // لكل المرسلين، حتى اللي نسيوا يكبسوا "ابدأ العمل"
-  const snap = await db.collection('tokens').where('courier', '==', true).get();
-  const items = snap.docs.filter(d => d.id !== o.by)
-    .map(d => ({ uid: d.id, token: d.get('token'), lang: d.get('lang') || 'ar' })).filter(x => x.token);
+    // إرسال الإشعارات للمرسلين المتاحين فقط
+  const onlineSnap = await db.collection('online').get();
+  const now = Date.now();
+
+  const onlineIds = new Set(
+    onlineSnap.docs
+      .filter(d => d.get('at') > 0
+        && d.get('at') <= now
+        && now - d.get('at') < 120000)
+      .map(d => d.id)
+  );
+
+  const snap = await db.collection('tokens')
+    .where('courier', '==', true).get();
+
+  const items = snap.docs
+    .filter(d => d.id !== o.by && onlineIds.has(d.id))
+    .map(d => ({
+      uid: d.id,
+      token: d.get('token'),
+      lang: d.get('lang') || 'ar'
+    }))
+    .filter(x => x.token);
   if (!items.length) return;
   const id = event.params.id;
   await send(db, items, l => ({ title: tx(l).newT(o.price), body: `${route(o)} · ${tx(l).at} ${o.time}` }), `/?role=drv&o=${id}`, id);
