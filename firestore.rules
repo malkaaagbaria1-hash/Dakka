@@ -210,7 +210,9 @@ service cloud.firestore {
     match /online/{uid} {
       allow read: if signed();
       allow write: if signed() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at is int;
+        && request.resource.data.keys().hasOnly(['at'])
+    && request.resource.data.at is int
+    && (notBlocked() || request.resource.data.at == 0);
     }
 
     // المحظورين: الإدارة بس بتكتب، وكل مستخدم بيقدر يعرف إذا هو محظور
