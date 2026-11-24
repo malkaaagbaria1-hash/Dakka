@@ -75,7 +75,7 @@ service cloud.firestore {
       match /private/{doc} {
         allow read: if isAdmin() || (signed() && party(id));
         allow create: if signed() && orderAfter(id).by == request.auth.uid;
-        allow update: if signed()
+        allow update: if signed() && notBlocked()     
           && orderAfter(id).courier == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['courierPhone']);
         allow delete: if isAdmin() || (signed() && order(id).by == request.auth.uid);
@@ -85,7 +85,9 @@ service cloud.firestore {
       match /secret/code {
         allow read: if signed() && order(id).by == request.auth.uid;
         allow create: if signed() && orderAfter(id).by == request.auth.uid
-          && request.resource.data.keys().hasOnly(['code']) && request.resource.data.code is string;
+         && request.resource.data.keys().hasOnly(['code'])
+&& request.resource.data.code is string
+&& request.resource.data.code.matches('^[0-9]{4}$');
         allow delete: if isAdmin() || (signed() && order(id).by == request.auth.uid);
       }
 
@@ -96,7 +98,7 @@ service cloud.firestore {
       // موقع المرسل المباشر: المرسل بيكتب وهو بالطريق، وصاحب الطلب بيشوف
       match /live/{doc} {
         allow read: if signed() && party(id);
-        allow write: if signed() && order(id).courier == request.auth.uid
+        allow write: if signed() && notBlocked() && order(id).courier == request.auth.uid
           && order(id).status in ['taken', 'picked']
           && request.resource.data.keys().hasOnly(['lat', 'lng', 'at'])
           && request.resource.data.lat is number && request.resource.data.lng is number;
