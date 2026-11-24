@@ -147,6 +147,7 @@ service cloud.firestore {
       allow create: if signed()
         && request.resource.data.by == request.auth.uid
         && request.resource.data.reason is string
+        && request.resource.data.reason.size() > 0
         && request.resource.data.reason.size() <= 500;
     }
 
