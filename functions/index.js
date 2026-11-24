@@ -85,6 +85,14 @@ exports.deliverOrder = onCall({ region: REGION }, async (request) => {
     const secretSnap = await t.get(secretRef);
     const attemptsSnap = await t.get(attemptsRef);
       
+      const blockedSnap = await t.get(
+  db.collection('blocked').doc(request.auth.uid)
+);
+
+if (blockedSnap.exists) {
+  throw new HttpsError('permission-denied', 'Account is blocked.');
+}
+      
     const attempts = attemptsSnap.exists ? attemptsSnap.data().count || 0 : 0;
 if (attempts >= 5) {
   throw new HttpsError('resource-exhausted', 'Too many attempts.');
