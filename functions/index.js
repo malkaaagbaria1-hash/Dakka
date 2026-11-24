@@ -116,10 +116,7 @@ if (blockedSnap.exists) {
   throw new HttpsError('permission-denied', 'Account is blocked.');
 }
       
-    const attempts = attemptsSnap.exists ? attemptsSnap.data().count || 0 : 0;
-if (attempts >= 5) {
-  throw new HttpsError('resource-exhausted', 'Too many attempts.');
-}
+
     if (!orderSnap.exists || !secretSnap.exists) {
       throw new HttpsError('not-found', 'Order not found.');
     }
@@ -133,6 +130,11 @@ if (attempts >= 5) {
     if (order.status !== 'picked') {
       throw new HttpsError('failed-precondition', 'Order is not ready.');
     }
+      
+const attempts = attemptsSnap.exists ? attemptsSnap.data().count || 0 : 0;
+if (attempts >= 5) {
+  throw new HttpsError('resource-exhausted', 'Too many attempts.');
+}
 
    if (secretSnap.get('code') !== code) {
   t.set(attemptsRef, { count: attempts + 1 });
