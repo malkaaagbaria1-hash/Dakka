@@ -26,11 +26,12 @@ service cloud.firestore {
         && !('rating' in request.resource.data)
         && notBlocked();
 
-      allow update: if signed() && (
+      allow update: if signed() && notBlocked() && (
         // مرسل بياخد طلب لسا مفتوح (أول واحد بس)
         (resource.data.status == 'open'
           && request.resource.data.status == 'taken'
           && request.resource.data.courier == request.auth.uid
+          && resource.data.by != request.auth.uid
           && notBlocked()
           && request.resource.data.diff(resource.data).affectedKeys()
                .hasOnly(['status', 'courier', 'courierName', 'takenAt']))
