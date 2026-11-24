@@ -48,39 +48,55 @@ async function tokenOf(db, uid) {
   return d.exists && d.get('token') ? { uid, token: d.get('token'), lang: d.get('lang') || 'ar' } : null;
 }
 
-// طلب جديد: لكل المرسلين
-exports.notifyCouriers = onDocumentCreated({ document: 'orders/{id}', region: REGION }, async event => {
-  const o = event.data && event.data.data();
-  if (!o || o.status !== 'open') return;
-  const db = getFirestore();
-    // إرسال الإشعارات للمرسلين المتاحين فقط
-  const onlineSnap = await db.collection('online').get();
-  const now = Date.now();
+// طلب جديد: إرسال إشعارات للسائقين المتاحين للعمل
+exports.notifyCouriers = onDocumentCreated(
+  { document: 'orders/{id}', region: REGION },
+  async event => {
+    const o = event.data && event.data.data();
 
-  const onlineIds = new Set(
-    onlineSnap.docs
-      .filter(d => d.get('at') > 0
-        && d.get('at') <= now
-        && now - d.get('at') < 120000)
-      .map(d => d.id)
-  );
+    if (!o || o.status !== 'open') return;
 
-  const snap = await db.collection('tokens')
-    .where('courier', '==', true).get();
+    const db = getFirestore();
 
-  const items = snap.docs
-    .filter(d => d.id !== o.by && onlineIds.has(d.id))
-    .map(d => ({
-      uid: d.id,
-      token: d.get('token'),
-      lang: d.get('lang') || 'ar'
-    }))
-    .filter(x => x.token);
-  if (!items.length) return;
-  const id = event.params.id;
-  await send(db, items, l => ({ title: tx(l).newT(o.price), body: `${route(o)} · ${tx(l).at} ${o.time}` }), `/?role=drv&o=${id}`, id);
-});
+    // السائقون الذين اختاروا بدء العمل
+    const onlineSnap = await db.collection('online')
+      .where('available', '==', true)
+      .get();
 
+    const availableIds = new Set(
+      onlineSnap.docs.map(d => d.id)
+    );
+
+    // حسابات السائقين المفعّلين للإشعارات
+    const snap = await db.collection('tokens')
+      .where('courier', '==', true)
+      .get();
+
+    const items = snap.docs
+      .filter(d => d.id !== o.by && availableIds.has(d.id))
+      .map(d => ({
+        uid: d.id,
+        token: d.get('token'),
+        lang: d.get('lang') || 'ar'
+      }))
+      .filter(x => x.token);
+
+    if (!items.length) return;
+
+    const id = event.params.id;
+
+    await send(
+      db,
+      items,
+      l => ({
+        title: tx(l).newT(o.price),
+        body: `${route(o)} · ${tx(l).at} ${o.time}`
+      }),
+      `/?role=drv&o=${id}`,
+      id
+    );
+  }
+);
 // تغيّر حالة الطلب: لصاحب الطلب (قبول، استلام، تسليم) وللمرسل (إلغاء)
 exports.notifyStatus = onDocumentUpdated({ document: 'orders/{id}', region: REGION }, async event => {
   const a = event.data.before.data(), b = event.data.after.data();
