@@ -81,12 +81,16 @@ service cloud.firestore {
       }
 
       // كود التسليم: بس صاحب الطلب بيشوفه (المرسل لازم ياخده من المستلم)
-      match /secret/{doc} {
+      match /secret/code {
         allow read: if signed() && order(id).by == request.auth.uid;
         allow create: if signed() && orderAfter(id).by == request.auth.uid
           && request.resource.data.keys().hasOnly(['code']) && request.resource.data.code is string;
         allow delete: if isAdmin() || (signed() && order(id).by == request.auth.uid);
       }
+
+      match /secret/attempts {
+  allow read, write: if false;
+}
 
       // موقع المرسل المباشر: المرسل بيكتب وهو بالطريق، وصاحب الطلب بيشوف
       match /live/{doc} {
