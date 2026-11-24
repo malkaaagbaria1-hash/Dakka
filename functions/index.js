@@ -16,6 +16,8 @@ const tx = l => TXT[l] || TXT.ar;
 const route = o => `${o.rest ? o.rest + ': ' : ''}${o.from} ← ${o.to}`;
 
 async function send(db, items, build, link, orderId) {
+  link = new URL(link, 'https://dakka-app.web.app').href;
+  
   const blocked = await db.collection('blocked').get();
   const blockedIds = new Set(blocked.docs.map(d => d.id));
   items = items.filter(x => !blockedIds.has(x.uid));
@@ -29,7 +31,7 @@ async function send(db, items, build, link, orderId) {
       webpush: { fcmOptions: { link }, notification: { icon: '/icon-192.png', badge: '/icon-192.png', tag: orderId, renotify: true } }
     })));
     // نظّف التوكنات اللي ما عادت شغالة
-    await Promise.all(res.responses.map((r, k) => !r.success && /registration-token-not-registered|invalid-registration-token|invalid-argument/.test((r.error && r.error.code) || '')
+    await Promise.all(res.responses.map((r, k) => !r.success && /registration-token-not-registered|invalid-registration-token/.test((r.error && r.error.code) || '')
       ? db.collection('tokens').doc(chunk[k].uid).delete() : null));
   }
 }
