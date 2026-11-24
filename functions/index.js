@@ -16,6 +16,10 @@ const tx = l => TXT[l] || TXT.ar;
 const route = o => `${o.rest ? o.rest + ': ' : ''}${o.from} ← ${o.to}`;
 
 async function send(db, items, build, link, orderId) {
+  const blocked = await db.collection('blocked').get();
+  const blockedIds = new Set(blocked.docs.map(d => d.id));
+  items = items.filter(x => !blockedIds.has(x.uid));
+  
   for (let i = 0; i < items.length; i += 500) {
     const chunk = items.slice(i, i + 500);
     const res = await getMessaging().sendEach(chunk.map(x => ({
