@@ -32,7 +32,14 @@ async function send(db, items, build, link, orderId) {
     })));
     // نظّف التوكنات اللي ما عادت شغالة
     await Promise.all(res.responses.map((r, k) => !r.success && /registration-token-not-registered|invalid-registration-token/.test((r.error && r.error.code) || '')
-      ? db.collection('tokens').doc(chunk[k].uid).delete() : null));
+      ? db.runTransaction(async t => {
+    const ref = db.collection('tokens').doc(chunk[k].uid);
+    const snap = await t.get(ref);
+
+    if (snap.exists && snap.get('token') === chunk[k].token) {
+      t.delete(ref);
+    }
+  }) : null));
   }
 }
 async function tokenOf(db, uid) {
