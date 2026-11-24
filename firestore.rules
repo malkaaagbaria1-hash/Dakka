@@ -158,15 +158,16 @@ service cloud.firestore {
 
     match /basic_orders/{id} {
       allow read: if signed();
-      allow create: if signed()
+      allow create: if signed() && notBlocked()
         && request.resource.data.by == request.auth.uid
         && request.resource.data.status == 'open'
         && request.resource.data.courier == null
         && !('phone' in request.resource.data);
-      allow update: if signed() && (
+      allow update: if signed() && notBlocked() && (
         (resource.data.status == 'open'
           && request.resource.data.status == 'taken'
           && request.resource.data.courier == request.auth.uid
+          && resource.data.by != request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys()
                .hasOnly(['status', 'courier', 'courierName', 'takenAt']))
         ||
