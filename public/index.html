@@ -622,8 +622,27 @@ function needVerify(){if(verified())return false;if(api.account.isAnon)openAcct(
 $('acctBtn').onclick=()=>{const a=api.account;$('apInfo').innerHTML=`👤 <b>${esc(profile.name||'')}</b><br>📞 <span dir="ltr">${esc(profile.phone||'')}</span><br>📧 <span dir="ltr">${esc(a.email)}</span> ${a.verified?'✅':'⏳'}`;$('acctPanel').classList.remove('hide');};
 $('apX').onclick=()=>$('acctPanel').classList.add('hide');
 $('apEdit').onclick=()=>{$('acctPanel').classList.add('hide');askProfile();};
-$('apOut').onclick=async()=>{if(!confirm(T('outQ')))return;try{await api.signOut();}catch(_){}try{localStorage.removeItem('shlihli-profile');}catch(_){}location.reload();};
-/* ---------- install to home screen ---------- */
+$('apOut').onclick = async () => {
+  if (!confirm(T('outQ'))) return;
+
+  const b = $('apOut');
+  b.disabled = true;
+
+  try {
+    await api.signOut();
+
+    try {
+      localStorage.removeItem('shlihli-profile');
+      localStorage.removeItem('shlihli-push');
+    } catch (_) {}
+
+    location.reload();
+  } catch (err) {
+    console.error(err);
+    toast(T('errSend'));
+    b.disabled = false;
+  }
+};/* ---------- install to home screen ---------- */
 (function(){let ev=null;const box=$('installBox');
   const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
   const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
