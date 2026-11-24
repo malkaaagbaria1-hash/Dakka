@@ -208,12 +208,19 @@ service cloud.firestore {
 
     // المرسلين المتاحين هلأ: كل واحد بيكتب وقته بس
     match /online/{uid} {
-      allow read: if signed();
-      allow write: if signed() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['at'])
+  allow read: if signed();
+
+  allow create, update: if signed()
+    && request.auth.uid == uid
+    && request.resource.data.keys().hasOnly(['at', 'available'])
+    && request.resource.data.keys().hasAll(['at', 'available'])
     && request.resource.data.at is int
-    && (notBlocked() || request.resource.data.at == 0);
-    }
+    && request.resource.data.at >= 0
+    && request.resource.data.available is bool
+    && (notBlocked() ||
+        (request.resource.data.at == 0 &&
+         request.resource.data.available == false));
+}
 
     // المحظورين: الإدارة بس بتكتب، وكل مستخدم بيقدر يعرف إذا هو محظور
     match /blocked/{uid} {
