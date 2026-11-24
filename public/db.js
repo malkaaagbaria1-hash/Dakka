@@ -40,7 +40,15 @@ export async function connect() {
     resendVerify() { return A.sendEmailVerification(auth.currentUser, { url: location.origin + '/' }); },
     // بعد ما يكبس على رابط التأكيد بالإيميل
     async refreshUser() { await auth.currentUser.reload(); await auth.currentUser.getIdToken(true); return acct(); },
-    async signOut() { await A.signOut(auth); },
+    async signOut() {
+  const currentUid = auth.currentUser?.uid;
+
+  if (currentUid) {
+    await fs.deleteDoc(fs.doc(db, 'tokens', currentUid));
+  }
+
+  await A.signOut(auth);
+},
     async loadProfile() { const s = await fs.getDoc(fs.doc(db, 'users', uid())); return s.exists() ? s.data() : null; },
     saveProfile(p) { return fs.setDoc(fs.doc(db, 'users', uid()), { name: p.name, phone: p.phone, adult: !!p.adult }, { merge: true }); },
     // آخر 100 طلب (للطلبات المفتوحة)
