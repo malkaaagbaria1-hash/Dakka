@@ -186,7 +186,12 @@ return result.data;
       const messaging = getMessaging(app);
       const token = await getToken(messaging, { vapidKey, serviceWorkerRegistration: reg });
       let lang = 'ar'; try { lang = localStorage.getItem('shlihli-lang') || 'ar'; } catch (e) {}
-      const data = { token, lang, updatedAt: Date.now() }; if (asCourier) data.courier = true;
+      const data = {
+        token,
+        lang,
+        updatedAt: Date.now(),
+        courier: Boolean(asCourier)
+};
       await fs.setDoc(fs.doc(db, 'tokens', uid()), data, { merge: true });
       onMessage(messaging, () => {});   // التطبيق مفتوح: الصفحة نفسها بترن
       return 'ok';
