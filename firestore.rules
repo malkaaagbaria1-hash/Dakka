@@ -118,7 +118,8 @@ service cloud.firestore {
     // تقييم المرسلين: بيتحدّث بس مع تقييم حقيقي لطلب انوصل
     match /couriers/{cid} {
       allow read: if signed();
-      allow write: if signed()
+      allow write: if signed() && notBlocked()
+        && orderAfter(request.resource.data.lastOrder).status == 'delivered'
         && request.resource.data.keys().hasOnly(['sum', 'count', 'lastOrder'])
         && orderAfter(request.resource.data.lastOrder).courier == cid
         && orderAfter(request.resource.data.lastOrder).by == request.auth.uid
@@ -130,7 +131,8 @@ service cloud.firestore {
     // تقييم أصحاب الطلبات (من المرسلين): بيتحدّث بس مع تقييم حقيقي لطلب انوصل
     match /senders/{sid} {
       allow read: if signed();
-      allow write: if signed()
+      allow write: if signed() && notBlocked()
+        && orderAfter(request.resource.data.lastOrder).status == 'delivered'
         && request.resource.data.keys().hasOnly(['sum', 'count', 'lastOrder'])
         && orderAfter(request.resource.data.lastOrder).by == sid
         && orderAfter(request.resource.data.lastOrder).courier == request.auth.uid
