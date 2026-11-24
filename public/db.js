@@ -41,14 +41,19 @@ export async function connect() {
     // بعد ما يكبس على رابط التأكيد بالإيميل
     async refreshUser() { await auth.currentUser.reload(); await auth.currentUser.getIdToken(true); return acct(); },
     async signOut() {
-  const currentUid = auth.currentUser?.uid;
+  const currentUid = uid();
 
-  if (currentUid) {
-    await fs.deleteDoc(fs.doc(db, 'tokens', currentUid));
-  }
+  await fs.setDoc(
+    fs.doc(db, 'online', currentUid),
+    { at: 0, available: false },
+    { merge: true }
+  );
+
+  await fs.deleteDoc(fs.doc(db, 'tokens', currentUid));
 
   await A.signOut(auth);
 },
+  
     async loadProfile() { const s = await fs.getDoc(fs.doc(db, 'users', uid())); return s.exists() ? s.data() : null; },
     saveProfile(p) { return fs.setDoc(fs.doc(db, 'users', uid()), { name: p.name, phone: p.phone, adult: !!p.adult }, { merge: true }); },
     // آخر 100 طلب (للطلبات المفتوحة)
@@ -160,9 +165,19 @@ return result.data;
       return fs.addDoc(fs.collection(db, 'reports'), { by: uid(), orderId, reason: String(reason).slice(0, 500), at: Date.now() });
     },
     // المرسل بيعلن إنه متاح هلأ (كل دقيقة)
-    ping() { return fs.setDoc(fs.doc(db, 'online', uid()), { at: Date.now() }).catch(() => {}); },
+    ping() {
+      return fs.setDoc(fs.doc(db, 'online', uid()), {
+       at: Date.now(),
+       available: true
+  });
+},
     // المرسل بيطفّي حالة متاح
-    offline() { return fs.setDoc(fs.doc(db, 'online', uid()), { at: 0 }).catch(() => {}); },
+    offline() {
+      return fs.setDoc(fs.doc(db, 'online', uid()), {
+        at: 0,
+        available: false
+  });
+},
     // قديش مرسل كان فاتح التطبيق بآخر دقيقتين
     async onlineCount() {
       const q = fs.query(fs.collection(db, 'online'), fs.where('at', '>', Date.now() - 120000));
@@ -183,27 +198,42 @@ return result.data;
       await b.commit();
     },
     // إشعارات للمرسل حتى لو التطبيق مسكّر
-    async enablePush(asCourier) {
-      if (!('Notification' in window) || !('serviceWorker' in navigator)) return 'unsupported';
-      const { getMessaging, getToken, isSupported, onMessage } = await SDK('messaging');
-      if (!(await isSupported())) return 'unsupported';
-      if (!vapidKey || vapidKey.startsWith('PASTE')) return 'noKey';
-      const perm = await Notification.requestPermission();
-      if (perm !== 'granted') return 'denied';
-      const reg = await navigator.serviceWorker.register('firebase-messaging-sw.js?c=' + encodeURIComponent(JSON.stringify(firebaseConfig)));
-      const messaging = getMessaging(app);
-      const token = await getToken(messaging, { vapidKey, serviceWorkerRegistration: reg });
-      let lang = 'ar'; try { lang = localStorage.getItem('shlihli-lang') || 'ar'; } catch (e) {}
-      const data = {
-        token,
-        lang,
-        updatedAt: Date.now(),
-        courier: Boolean(asCourier)
-};
-      await fs.setDoc(fs.doc(db, 'tokens', uid()), data, { merge: true });
-      onMessage(messaging, () => {});   // التطبيق مفتوح: الصفحة نفسها بترن
-      return 'ok';
-    },
-    async disablePush() { await fs.deleteDoc(fs.doc(db, 'tokens', uid())); }
+async enablePush(asCourier) {
+  if (!('Notification' in window) || !('serviceWorker' in navigator)) return 'unsupported';
+
+  const { getMessaging, getToken, isSupported, onMessage } = await SDK('messaging');
+
+  if (!(await isSupported())) return 'unsupported';
+  if (!vapidKey || vapidKey.startsWith('PASTE')) return 'noKey';
+
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') return 'denied';
+
+  const reg = await navigator.serviceWorker.register(
+    'firebase-messaging-sw.js?c=' + encodeURIComponent(JSON.stringify(firebaseConfig))
+  );
+
+  const messaging = getMessaging(app);
+  const token = await getToken(messaging, {
+    vapidKey,
+    serviceWorkerRegistration: reg
+  });
+
+  let lang = 'ar';
+  try {
+    lang = localStorage.getItem('shlihli-lang') || 'ar';
+  } catch (e) {}
+
+  const data = {
+    token,
+    lang,
+    updatedAt: Date.now()
   };
-}
+
+  if (asCourier) data.courier = true;
+
+  await fs.setDoc(fs.doc(db, 'tokens', uid()), data, { merge: true });
+
+  onMessage(messaging, () => {});
+  return 'ok';
+},
