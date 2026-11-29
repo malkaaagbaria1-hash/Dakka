@@ -4,36 +4,155 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Dakka – بدقيقة عندك · תוך דקה אצלך</title>
-<meta name="theme-color" content="#4b2ee0">
-<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#6942E8"><meta name="color-scheme" content="light dark">
 <script>(function(){var t="auto";try{t=localStorage.getItem("dakka-theme")||"auto"}catch(e){}var d=t==="dark"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);if(d)document.documentElement.classList.add("dark")})()</script>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Dakka">
-<link rel="icon" href="icon.svg">
-<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700;800;900&family=Rubik:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<style>
-:root{--brand:#6d4aff;--brand2:#9b6bff;--mint:#12c79a;--ink:#17122e;--muted:#6f6a85;--line:#e9e5f5;--soft:#f5f3fb;--warn:#e5484d}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{-webkit-font-smoothing:antialiased}
-body{margin:0;font-family:Alexandria,Rubik,system-ui,sans-serif;color:var(--ink);background:#f7f5fd;min-height:100vh}
-html:lang(en) body{font-family:Rubik,system-ui,sans-serif}
-html:lang(he) body{font-family:Rubik,system-ui,sans-serif}
-button,input,textarea{font:inherit;color:inherit}
-button{cursor:pointer;border:0;background:none}
-.top{background:linear-gradient(135deg,#2a1a6b,#4b2ee0 60%,#7b55ff);color:#fff;padding:18px 18px 64px;position:relative}
-.bar{display:flex;align-items:center;gap:10px;max-width:640px;margin:auto}
-.logo{width:40px;height:40px;border-radius:12px;background:#fff;display:grid;place-items:center;font-weight:900;color:var(--brand);font-size:22px;font-family:Rubik}
-.bar h1{font-size:20px;margin:0;font-weight:900;font-family:Rubik;letter-spacing:-.3px}
-.bar p{margin:0;font-size:12.5px;opacity:.8}
-.lng{margin-inline-start:auto;display:flex;background:rgba(255,255,255,.15);border-radius:12px;padding:3px}
-.lng button{color:#fff;padding:6px 10px;border-radius:9px;font-size:13px;font-weight:700}
-.lng button.on{background:#fff;color:var(--brand)}
-.roles{max-width:640px;margin:16px auto 0;display:flex;background:rgba(255,255,255,.14);border-radius:16px;padding:5px}
-.roles button{flex:1;color:#fff;padding:12px 6px;border-radius:12px;font-weight:800;font-size:15px}
-.roles button.on{background:#fff;color:var(--ink);box-shadow:0 4px 14px rgba(0,0,0,.15)}
-main{max-width:640px;margin:-46px auto 0;padding:0 14px 60px;position:relative}
+<link rel="icon" type="image/png" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700;800;900&family=Rubik:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"><style>
+:root{
+  --brand:#6942E8;
+  --brand2:#491C8C;
+  --mint:#C4B5FD;
+  --ink:#000000;
+  --muted:#000000;
+  --line:#E5DDF8;
+  --soft:#F2EEFC;
+  --warn:#e5484d;
+}
+
+*{
+  box-sizing:border-box;
+  -webkit-tap-highlight-color:transparent;
+}
+
+html{
+  -webkit-font-smoothing:antialiased;
+}
+
+body{
+  margin:0;
+  font-family:Alexandria,Rubik,system-ui,sans-serif;
+  color:var(--ink);
+  background:linear-gradient(160deg,#FFFFFF 0%,#F2EEFC 50%,#E9E0FF 100%);
+  min-height:100vh;
+}
+
+html:lang(en) body{
+  font-family:Rubik,system-ui,sans-serif;
+}
+
+html:lang(he) body{
+  font-family:Rubik,system-ui,sans-serif;
+}
+
+button,input,textarea{
+  font:inherit;
+  color:inherit;
+}
+
+button{
+  cursor:pointer;
+  border:0;
+  background:none;
+}
+
+.top{
+  background:linear-gradient(135deg,#C4B5FD 0%,#A78BFA 50%,#9270F0 100%);
+  color:#000000;
+  padding:18px 18px 64px;
+  position:relative;
+}
+
+.bar{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  max-width:640px;
+  margin:auto;
+}
+
+.logo{
+  width:40px;
+  height:40px;
+  border-radius:12px;
+  background:#FFFFFF;
+  display:grid;
+  place-items:center;
+  font-weight:900;
+  color:#000000;
+  font-size:22px;
+  font-family:Rubik;
+}
+
+.bar h1{
+  font-size:20px;
+  margin:0;
+  font-weight:900;
+  font-family:Rubik;
+  letter-spacing:-.3px;
+}
+
+.bar p{
+  margin:0;
+  font-size:12.5px;
+  opacity:.8;
+}
+
+.lng{
+  margin-inline-start:auto;
+  display:flex;
+  background:#E5DDF8;
+  border-radius:12px;
+  padding:3px;
+}
+
+.lng button{
+  color:#000000;
+  padding:6px 10px;
+  border-radius:9px;
+  font-size:13px;
+  font-weight:700;
+}
+
+.lng button.on{
+  background:#FFFFFF;
+  color:#000000;
+}
+
+.roles{
+  max-width:640px;
+  margin:16px auto 0;
+  display:flex;
+  background:#E5DDF8;
+  border-radius:16px;
+  padding:5px;
+  gap:5px;
+}
+
+.roles button{
+  flex:1;
+  color:#000000;
+  padding:12px 6px;
+  border-radius:12px;
+  font-weight:800;
+  font-size:14px;
+}
+
+.roles button.on{
+  background:#FFFFFF;
+  color:#000000;
+  box-shadow:0 4px 14px rgba(73,28,140,.12);
+}
+
+main{
+  max-width:640px;
+  margin:-46px auto 0;
+  padding:0 14px 60px;
+  position:relative;
+}
 .card{background:#fff;border-radius:22px;padding:18px;box-shadow:0 6px 24px rgba(40,20,120,.08);margin-bottom:14px}
 .card h2{font-size:18px;margin:0 0 12px;font-weight:800}
 .fl{display:block;font-size:13px;color:var(--muted);font-weight:600;margin:12px 2px 6px}
@@ -87,8 +206,16 @@ textarea.in{resize:vertical;min-height:70px}
 .hide{display:none!important}
 .modal{position:fixed;inset:0;background:rgba(15,10,40,.55);display:flex;align-items:center;justify-content:center;padding:18px;z-index:20}
 .modal .card{width:100%;max-width:420px;margin:0}
-.me{display:flex;align-items:center;gap:8px;max-width:640px;margin:10px auto 0;color:#fff;font-size:13px;opacity:.9}
-.me button{color:#fff;text-decoration:underline;font-size:13px}
+.me{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  max-width:640px;
+  margin:10px auto 0;
+  color:#000000;
+  font-size:13px;
+  opacity:1;
+}.me button{color:#fff;text-decoration:underline;font-size:13px}
 .codebox{margin-top:12px;background:#f1fbf7;border:1.5px dashed var(--mint);border-radius:14px;padding:10px 12px;font-size:13.5px;color:#0b6e55}
 .codebox b{font-size:24px;letter-spacing:6px;color:var(--ink);display:block;font-family:Rubik;direction:ltr;text-align:center;margin:2px 0}
 .rate{margin-top:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:700;font-size:14px}
@@ -161,9 +288,202 @@ html.dark .av{background:#251f45}
 html.dark .leaflet-control-attribution{background:rgba(20,16,35,.55)!important;color:#8d88a5}html.dark .leaflet-container{background:#1b1730}
 .leaflet-bar a{border-radius:10px!important}.leaflet-bar{border:0!important;box-shadow:0 4px 14px rgba(0,0,0,.18)!important;border-radius:10px!important}html.dark .leaflet-bar a{background:#1a1629;color:#ece9f7;border-color:#2e2944}
 #drvView input[id^=code-]::placeholder{letter-spacing:normal;font-size:14px}
+.leaflet-container {
+  z-index: 0;
+  isolation: isolate;
+}
+
+.modal {
+  z-index: 9999;
+}
+#instBtn{
+  background:#C4B5FD;
+  color:#000000;
+  box-shadow:none;
+}
+
+#meTxt,#acctBtn,#editMe{
+  color:#000000;
+}
+#onl{
+  background:#DCFCE7;
+  color:#166534;
+  border:1px solid #86EFAC;
+  border-radius:14px;
+  padding:14px 16px;
+  margin:12px 0;
+  font-size:14px;
+  font-weight:700;
+  text-align:center;
+  line-height:1.7;
+  box-shadow:none;
+}
+
+#onl.zero{
+  background:#FEE2E2;
+  color:#991B1B;
+  border-color:#FCA5A5;
+}
+/* Dakka - Unified Purple Design */
+
+html:not(.dark) .card,
+html:not(.dark) .order{
+  background:#FFFFFF;
+  color:#000000;
+  border:1px solid #E5DDF8;
+  box-shadow:0 4px 16px rgba(73,28,140,.06);
+}
+
+html:not(.dark) .rname{
+  color:#000000;
+}
+
+html:not(.dark) .order a{
+  color:#000000;
+}
+
+html:not(.dark) .tag,
+html:not(.dark) .tag.time,
+html:not(.dark) .tag.cash,
+html:not(.dark) .notes{
+  background:#F2EEFC;
+  color:#000000;
+}
+
+html:not(.dark) .btn.bit,
+html:not(.dark) .btn.ghost,
+html:not(.dark) .soundbtn,
+html:not(.dark) .hint{
+  background:#E9E0FF;
+  color:#000000;
+  box-shadow:none;
+}
+
+html:not(.dark) .cta,
+html:not(.dark) .btn.main,
+html:not(.dark) .btn.ok,
+html:not(.dark) .chip.on,
+html:not(.dark) .hint button{
+  background:#A78BFA;
+  color:#000000;
+  box-shadow:none;
+}
+
+html:not(.dark) .st.open,
+html:not(.dark) .st.taken,
+html:not(.dark) .st.picked{
+  background:#E9E0FF;
+  color:#000000;
+}
+
+html:not(.dark) .st.delivered{
+  background:#DCFCE7;
+  color:#166534;
+}
+
+html:not(.dark) .st.cancelled,
+html:not(.dark) .btn.red{
+  background:#FEE2E2;
+  color:#991B1B;
+}
+
+html:not(.dark) .av{
+  background:#C4B5FD;
+  color:#000000;
+}
+
+html:not(.dark) .codebox{
+  background:#F2EEFC;
+  border-color:#A78BFA;
+  color:#000000;
+}
+
+html:not(.dark) .msg.me{
+  background:#E9E0FF;
+  color:#000000;
+}
+
+html:not(.dark) .agree a,
+html:not(.dark) .foot a,
+html:not(.dark) .me button,
+html:not(.dark) .themebtn{
+  color:#000000;
+}
+
+html:not(.dark) .live{
+  color:#000000;
+}
+
+html:not(.dark) .live:before{
+  background:#16A34A;
+}
+
+html:not(.dark) .gobtn{
+  background:#A78BFA;
+  color:#000000;
+  box-shadow:none;
+}
+
+html:not(.dark) .gobtn.on{
+  background:#DCFCE7;
+  color:#166534;
+}
+
+html:not(.dark) .btn.wa{
+  background:#E9E0FF;
+  color:#000000;
+}
+
+html:not(.dark) .order.focus{
+  outline-color:#A78BFA;
+}
+
+html:not(.dark) .avail.on .sw{
+  background:#16A34A;
+}
+
+#instBtn,
+#onl i{
+  box-shadow:none;
+}
+
+@keyframes pulse{
+  50%{
+    box-shadow:0 0 0 8px rgba(105,66,232,.15);
+  }
+}
+/* Dakka Splash Screen */
+#splashScreen {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: #6942E8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: dakkaSplashHide 0.4s ease 2s forwards;
+}
+
+#splashScreen img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+@keyframes dakkaSplashHide {
+  to {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
 </style>
+<link rel="icon" type="image/jpeg" href="dakka-logo.jpg">
 </head>
 <body>
+  <div id="splashScreen">
+  <img src="dakka-logo.jpg" alt="Dakka - Every Minute Counts">
+</div>
 <div class="top">
   <div class="bar">
     <div class="logo">D</div>
@@ -357,8 +677,16 @@ async function geo(q){q=(q||'').trim();if(!q)return null;if(q in geoCache)return
     const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=il,ps&accept-language='+LANG+'&q='+encodeURIComponent(q),{signal:c.signal});
     const j=await r.json();return geoCache[q]=j[0]?{lat:+j[0].lat,lng:+j[0].lon}:null;}catch(e){return null;}}
 const starTxt=r=>r&&r.count?`<span class="stars">⭐ ${r.avg.toFixed(1)}</span> <span class="mini">(${r.count})</span>`:'';
-function loadRating(uid){if(!api||!api.rating||!uid||ratings[uid])return;ratings[uid]={avg:0,count:0};api.rating(uid).then(r=>{ratings[uid]=r;render();}).catch(()=>{});}
+function loadRating(uid) {
+  if (!api || !api.listenRating || !uid || ratings[uid]) return;
 
+  ratings[uid] = { avg: 0, count: 0 };
+
+  api.listenRating(uid, r => {
+    ratings[uid] = r;
+    render();
+  });
+}
 function applyLang(){document.documentElement.lang=LANG;document.documentElement.dir=LANG==='en'?'ltr':'rtl';
   document.querySelectorAll('[data-t]').forEach(e=>{e.innerHTML=T(e.dataset.t);});
   document.querySelectorAll('[data-lang]').forEach(b=>b.classList.toggle('on',b.dataset.lang===LANG));
@@ -374,8 +702,7 @@ function ring(){if(!sound)return;try{actx=actx||new(window.AudioContext||window.
   try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(e){}}
 function unlock(){sound=true;try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();actx.resume();}catch(e){}
   try{if('Notification'in window&&Notification.permission==='default')Notification.requestPermission();}catch(e){}}
-function alertMe(msg){ring();toast(msg);try{if(document.hidden&&'Notification'in window&&Notification.permission==='granted')new Notification('Dakka',{body:msg,icon:'icon.svg',tag:'dakka'});}catch(e){}}
-$('soundBtn').onclick=()=>{unlock();try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();actx.resume();}catch(e){}$('soundBtn').textContent=T('soundIsOn');ring();};
+function alertMe(msg){ring();toast(msg);try{if(document.hidden&&'Notification'in window&&Notification.permission==='granted')new Notification('Dakka',{body:msg,icon:'dakka-logo.jpg',tag:'dakka'});}catch(e){}}$('soundBtn').onclick=()=>{unlock();try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();actx.resume();}catch(e){}$('soundBtn').textContent=T('soundIsOn');ring();};
 function ago(ts){const m=Math.floor((Date.now()-ts)/60000);if(m<1)return T('now');if(m<60)return T('posted')+' '+m+' '+T('min');const h=Math.floor(m/60);if(h<24)return T('posted')+' '+h+' '+T('hr');return T('posted')+' '+Math.floor(h/24)+' '+T('day');}
 const gmaps=o=>'https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent(o.from)+'&destination='+encodeURIComponent(o.to)+'&travelmode=driving';
 const waze=o=>'https://waze.com/ul?q='+encodeURIComponent(o.from)+'&navigate=yes';

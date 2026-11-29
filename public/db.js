@@ -8,8 +8,18 @@ export async function connect() {
   const { initializeApp } = await SDK('app');
   const A = await SDK('auth');
   const fs = await SDK('firestore');
-  const app = initializeApp(firebaseConfig);
-  const auth = A.getAuth(app);
+  const localTest = ['localhost', '127.0.0.1'].includes(location.hostname);
+
+const app = initializeApp(localTest
+  ? { ...firebaseConfig, projectId: 'demo-dakka', apiKey: 'demo-key' }
+  : firebaseConfig);
+
+const auth = A.getAuth(app);
+
+if (localTest) {
+  A.connectAuthEmulator(auth, 'http://127.0.0.1:9099');
+}
+await A.setPersistence(auth, A.browserLocalPersistence);
   try { auth.languageCode = localStorage.getItem('shlihli-lang') || 'ar'; } catch (e) {}
   // ننتظر Firebase يعرف إذا في مستخدم مسجّل على هاد الجهاز؛ إذا لا، هوية مؤقتة لحد ما يعمل حساب
   let user = await new Promise(ok => { const u = A.onAuthStateChanged(auth, x => { u(); ok(x); }); });
@@ -17,6 +27,9 @@ export async function connect() {
   const uid = () => auth.currentUser.uid;
   const acct = () => ({ isAnon: auth.currentUser.isAnonymous, email: auth.currentUser.email || '', verified: !!auth.currentUser.emailVerified });
   const db = fs.getFirestore(app);
+  if (localTest) {
+  fs.connectFirestoreEmulator(db, '127.0.0.1', 8080);
+}
   const col = fs.collection(db, 'orders');
   const pub = id => fs.doc(db, 'orders', id);
   const priv = id => fs.doc(db, 'orders', id, 'private', 'contact');   // أرقام التلفون: بس لصاحب الطلب وللمرسل
@@ -101,8 +114,13 @@ export async function connect() {
     // استلمت / وصّلت. "وصّلت" بتنقبل بس مع كود التسليم الصح (السيرفر بيفحص)
     async step(id, status, code) {
   if (status === 'delivered') {
-    const { getFunctions, httpsCallable } = await SDK('functions');
-    const functions = getFunctions(app, 'europe-west1');
+    const { getFunctions, httpsCallable, connectFunctionsEmulator } = await SDK('functions');
+
+const functions = getFunctions(app, 'europe-west1');
+
+if (localTest) {
+  connectFunctionsEmulator(functions, '127.0.0.1', 5001);
+}
     const deliverOrder = httpsCallable(functions, 'deliverOrder');
     const result = await deliverOrder({ id, code: String(code || '') });
     if (!result.data.success) {
@@ -132,6 +150,23 @@ return result.data;
       ratingCache[courier] = r;
       return r;
     },
+    listenRating(courier, callback) {
+  return fs.onSnapshot(
+    fs.doc(db, 'couriers', courier),
+    s => {
+      const r = s.exists() && s.data().count
+        ? {
+            avg: s.data().sum / s.data().count,
+            count: s.data().count
+          }
+        : { avg: 0, count: 0 };
+
+      ratingCache[courier] = r;
+      callback(r);
+    },
+    err => console.error(err)
+  );
+},
     // المرسل بيقيّم صاحب الطلب
     rateSender(id, sender, stars) {
       const sref = fs.doc(db, 'senders', sender);
@@ -214,11 +249,10 @@ async enablePush(asCourier) {
   );
 
   const messaging = getMessaging(app);
-  const token = await getToken(messaging, {
-    vapidKey,
-    serviceWorkerRegistration: reg
-  });
-
+const token = await getToken(messaging, {
+  vapidKey,
+  serviceWorkerRegistration: reg
+});
   let lang = 'ar';
   try {
     lang = localStorage.getItem('shlihli-lang') || 'ar';
@@ -237,3 +271,8 @@ async enablePush(asCourier) {
   onMessage(messaging, () => {});
   return 'ok';
 },
+    async disablePush() {
+      await fs.deleteDoc(fs.doc(db, 'tokens', uid()));
+    }
+  };
+}
