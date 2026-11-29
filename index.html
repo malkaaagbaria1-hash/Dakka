@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Dakka – بدقيقة عندك · תוך דקה אצלך</title>
+<meta name="theme-color" content="#6942E8"><meta name="color-scheme" content="light dark">
+<script>(function(){var t="auto";try{t=localStorage.getItem("dakka-theme")||"auto"}catch(e){}var d=t==="dark"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);if(d)document.documentElement.classList.add("dark")})()</script>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dakka">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700;800;900&family=Rubik:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"><style>
+:root{
+  --brand:#6942E8;
+  --brand2:#491C8C;
+  --mint:#C4B5FD;
+  --ink:#000000;
+  --muted:#000000;
+  --line:#E5DDF8;
+  --soft:#F2EEFC;
+  --warn:#e5484d;
+}
+
+*{
+  box-sizing:border-box;
+  -webkit-tap-highlight-color:transparent;
+}
+
+html{
+  -webkit-font-smoothing:antialiased;
+}
+
+body{
+  margin:0;
+  font-family:Alexandria,Rubik,system-ui,sans-serif;
+  color:var(--ink);
+  background:linear-gradient(160deg,#FFFFFF 0%,#F2EEFC 50%,#E9E0FF 100%);
+  min-height:100vh;
+}
+
+html:lang(en) body{
+  font-family:Rubik,system-ui,sans-serif;
+}
+
+html:lang(he) body{
+  font-family:Rubik,system-ui,sans-serif;
+}
+
+button,input,textarea{
+  font:inherit;
+  color:inherit;
+}
+
+button{
+  cursor:pointer;
+  border:0;
+  background:none;
+}
+
+.top{
+  background:linear-gradient(135deg,#C4B5FD 0%,#A78BFA 50%,#9270F0 100%);
+  color:#000000;
+  padding:18px 18px 64px;
+  position:relative;
+}
+
+.bar{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  max-width:640px;
+  margin:auto;
+}
+
+.logo{
+  width:40px;
+  height:40px;
+  border-radius:12px;
+  background:#FFFFFF;
+  display:grid;
+  place-items:center;
+  font-weight:900;
+  color:#000000;
+  font-size:22px;
+  font-family:Rubik;
+}
+
+.bar h1{
+  font-size:20px;
+  margin:0;
+  font-weight:900;
+  font-family:Rubik;
+  letter-spacing:-.3px;
+}
+
+.bar p{
+  margin:0;
+  font-size:12.5px;
+  opacity:.8;
+}
+
+.lng{
+  margin-inline-start:auto;
+  display:flex;
+  background:#E5DDF8;
+  border-radius:12px;
+  padding:3px;
+}
+
+.lng button{
+  color:#000000;
+  padding:6px 10px;
+  border-radius:9px;
+  font-size:13px;
+  font-weight:700;
+}
+
+.lng button.on{
+  background:#FFFFFF;
+  color:#000000;
+}
+
+.roles{
+  max-width:640px;
+  margin:16px auto 0;
+  display:flex;
+  background:#E5DDF8;
+  border-radius:16px;
+  padding:5px;
+  gap:5px;
+}
+
+.roles button{
+  flex:1;
+  color:#000000;
+  padding:12px 6px;
+  border-radius:12px;
+  font-weight:800;
+  font-size:14px;
+}
+
+.roles button.on{
+  background:#FFFFFF;
+  color:#000000;
+  box-shadow:0 4px 14px rgba(73,28,140,.12);
+}
+
+main{
+  max-width:640px;
+  margin:-46px auto 0;
+  padding:0 14px 60px;
+  position:relative;
+}
+.card{background:#fff;border-radius:22px;padding:18px;box-shadow:0 6px 24px rgba(40,20,120,.08);margin-bottom:14px}
+.card h2{font-size:18px;margin:0 0 12px;font-weight:800}
+.fl{display:block;font-size:13px;color:var(--muted);font-weight:600;margin:12px 2px 6px}
+.in{width:100%;border:1.5px solid var(--line);background:var(--soft);border-radius:14px;padding:12px 13px;font-size:16px;outline:none}
+.in:focus{border-color:var(--brand);background:#fff}
+textarea.in{resize:vertical;min-height:70px}
+.two{display:flex;gap:10px}.two>*{flex:1;min-width:0}
+.cta{width:100%;margin-top:16px;background:linear-gradient(120deg,var(--brand),var(--brand2));color:#fff;border-radius:18px;padding:16px;font-weight:800;font-size:17px;box-shadow:0 10px 24px rgba(109,74,255,.35)}
+.cta:disabled{opacity:.5;box-shadow:none;cursor:not-allowed}
+.sec{font-size:16px;font-weight:800;margin:20px 4px 10px;display:flex;justify-content:space-between;align-items:center}
+.sec span{font-size:12.5px;color:var(--muted);font-weight:500}
+.order{background:#fff;border-radius:20px;padding:16px;margin-bottom:12px;box-shadow:0 4px 18px rgba(40,20,120,.07);border:2px solid transparent;transition:.3s}
+.order.new{border-color:var(--mint);animation:pulse 1.2s 3}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(18,199,154,.18)}}
+.orow{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.rname{font-size:18px;font-weight:900;color:var(--brand)}
+.price{font-size:26px;font-weight:900;white-space:nowrap;letter-spacing:-.5px}
+.price small{display:block;font-size:11.5px;color:var(--muted);font-weight:600;text-align:end;letter-spacing:0}
+.route{margin:12px 0 4px;padding:0;list-style:none}
+.route li{display:flex;gap:10px;align-items:flex-start;padding:5px 0;position:relative;font-size:15px}
+.route li i{width:14px;height:14px;border-radius:50%;border:3px solid var(--brand);flex:none;margin-top:4px}
+.route li:last-child i{border-color:var(--mint);background:var(--mint)}
+.route li:first-child:after{content:"";position:absolute;inset-inline-start:6px;top:22px;bottom:-8px;width:2px;background:var(--line)}
+.route small{display:block;color:var(--muted);font-size:12.5px}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag{background:var(--soft);border-radius:10px;padding:5px 10px;font-size:13px;font-weight:600}
+.tag.time{background:#efeaff;color:#4b2ee0}
+.tag.cash{background:#fff6dd;color:#8a6200}
+.notes{margin-top:10px;background:var(--soft);border-radius:12px;padding:10px 12px;font-size:14px;color:#4a4560}
+.acts{display:flex;gap:8px;margin-top:14px}
+.btn{flex:1;border-radius:14px;padding:13px 8px;font-weight:800;font-size:15px;text-align:center;text-decoration:none;display:block}
+.btn.ok{background:var(--mint);color:#fff;box-shadow:0 8px 18px rgba(18,199,154,.3)}
+.btn.main{background:linear-gradient(120deg,var(--brand),var(--brand2));color:#fff}
+.btn.ghost{background:var(--soft);color:var(--ink)}
+.btn.red{background:#fdeced;color:var(--warn)}
+.st{font-size:12px;font-weight:800;padding:4px 10px;border-radius:20px;white-space:nowrap}
+.st.open{background:#fff2e0;color:#b45d00}.st.taken{background:#efeaff;color:#4b2ee0}.st.picked{background:#e4f0ff;color:#1f5fd1}.st.delivered{background:#e3f8f1;color:#0c9d79}.st.cancelled{background:#fdeaea;color:#c43c3c}.btn.bit{background:#e9f6ff;color:#0a66c2}
+.who{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px}
+.av{width:30px;height:30px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px}
+.empty{text-align:center;color:var(--muted);padding:30px 10px;font-size:14.5px;line-height:1.7}
+.empty b{display:block;font-size:40px;margin-bottom:6px}
+.banner{background:#fff;border-radius:18px;padding:14px 16px;margin-bottom:14px;font-size:14px;line-height:1.6;box-shadow:0 4px 18px rgba(40,20,120,.06)}
+.banner.warn{background:#fff4f4;color:#9b1c22}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--mint)}
+.live:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mint);animation:blink 1.4s infinite}
+@keyframes blink{50%{opacity:.3}}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;font-size:14px;z-index:9;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:90%;text-align:center}
+.btn.wa{background:#25d366;color:#fff;text-decoration:none;text-align:center;flex:1}.order.focus{outline:3px solid #25d366;outline-offset:2px}
+.onl{display:flex;align-items:center;gap:8px;background:#e8fbf4;color:#0b8a63;border-radius:12px;padding:9px 12px;font-weight:700;font-size:14px;margin:4px 0 12px}.onl.zero{background:#fff6e5;color:#a86400}.onl i{width:9px;height:9px;border-radius:50%;background:currentColor;box-shadow:0 0 0 4px rgba(18,199,154,.18)}
+.soundbtn{width:100%;background:#efeaff;color:#4b2ee0;border-radius:14px;padding:12px;font-weight:700;font-size:14px;margin-bottom:14px}
+.hide{display:none!important}
+.modal{position:fixed;inset:0;background:rgba(15,10,40,.55);display:flex;align-items:center;justify-content:center;padding:18px;z-index:20}
+.modal .card{width:100%;max-width:420px;margin:0}
+.me{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  max-width:640px;
+  margin:10px auto 0;
+  color:#000000;
+  font-size:13px;
+  opacity:1;
+}.me button{color:#fff;text-decoration:underline;font-size:13px}
+.codebox{margin-top:12px;background:#f1fbf7;border:1.5px dashed var(--mint);border-radius:14px;padding:10px 12px;font-size:13.5px;color:#0b6e55}
+.codebox b{font-size:24px;letter-spacing:6px;color:var(--ink);display:block;font-family:Rubik;direction:ltr;text-align:center;margin:2px 0}
+.rate{margin-top:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:700;font-size:14px}
+.rate button{font-size:26px;line-height:1;color:#f5b300;padding:0 2px}
+.stars{color:#f5b300;font-weight:800;white-space:nowrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.chip{background:#fff;border:1.5px solid var(--line);border-radius:20px;padding:7px 12px;font-size:13px;font-weight:700}
+.chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+#map{height:240px;border-radius:16px;overflow:hidden;background:var(--soft)}
+.dash{padding:0;overflow:hidden}.dash #map{height:52vh;min-height:320px;border-radius:0}
+.dstats{display:flex}.dstats>div{flex:1;text-align:center;padding:14px 8px}.dstats>div+div{border-inline-start:1px solid var(--line)}
+.dstats b{display:block;font-size:24px;font-weight:900;font-family:Rubik}.dstats span{font-size:12.5px;color:var(--muted);font-weight:700}
+.dmap{position:relative}.fab{position:absolute;bottom:14px;inset-inline-end:12px;z-index:500;width:46px;height:46px;border-radius:50%;border:0;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.2);font-size:24px;color:#17122e;cursor:pointer}
+.dsheet{padding:16px}.dhello{display:flex;flex-direction:column;align-items:center;gap:4px;margin-bottom:14px;text-align:center}.dhello b{font-size:18px}.dhello span{font-size:13px;color:var(--muted);font-weight:700}
+.gobtn{width:100%;border:0;border-radius:40px;padding:17px;font-size:18px;font-weight:900;color:#fff;background:linear-gradient(135deg,#12c79a,#0aa57f);box-shadow:0 8px 22px rgba(18,199,154,.35);cursor:pointer}
+.gobtn.on{background:#2a2540;box-shadow:none}
+.bars{display:inline-flex;gap:2px;align-items:flex-end;margin-inline-start:4px}.bars i{width:4px;background:#cfcade;border-radius:1px}.bars i.f{background:currentColor}
+.me-dot{width:18px;height:18px;border-radius:50%;background:#e2304a;border:3px solid #fff;box-shadow:0 0 0 8px rgba(226,48,74,.22)}
+#map .leaflet-tile-pane,#trkMap .leaflet-tile-pane{filter:grayscale(.55) brightness(1.04)}
+html.dark #map .leaflet-tile-pane,html.dark #trkMap .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.35)}
+html.dark .fab{background:#1a1629;color:#ece9f7}
+html.dark .gobtn.on{background:#2e2944}
+.earn{display:flex;gap:10px}.earn>div{flex:1;background:var(--soft);border-radius:16px;padding:12px;text-align:center}
+.earn b{display:block;font-size:24px;font-weight:900;font-family:Rubik}.earn span{font-size:12.5px;color:var(--muted);font-weight:600}
+.hint{margin-top:8px;background:#fff8e6;border-radius:12px;padding:9px 12px;font-size:13.5px;display:flex;align-items:center;gap:8px;justify-content:space-between}
+.hint button{background:var(--ink);color:#fff;border-radius:10px;padding:6px 12px;font-weight:700;font-size:13px}
+.mini{font-size:12.5px;color:var(--muted);font-weight:600;padding:4px 2px}
+.chatbox{display:flex;flex-direction:column;max-height:86vh}
+.chathd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.chathd button{font-size:20px;padding:4px 8px}
+.msgs{flex:1;overflow:auto;min-height:220px;max-height:55vh;background:var(--soft);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.msg{max-width:80%;padding:8px 12px;border-radius:14px;font-size:14.5px;line-height:1.45;background:#fff;align-self:flex-start;word-break:break-word}
+.msg.me{background:var(--brand);color:#fff;align-self:flex-end}.msg small{display:block;font-size:11px;opacity:.7}
+.agree{display:flex;gap:8px;align-items:flex-start;margin-top:14px;font-size:13.5px;line-height:1.5}.agree input{margin-top:3px;width:18px;height:18px;flex:none}
+.agree a,.foot a{color:var(--brand)}
+.foot{text-align:center;font-size:12.5px;color:var(--muted);padding:6px 0 24px}
+.rep{background:none;color:var(--muted);font-size:12.5px;font-weight:600;padding:8px 2px 0}
+html.dark{--ink:#ece9f7;--muted:#a19cb8;--line:#2e2944;--soft:#221d36}
+html.dark body{background:#110e1d}
+html.dark .card,html.dark .order,html.dark .banner,html.dark .chip,html.dark .modal .card{background:#1a1629;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+html.dark .in{color:var(--ink)}
+html.dark .in:focus{background:#1a1629}
+html.dark .notes{color:#cfcae3}
+html.dark .hint{background:#2a2414;color:#f0d9a0}
+html.dark .tag.cash{background:#2d2614;color:#f3c867}
+html.dark .tag.time{background:#251f45;color:#b9a8ff}
+html.dark .st.open{background:#33240f;color:#ffb35c}
+html.dark .st.taken{background:#251f45;color:#b9a8ff}
+html.dark .st.picked{background:#14263f;color:#8dbaff}
+html.dark .st.delivered{background:#0f2c24;color:#4fe0b5}
+html.dark .st.cancelled{background:#3a1a1c;color:#ff8a8a}
+html.dark .btn.red{background:#3a1a1c}
+html.dark .btn.bit{background:#13283b;color:#7cc3ff}
+html.dark .banner.warn{background:#3a1a1c;color:#ffb3b3}
+html.dark .codebox{background:#0f2c24;color:#7ff0cc}
+html.dark .onl{background:#0f2c24;color:#4fe0b5}
+html.dark .onl.zero{background:#33240f;color:#ffb35c}
+html.dark .roles button.on{color:#17122e}
+html.dark .toast{background:#f1edff;color:#17122e}
+html.dark .soundbtn{background:#251f45;color:#c9bcff}
+html.dark .lng button.on{color:var(--brand)}
+html.dark .rname{color:#b9a8ff}
+html.dark input[type=date],html.dark input[type=time]{color-scheme:dark}
+html.dark .av{background:#251f45}
+.avail{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--soft);border-radius:14px;padding:11px 14px;font-weight:800;font-size:14.5px;margin-bottom:12px;cursor:pointer;user-select:none}
+.avail .sw{width:46px;height:26px;border-radius:20px;background:#c9c4d8;position:relative;transition:.2s;flex:0 0 auto}.avail .sw::after{content:'';position:absolute;top:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+.avail.on .sw{background:var(--mint)}.avail.on .sw::after{inset-inline-start:23px}
+#acct .roles button{color:var(--muted)}#acct .roles button.on{color:#17122e}
+.themebtn{width:38px;height:38px;border-radius:12px;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:18px;cursor:pointer;margin-inline-end:6px;flex:0 0 auto}
+.leaflet-control-attribution{font-size:9px!important;background:rgba(255,255,255,.55)!important;padding:0 5px!important;border-radius:6px 0 0 0}.leaflet-control-attribution a{color:inherit!important}
+html.dark .leaflet-control-attribution{background:rgba(20,16,35,.55)!important;color:#8d88a5}html.dark .leaflet-container{background:#1b1730}
+.leaflet-bar a{border-radius:10px!important}.leaflet-bar{border:0!important;box-shadow:0 4px 14px rgba(0,0,0,.18)!important;border-radius:10px!important}html.dark .leaflet-bar a{background:#1a1629;color:#ece9f7;border-color:#2e2944}
+#drvView input[id^=code-]::placeholder{letter-spacing:normal;font-size:14px}
+.leaflet-container {
+  z-index: 0;
+  isolation: isolate;
+}
+
+.modal {
+  z-index: 9999;
+}
+#instBtn{
+  background:#C4B5FD;
+  color:#000000;
+  box-shadow:none;
+}
+
+#meTxt,#acctBtn,#editMe{
+  color:#000000;
+}
+#onl{
+  background:#DCFCE7;
+  color:#166534;
+  border:1px solid #86EFAC;
+  border-radius:14px;
+  padding:14px 16px;
+  margin:12px 0;
+  font-size:14px;
+  font-weight:700;
+  text-align:center;
+  line-height:1.7;
+  box-shadow:none;
+}
+
+#onl.zero{
+  background:#FEE2E2;
+  color:#991B1B;
+  border-color:#FCA5A5;
+}
+/* Dakka - Unified Purple Design */
+
+html:not(.dark) .card,
+html:not(.dark) .order{
+  background:#FFFFFF;
+  color:#000000;
+  border:1px solid #E5DDF8;
+  box-shadow:0 4px 16px rgba(73,28,140,.06);
+}
+
+html:not(.dark) .rname{
+  color:#000000;
+}
+
+html:not(.dark) .order a{
+  color:#000000;
+}
+
+html:not(.dark) .tag,
+html:not(.dark) .tag.time,
+html:not(.dark) .tag.cash,
+html:not(.dark) .notes{
+  background:#F2EEFC;
+  color:#000000;
+}
+
+html:not(.dark) .btn.bit,
+html:not(.dark) .btn.ghost,
+html:not(.dark) .soundbtn,
+html:not(.dark) .hint{
+  background:#E9E0FF;
+  color:#000000;
+  box-shadow:none;
+}
+
+html:not(.dark) .cta,
+html:not(.dark) .btn.main,
+html:not(.dark) .btn.ok,
+html:not(.dark) .chip.on,
+html:not(.dark) .hint button{
+  background:#A78BFA;
+  color:#000000;
+  box-shadow:none;
+}
+
+html:not(.dark) .st.open,
+html:not(.dark) .st.taken,
+html:not(.dark) .st.picked{
+  background:#E9E0FF;
+  color:#000000;
+}
+
+html:not(.dark) .st.delivered{
+  background:#DCFCE7;
+  color:#166534;
+}
+
+html:not(.dark) .st.cancelled,
+html:not(.dark) .btn.red{
+  background:#FEE2E2;
+  color:#991B1B;
+}
+
+html:not(.dark) .av{
+  background:#C4B5FD;
+  color:#000000;
+}
+
+html:not(.dark) .codebox{
+  background:#F2EEFC;
+  border-color:#A78BFA;
+  color:#000000;
+}
+
+html:not(.dark) .msg.me{
+  background:#E9E0FF;
+  color:#000000;
+}
+
+html:not(.dark) .agree a,
+html:not(.dark) .foot a,
+html:not(.dark) .me button,
+html:not(.dark) .themebtn{
+  color:#000000;
+}
+
+html:not(.dark) .live{
+  color:#000000;
+}
+
+html:not(.dark) .live:before{
+  background:#16A34A;
+}
+
+html:not(.dark) .gobtn{
+  background:#A78BFA;
+  color:#000000;
+  box-shadow:none;
+}
+
+html:not(.dark) .gobtn.on{
+  background:#DCFCE7;
+  color:#166534;
+}
+
+html:not(.dark) .btn.wa{
+  background:#E9E0FF;
+  color:#000000;
+}
+
+html:not(.dark) .order.focus{
+  outline-color:#A78BFA;
+}
+
+html:not(.dark) .avail.on .sw{
+  background:#16A34A;
+}
+
+#instBtn,
+#onl i{
+  box-shadow:none;
+}
+
+@keyframes pulse{
+  50%{
+    box-shadow:0 0 0 8px rgba(105,66,232,.15);
+  }
+}
+/* Dakka Splash Screen */
+#splashScreen {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: #6942E8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: dakkaSplashHide 0.4s ease 2s forwards;
+}
+
+#splashScreen img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+@keyframes dakkaSplashHide {
+  to {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+</style>
+<link rel="icon" type="image/jpeg" href="dakka-logo.jpg">
+</head>
+<body>
+  <div id="splashScreen">
+  <img src="dakka-logo.jpg" alt="Dakka - Every Minute Counts">
+</div>
+<div class="top">
+  <div class="bar">
+    <div class="logo">D</div>
+    <div><h1>Dakka</h1><p data-t="tag"></p></div>
+    <button id="themeBtn" class="themebtn" type="button" aria-label="theme"></button><div class="lng"><button data-lang="ar">ع</button><button data-lang="he">עב</button><button data-lang="en">EN</button></div>
+  </div>
+  <div class="me"><span id="meTxt"></span><button id="editMe" data-t="edit"></button><button id="acctBtn" class="hide" data-t="myAcct"></button></div>
+  <div class="roles"><button data-role="rest" data-t="roleRest"></button><button data-role="drv" data-t="roleDrv"></button></div>
+</div>
+<main>
+  <div id="status" class="banner"><span data-t="loading"></span></div>
+  <div id="verifyBar" class="banner warn hide" style="background:#fff8e6;color:#7a5200"><div id="verifyTxt" style="margin-bottom:8px"></div><div class="acts"><button class="btn main" id="vDone" data-t="vDone"></button><button class="btn ghost" id="vResend" data-t="vResend"></button></div></div>
+  <div id="installBox" class="card hide" style="display:flex;align-items:center;gap:10px;padding:12px 14px"><img src="icon-192.png" alt="" style="width:44px;height:44px;border-radius:11px"><div style="flex:1;font-size:14px;font-weight:700" data-t="instTxt"></div><button class="btn ok" id="instBtn" data-t="instBtn" style="flex:0 0 auto"></button><button id="instX" aria-label="x" style="background:none;border:0;font-size:18px;color:#999">✕</button></div>
+
+  <section id="restView" class="hide">
+    <form class="card" id="form" autocomplete="off">
+      <h2 data-t="newOrder"></h2>
+      <div id="onl" class="onl hide"></div>
+      <label class="fl" data-t="fRest"></label><input class="in" id="fRest" required maxlength="60">
+      <div class="two">
+        <div><label class="fl" data-t="fFrom"></label><input class="in" id="fFrom" required maxlength="80" list="dlAddr" autocomplete="off"></div>
+        <div><label class="fl" data-t="fTo"></label><input class="in" id="fTo" required maxlength="80" list="dlAddr" autocomplete="off"><datalist id="dlAddr"></datalist></div>
+      </div>
+      <div class="two">
+        <div><label class="fl" data-t="fDay"></label><input class="in" id="fDay" type="date"></div>
+        <div><label class="fl" data-t="fTime"></label><input class="in" id="fTime" type="time" required></div>
+      </div>
+      <label class="fl" data-t="fPrice"></label><input class="in" id="fPrice" type="number" min="1" max="2000" inputmode="numeric" required>
+      <div id="hint" class="hint hide"></div>
+      <div class="two">
+        <div><label class="fl" data-t="fPhone"></label><input class="in" id="fPhone" inputmode="tel" dir="ltr" maxlength="20"></div>
+        <div><label class="fl" data-t="fCash"></label><input class="in" id="fCash" type="number" min="0" max="5000" inputmode="numeric"></div>
+      </div>
+      <label class="fl" data-t="fNotes"></label><textarea class="in" id="fNotes" maxlength="300"></textarea>
+      <button class="cta" id="send" type="submit" data-t="send"></button>
+    </form>
+    <div class="sec"><span data-t="myOrders" style="font-size:16px;font-weight:800;color:var(--ink)"></span><span class="live" data-t="liveTxt"></span></div>
+    <div id="myList"></div>
+  </section>
+
+  <section id="drvView" class="hide">
+    <div class="card dash" id="mapCard">
+      <div class="dstats"><div><b id="dEarn">₪0</b><span data-t="todayEarn"></span></div><div><b id="dCash">₪0</b><span data-t="todayCash"></span></div></div>
+      <div class="dmap"><div id="map"></div><button type="button" class="fab" id="recenter" aria-label="center">◎</button></div>
+      <div class="dsheet"><div class="dhello"><b id="dHello"></b><span id="dDemand"></span></div><button type="button" class="gobtn" id="goBtn"></button></div>
+    </div>
+    <div class="avail hide" id="avail" role="switch" tabindex="0"><span id="availTxt"></span><span class="sw"></span></div>
+    <button class="soundbtn hide" id="soundBtn" data-t="soundOn"></button>
+    <div class="chips" id="near"></div>
+    <button class="soundbtn" id="pushBtn" data-t="pushBtn"></button>
+    <div id="jobsWrap"><div class="sec"><span data-t="myJobs" style="font-size:16px;font-weight:800;color:var(--ink)"></span></div>
+    <div id="jobList"></div></div>
+    <div class="sec"><span data-t="openOrders" style="font-size:16px;font-weight:800;color:var(--ink)"></span><span class="live" data-t="liveTxt"></span></div>
+    <div id="openList"></div>
+    <div class="card" id="earn" style="margin-top:14px"></div>
+    <div class="sec"><span data-t="history" style="font-size:16px;font-weight:800;color:var(--ink)"></span></div>
+    <div id="histList"></div>
+  </section>
+  <div class="foot"><a href="terms.html" target="_blank" data-t="terms"></a></div>
+</main>
+<div id="toast" class="toast hide"></div>
+<div id="trk" class="modal hide"><div class="card chatbox"><div class="chathd"><b data-t="trkTitle"></b><button id="trkX" type="button">✕</button></div><div id="trkMap" style="height:340px;border-radius:14px;overflow:hidden"></div><div id="trkInfo" class="mini" style="margin-top:10px;text-align:center"></div></div></div>
+<div id="chat" class="modal hide"><div class="card chatbox">
+  <div class="chathd"><b id="chatTitle"></b><button id="chatX" type="button">✕</button></div>
+  <div id="chatMsgs" class="msgs"></div>
+  <form id="chatForm" class="two" autocomplete="off"><input class="in" id="chatIn" maxlength="500"><button class="btn main" style="flex:0 0 auto;padding:12px 18px">➤</button></form>
+</div></div>
+<div id="langPick" class="modal hide"><div class="card" style="text-align:center;max-width:360px;width:100%">
+  <div class="logo" style="margin:0 auto 12px;width:64px;height:64px;font-size:34px;background:linear-gradient(135deg,#8f6bff,#4b2ee0);color:#fff;border-radius:18px">D</div>
+  <div style="font-size:22px;font-weight:900;margin-bottom:4px">Dakka</div>
+  <div class="mini" style="margin-bottom:16px">اختر اللغة · בחר שפה · Choose language</div>
+  <button class="btn main lp" data-pick="ar" style="width:100%;margin-bottom:10px;font-size:18px">العربية</button>
+  <button class="btn main lp" data-pick="he" style="width:100%;margin-bottom:10px;font-size:18px">עברית</button>
+  <button class="btn main lp" data-pick="en" style="width:100%;font-size:18px">English</button>
+</div></div>
+<div id="acct" class="modal hide"><div class="card" style="max-width:400px;width:100%">
+  <div style="text-align:center;margin-bottom:10px"><div class="logo" style="margin:0 auto 8px;width:52px;height:52px;font-size:28px;background:linear-gradient(135deg,#8f6bff,#4b2ee0);color:#fff;border-radius:15px">D</div><b style="font-size:20px" id="acctTitle"></b></div>
+  <div class="roles" style="background:var(--soft);margin-bottom:6px"><button type="button" data-tab="up" class="on" data-t="tabUp"></button><button type="button" data-tab="in" data-t="tabIn"></button></div>
+  <form id="upForm" autocomplete="on">
+    <label class="fl" data-t="pName"></label><input class="in" id="uName" required maxlength="60" autocomplete="name">
+    <label class="fl" data-t="pPhone"></label><input class="in" id="uPhone" required maxlength="20" inputmode="tel" dir="ltr" autocomplete="tel">
+    <label class="fl" data-t="email"></label><input class="in" id="uEmail" type="email" required dir="ltr" autocomplete="email">
+    <label class="fl" data-t="pass"></label><input class="in" id="uPass" type="password" required minlength="6" dir="ltr" autocomplete="new-password">
+    <label class="agree" style="margin-top:12px"><input type="checkbox" id="uAge" required><span data-t="age"></span></label>
+    <button class="btn main" style="width:100%;margin-top:14px" id="upBtn" data-t="createAcct"></button>
+    <div class="mini" style="text-align:center;margin-top:8px" data-t="smsSoon"></div>
+  </form>
+  <form id="inForm" class="hide" autocomplete="on">
+    <label class="fl" data-t="email"></label><input class="in" id="iEmail" type="email" required dir="ltr" autocomplete="email">
+    <label class="fl" data-t="pass"></label><input class="in" id="iPass" type="password" required dir="ltr" autocomplete="current-password">
+    <button class="btn main" style="width:100%;margin-top:14px" id="inBtn" data-t="signIn"></button>
+    <button type="button" class="rep" id="forgot" style="display:block;margin:10px auto 0" data-t="forgot"></button>
+  </form>
+  <div id="acctErr" class="mini" style="color:var(--warn);text-align:center;margin-top:8px"></div>
+</div></div>
+<div id="acctPanel" class="modal hide"><div class="card" style="max-width:400px;width:100%">
+  <div class="chathd"><b data-t="myAcct"></b><button id="apX" type="button">✕</button></div>
+  <div id="apInfo" style="line-height:1.9;margin:6px 0 14px"></div>
+  <div class="acts"><button class="btn ghost" id="apEdit" data-t="editProfile"></button><button class="btn red" id="apOut" data-t="signOut"></button></div>
+</div></div>
+<div id="profile" class="modal hide"><form class="card" id="pform" autocomplete="on">
+  <h2 data-t="pTitle"></h2>
+  <label class="fl" data-t="pName"></label><input class="in" id="pName" required maxlength="40" autocomplete="name">
+  <label class="fl" data-t="pPhone"></label><input class="in" id="pPhone" required maxlength="20" inputmode="tel" dir="ltr" autocomplete="tel">
+  <label class="agree"><input type="checkbox" id="pAge" required><span data-t="age"></span></label>
+  <button class="cta" type="submit" data-t="pSave"></button>
+</form></div>
+
+<script type="module">
+(function(){
+"use strict";
+const L={
+ en:{pushBtn:"🔔 Get notifications even when the app is closed",pushOk:"✅ Notifications are on",pushDenied:"Notifications were blocked. Allow them in your phone settings.",pushNo:"This phone/browser doesn't support notifications. On iPhone: add the app to the home screen first.",pushKey:"Notifications aren't set up yet (vapidKey in firebase-config.js).",noConfig:"Firebase isn't set up yet. Open firebase-config.js and paste your project's settings (see README).",pTitle:"Welcome! Tell us who you are",pName:"Your name",pPhone:"Your phone number",pSave:"Let's go",edit:"Edit",hello:"Hi",
+  tag:"Post a delivery once. A courier is yours in a minute.",roleRest:"📦 I'm a sender",roleDrv:"🛵 I'm a courier",loading:"Connecting…",
+  noDb:"Can't reach the server. Check your internet and try again.",slow:"The connection is slow… info may not be up to date.",
+  noWrite:"You can only view. Ask the owner for edit access to post or accept orders.",
+  newOrder:"📢 New delivery",fRest:"Sender name (restaurant, shop or person)",fFrom:"From (pickup address)",fTo:"To (drop-off address)",fTime:"Ready for pickup at",fPrice:"Pay to courier (₪)",
+  fPhone:"Contact phone",fCash:"Cash to collect on delivery (₪)",fNotes:"Notes",send:"📢 Send to all couriers",sending:"Sending…",
+  myOrders:"My deliveries",liveTxt:"Live",openOrders:"Deliveries waiting for a courier",myJobs:"Deliveries I accepted",
+  soundOn:"🔔 Tap here to turn on sound for new deliveries",soundIsOn:"🔔 Sound is on – it rings for every new delivery",
+  emptyRest:"<b>📭</b>You haven't sent anything yet.<br>Fill in the form above and every courier will see it instantly.",
+  emptyOpen:"<b>🛵</b>No deliveries right now.<br>Keep this page open – it rings as soon as someone posts.",emptyJobs:"<b>✨</b>You haven't accepted any deliveries yet.",
+  ready:"Ready at",forDrv:"for courier",collect:"Collect cash",accept:"✅ I'll take it",taken:"Sorry, another courier took it 😅",gotIt:"🎉 It's yours! Head to the pickup address",
+  map:"🗺️ Map",waze:"Waze",picked:"📦 Picked up",delivered:"✅ Delivered",del:"Delete",call:"📞 Call",
+  stOpen:"Waiting for a courier",stTaken:"Courier on the way to pickup",stPicked:"On the way to drop-off",stDelivered:"Delivered",
+  by:"Courier:",posted:"Posted",min:"min ago",now:"just now",sent:"📢 Sent to all couriers",newOne:"🔔 New delivery!",someone:"Courier",
+  delOk:"Deleted",errSend:"Something went wrong, try again",quota:"Limit reached, delete old deliveries"},
+ ar:{pushBtn:"🔔 فعّل الإشعارات حتى عند إغلاق التطبيق",pushOk:"✅ الإشعارات مفعّلة",pushDenied:"الإشعارات متوقفة. يمكنك السماح بها من إعدادات الهاتف.",pushNo:"هذا الجهاز أو المتصفح لا يدعم الإشعارات. على الآيفون: أضف التطبيق إلى الشاشة الرئيسية أولاً.",pushKey:"الإشعارات غير جاهزة بعد.",noConfig:"إعدادات الخادم غير مكتملة.",pTitle:"مرحباً بك! عرّفنا بنفسك",pName:"الاسم",pPhone:"رقم الهاتف",pSave:"ابدأ الآن",edit:"تعديل",hello:"مرحباً",tag:"اكتب طلبك مرة واحدة، ويصلك مرسل خلال دقائق",roleRest:"📦 صاحب طلب",roleDrv:"🛵 مرسل",loading:"جارٍ الاتصال…",
+  noDb:"تعذّر الاتصال بالخادم. تحقّق من الإنترنت وحاول مرة أخرى.",slow:"الاتصال بطيء، قد لا تكون البيانات محدّثة.",
+  noWrite:"لا تملك صلاحية النشر.",
+  newOrder:"📢 طلب توصيل جديد",fRest:"اسم صاحب الطلب (مطعم، متجر أو شخص)",fFrom:"عنوان الاستلام",fTo:"عنوان التسليم",fTime:"ساعة الجاهزية",fPrice:"أجرة التوصيل (₪)",
+  fPhone:"رقم للتواصل",fCash:"مبلغ للتحصيل (₪)",fNotes:"ملاحظات",send:"📢 أرسل لجميع المرسلين",sending:"جارٍ الإرسال…",
+  myOrders:"طلباتي",liveTxt:"مباشر",openOrders:"طلبات بانتظار مرسل",myJobs:"الطلبات التي قبلتها",
+  soundOn:"🔔 اضغط هنا لتفعيل تنبيه الطلبات الجديدة",soundIsOn:"🔔 التنبيه الصوتي مفعّل لكل طلب جديد",
+  emptyRest:"<b>📭</b>لم ترسل أي طلب بعد.<br>املأ النموذج أعلاه وسيظهر طلبك لجميع المرسلين فوراً.",
+  emptyOpen:"<b>🛵</b>لا توجد طلبات حالياً.<br>أبقِ الصفحة مفتوحة، وسيصلك تنبيه عند وصول طلب جديد.",emptyJobs:"<b>✨</b>لم تقبل أي طلب بعد.",
+  ready:"جاهز الساعة",forDrv:"للمرسل",collect:"تحصيل",accept:"✅ قبول الطلب",taken:"عذراً، قبل مرسل آخر هذا الطلب",gotIt:"🎉 الطلب لك! توجّه إلى عنوان الاستلام",
+  map:"🗺️ الخريطة",waze:"Waze",picked:"📦 تم الاستلام",delivered:"✅ تم التسليم",del:"حذف",call:"📞 اتصال",
+  stOpen:"بانتظار مرسل",stTaken:"المرسل في الطريق للاستلام",stPicked:"في الطريق إلى المستلم",stDelivered:"تم التسليم",
+  by:"المرسل:",posted:"نُشر قبل",min:"د",now:"الآن",sent:"📢 تم إرسال الطلب لجميع المرسلين",newOne:"🔔 طلب جديد!",someone:"مرسل",
+  delOk:"تم حذف الطلب",errSend:"حدث خطأ، حاول مرة أخرى",quota:"تم الوصول إلى الحد الأقصى، احذف الطلبات القديمة"},
+ he:{pushBtn:"🔔 הפעל התראות גם כשהאפליקציה סגורה",pushOk:"✅ ההתראות פועלות",pushDenied:"ההתראות חסומות. אפשר אותן בהגדרות הטלפון.",pushNo:"הטלפון או הדפדפן לא תומכים בהתראות. באייפון: הוסף קודם את האפליקציה למסך הבית.",pushKey:"ההתראות עדיין לא הוגדרו (vapidKey בקובץ firebase-config.js).",noConfig:"עדיין לא הוגדרו פרטי Firebase. פתח את firebase-config.js והדבק את הגדרות הפרויקט שלך (ראה README).",pTitle:"שלום! ספר לנו מי אתה",pName:"השם שלך",pPhone:"מספר הטלפון שלך",pSave:"יאללה מתחילים",edit:"עריכה",hello:"שלום",tag:"כותבים את המשלוח פעם אחת, ותוך דקה יש שליח",roleRest:"📦 אני שולח",roleDrv:"🛵 אני שליח",loading:"מתחבר…",
+  noDb:"אין חיבור לשרת. בדוק את האינטרנט ונסה שוב.",slow:"החיבור איטי… ייתכן שהמידע לא מעודכן.",
+  noWrite:"יש לך הרשאת צפייה בלבד. בקש מבעל הדף הרשאת Editor כדי לפרסם או לקבל הזמנות.",
+  newOrder:"📢 הזמנת משלוח חדשה",fRest:"שם השולח (מסעדה, חנות או אדם פרטי)",fFrom:"מאיפה (כתובת איסוף)",fTo:"לאן (כתובת מסירה)",fTime:"באיזו שעה מוכן לאיסוף",fPrice:"כמה משלמים לשליח (₪)",
+  fPhone:"טלפון ליצירת קשר",fCash:"מזומן לגבות במסירה (₪)",fNotes:"הערות",send:"📢 שלח לכל השליחים",sending:"שולח…",
+  myOrders:"ההזמנות שלי",liveTxt:"בשידור חי",openOrders:"הזמנות שמחכות לשליח",myJobs:"הזמנות שקיבלתי",
+  soundOn:"🔔 לחץ כאן כדי להפעיל צליל להזמנות חדשות",soundIsOn:"🔔 הצליל פועל, יצלצל עם כל הזמנה חדשה",
+  emptyRest:"<b>📭</b>עוד לא שלחת הזמנות.<br>מלא את הטופס וכל השליחים יראו את ההזמנה מיד.",
+  emptyOpen:"<b>🛵</b>אין הזמנות כרגע.<br>השאר את הדף פתוח, כשמסעדה תשלח הזמנה זה יצלצל.",emptyJobs:"<b>✨</b>עוד לא קיבלת הזמנות.",
+  ready:"מוכן בשעה",forDrv:"לשליח",collect:"לגבות מזומן",accept:"✅ אני לוקח",taken:"שליח אחר כבר לקח 😅",gotIt:"🎉 המשלוח שלך! סע לכתובת האיסוף",
+  map:"🗺️ מפה",waze:"Waze",picked:"📦 אספתי",delivered:"✅ מסרתי",del:"מחק",call:"📞 התקשר",
+  stOpen:"מחכה לשליח",stTaken:"השליח בדרך לאיסוף",stPicked:"בדרך ללקוח",stDelivered:"נמסר",
+  by:"השליח:",posted:"נשלח לפני",min:"דק׳",now:"עכשיו",sent:"📢 ההזמנה נשלחה לכל השליחים",newOne:"🔔 הזמנה חדשה!",someone:"שליח",
+  delOk:"ההזמנה נמחקה",errSend:"הייתה שגיאה, נסה שוב",quota:"הגענו למקסימום הזמנות, מחק הזמנות ישנות"}
+};
+
+Object.assign(L.ar,{hr:"س",day:"يوم",th_light:"☀️ الوضع النهاري",th_dark:"🌙 الوضع الليلي",th_auto:"🌗 تلقائي حسب الهاتف",myAcct:"حسابي",tabUp:"حساب جديد",tabIn:"تسجيل الدخول",welcomeUp:"أنشئ حسابك في Dakka",welcomeIn:"مرحباً بعودتك",email:"البريد الإلكتروني",pass:"كلمة المرور (6 أحرف على الأقل)",createAcct:"إنشاء حساب",signIn:"دخول",forgot:"نسيت كلمة المرور؟",smsSoon:"📱 التحقق عبر رسالة SMS قريباً",upOk:"🎉 تم إنشاء حسابك! أرسلنا رابط تأكيد إلى بريدك",resetOk:"✅ أرسلنا رابط إعادة تعيين كلمة المرور إلى بريدك",vTxt:"📧 أرسلنا رابط تأكيد إلى {e}. افتح بريدك واضغط على الرابط، ثم اضغط «تم التأكيد». (تحقّق من مجلد الرسائل غير المرغوب فيها أيضاً)",vDone:"✅ تم التأكيد",vResend:"إعادة الإرسال",vSent:"تم إرسال رابط جديد",vOk:"✅ تم تأكيد حسابك، يمكنك الآن استخدام Dakka",vNot:"لم يتم التأكيد بعد، اضغط على الرابط في بريدك أولاً",verifyFirst:"يجب تأكيد بريدك الإلكتروني أولاً",editProfile:"تعديل البيانات",signOut:"تسجيل الخروج",outQ:"هل تريد تسجيل الخروج؟",eInUse:"هذا البريد مسجّل مسبقاً، جرّب تسجيل الدخول",eEmail:"اكتب بريداً إلكترونياً صحيحاً",eWeak:"كلمة المرور قصيرة جداً (6 أحرف على الأقل)",eWrong:"البريد أو كلمة المرور غير صحيحة",eMany:"محاولات كثيرة، حاول بعد قليل",eNet:"لا يوجد اتصال بالإنترنت",todayEarn:"أرباح اليوم",todayCash:"النقد المحصّل اليوم",youOnline:"أنت متاح الآن",readyQ:"جاهز للتوصيل؟",demand:"الطلب في منطقتك",dLow:"منخفض",dMid:"متوسط",dHigh:"مرتفع",goOn:"ابدأ العمل",goOff:"إيقاف العمل",goOnOk:"🟢 أنت متاح الآن، سيصلك تنبيه مع كل طلب جديد",goOffOk:"⚪ توقفت عن استقبال الطلبات",locWait:"جارٍ تحديد موقعك…",fDay:"يوم الاستلام",availOn:"🟢 متاح لاستقبال الطلبات",availOff:"⚪ غير متاح حالياً",reorder:"🔁 اطلب مرة أخرى",reorderOk:"تم تعبئة الطلب، راجعه ثم أرسله",stCancelled:"ملغى",tomorrow:"غداً",senderRating:"تقييم صاحب الطلب:",cancelledBy:"ألغى صاحب الطلب هذا الطلب",rateS:"كيف كان التعامل مع صاحب الطلب؟",ratedS:"تقييمك لصاحب الطلب",youCancelled:"ألغيت هذا الطلب",cancelBtn:"إلغاء الطلب",cancelQ:"لماذا تريد إلغاء الطلب؟ (اختياري)",cancelOk:"تم إلغاء الطلب وإبلاغ المرسل",alCancelled:"❌ ألغى صاحب الطلب أحد طلباتك",bitBtn:"💸 الدفع للمرسل عبر Bit",bitOk:"تم نسخ رقم المرسل {p}. افتح تطبيق Bit وادفع ₪{a}",onl1:"مرسل واحد متاح الآن",onl2:"مرسلان متاحان الآن",onlM:"{n} مرسلاً متاحاً الآن",trkLeft:"متبقٍّ نحو {k} كم",onlN:"{n} مرسلين متاحين الآن",onl0:"لا يوجد مرسلون متصلون حالياً، وسيصلهم طلبك فور دخولهم",trkBtn:"📍 تتبّع المرسل",trkTitle:"📍 موقع المرسل",trkWait:"⏳ بانتظار موقع المرسل… (يجب أن يكون التطبيق مفتوحاً لديه)",trkUpd:"آخر تحديث:",noMap:"الخريطة غير متاحة حالياً",waShare:"📲 مشاركة الطلب عبر واتساب",waTitle:"🛵 طلب توصيل",waFrom:"من:",waTo:"إلى:",waTake:"👇 لقبول الطلب اضغط هنا",waGone:"تم قبول هذا الطلب أو إلغاؤه",instTxt:"ثبّت Dakka على شاشة هاتفك",instBtn:"تثبيت",instIos:"على الآيفون: اضغط زر المشاركة ⬆️ ثم \"إضافة إلى الشاشة الرئيسية\"",adult18:"🛵 قبل أن تبدأ كمرسل: أتعهّد بالالتزام بالقانون حسب وسيلة تنقّلي (العمر والرخصة المطلوبة للسيارة أو الدراجة الكهربائية أو النارية)، وإذا كان عمري أقل من 18 عاماً فلديّ موافقة وليّ أمري. هل توافق؟",alTaken:"🛵 قبل أحد المرسلين طلبك!",alPicked:"📦 استلم المرسل الطلب وهو في الطريق",alDone:"✅ تم تسليم طلبك!",blockedMsg:"⛔ تم إيقاف حسابك. إذا كنت تعتقد أن ذلك خطأ، تواصل معنا: dakka.app@gmail.com",codeLbl:"🔐 رمز التسليم",codeHint:"أعطِه للمستلم، فلا يستطيع المرسل إتمام الطلب بدونه.",codePh:"الرمز من المستلم",needCode:"أدخل رمز التسليم (4 أرقام) من المستلم",badCode:"الرمز غير صحيح، اطلبه من المستلم مرة أخرى",tooManyAttempts:"تم تجاوز عدد المحاولات المسموح بها. يرجى التواصل مع الدعم.",
+ rateQ:"كيف كانت تجربتك مع المرسل؟",rated:"تقييمك",thanksRate:"شكراً لتقييمك! ⭐",earnTitle:"📊 أرباحي",week:"هذا الأسبوع",total:"الإجمالي",deliveries:"توصيلات",myRating:"تقييمي",history:"التوصيلات السابقة",noRating:"لا يوجد بعد",
+ emptyHist:"لم تُكمل أي توصيل بعد.",suggest:"💡 السعر المقترح",useIt:"استخدمه",about:"نحو",km:"كم",far:"عنك",trip:"المسافة",nearMe:"📍 تحديد موقعي",all:"الكل",locOk:"تم ترتيب الطلبات حسب الأقرب إليك",
+ locNo:"تعذّر تحديد موقعك. اسمح بالوصول إلى الموقع من إعدادات المتصفح",mapTitle:"🗺️ الطلبات على الخريطة",chat:"💬 محادثة",chatWith:"محادثة حول الطلب",chatPh:"اكتب رسالة…",chatEmpty:"لا توجد رسائل بعد. ابدأ المحادثة هنا.",
+ report:"🚩 إبلاغ",problem:"🚩 هل توجد مشكلة في الطلب؟",doneQ:"هل سلّمت الطلب فعلاً؟",range:"السعر المعتاد لهذه المسافة:",reportQ:"ما المشكلة؟ (احتيال، غرض ممنوع، سلوك غير لائق…)",reportOk:"تم استلام البلاغ، شكراً لك 🙏",age:'أوافق على <a href="terms.html" target="_blank">شروط الاستخدام والخصوصية</a>',terms:"شروط الاستخدام والخصوصية"});
+Object.assign(L.he,{hr:"שע׳",day:"ימים",th_light:"☀️ מצב יום",th_dark:"🌙 מצב לילה",th_auto:"🌗 אוטומטי לפי הטלפון",myAcct:"החשבון שלי",tabUp:"חשבון חדש",tabIn:"התחברות",welcomeUp:"צור חשבון ב-Dakka",welcomeIn:"ברוך שובך",email:"אימייל",pass:"סיסמה (6 תווים לפחות)",createAcct:"יצירת חשבון",signIn:"כניסה",forgot:"שכחת סיסמה?",smsSoon:"📱 אימות ב-SMS בקרוב",upOk:"🎉 החשבון נוצר! שלחנו קישור אימות למייל",resetOk:"✅ שלחנו קישור לאיפוס סיסמה למייל",vTxt:"📧 שלחנו קישור אימות ל-{e}. פתח את המייל ולחץ על הקישור, ואז לחץ «אימתתי». (בדוק גם בספאם)",vDone:"✅ אימתתי",vResend:"שלח שוב",vSent:"נשלח קישור חדש",vOk:"✅ החשבון אומת, אפשר להתחיל",vNot:"עדיין לא אומת, לחץ קודם על הקישור במייל",verifyFirst:"צריך לאמת את המייל קודם",editProfile:"עריכת פרטים",signOut:"התנתקות",outQ:"להתנתק?",eInUse:"המייל הזה כבר רשום, נסה להתחבר",eEmail:"הקלד אימייל תקין",eWeak:"הסיסמה קצרה מדי (6 תווים לפחות)",eWrong:"אימייל או סיסמה שגויים",eMany:"יותר מדי ניסיונות, נסה שוב בעוד רגע",eNet:"אין חיבור לאינטרנט",todayEarn:"הרווחים היום",todayCash:"מזומן שנגבה היום",youOnline:"אתה זמין עכשיו",readyQ:"מוכן למשלוחים?",demand:"ביקוש באזורך",dLow:"נמוך",dMid:"בינוני",dHigh:"גבוה",goOn:"להתחיל לעבוד",goOff:"לסיים לעבוד",goOnOk:"🟢 אתה זמין, תקבל התראה על כל משלוח חדש",goOffOk:"⚪ הפסקת לקבל משלוחים",locWait:"מאתר את המיקום שלך…",fDay:"יום האיסוף",availOn:"🟢 זמין לקבלת משלוחים",availOff:"⚪ לא זמין כרגע",reorder:"🔁 הזמן שוב",reorderOk:"ההזמנה מולאה, בדוק ושלח",stCancelled:"בוטל",tomorrow:"מחר",senderRating:"דירוג המזמין:",cancelledBy:"המזמין ביטל את המשלוח",rateS:"איך היה מול המזמין?",ratedS:"הדירוג שלך למזמין",youCancelled:"ביטלת את המשלוח",cancelBtn:"ביטול המשלוח",cancelQ:"למה לבטל? (לא חובה)",cancelOk:"המשלוח בוטל והשליח עודכן",alCancelled:"❌ מזמין ביטל אחד המשלוחים שלך",bitBtn:"💸 תשלום לשליח ב-Bit",bitOk:"מספר השליח {p} הועתק. פתח את Bit ושלם ₪{a}",onl1:"שליח אחד זמין עכשיו",onl2:"2 שליחים זמינים עכשיו",onlM:"{n} שליחים זמינים עכשיו",trkLeft:"נשארו בערך {k} ק״מ",onlN:"{n} שליחים זמינים עכשיו",onl0:"אין כרגע שליחים מחוברים, אבל ההזמנה תגיע אליהם ברגע שיפתחו",trkBtn:"📍 איפה השליח?",trkTitle:"📍 איפה השליח עכשיו",trkWait:"⏳ ממתינים למיקום השליח… (האפליקציה צריכה להיות פתוחה אצלו)",trkUpd:"עדכון אחרון:",noMap:"המפה לא זמינה כרגע",waShare:"📲 שתף את ההזמנה בוואטסאפ",waTitle:"🛵 משלוח חדש",waFrom:"מ:",waTo:"ל:",waTake:"👇 לקבלת המשלוח לחצו כאן",waGone:"המשלוח הזה כבר נלקח או בוטל",instTxt:"התקן את Dakka במסך הבית",instBtn:"התקנה",instIos:"באייפון: לחץ על כפתור השיתוף ⬆️ למטה ואז \"הוסף למסך הבית\"",adult18:"🛵 לפני שמתחילים כשליח: אני מתחייב לפעול לפי החוק בהתאם לכלי התחבורה שלי (גיל ורישיון הנדרשים לרכב, לאופניים חשמליים או לאופנוע), ואם אני מתחת לגיל 18 – יש לי אישור הורה. מאשר?",alTaken:"🛵 שליח קיבל את ההזמנה שלך!",alPicked:"📦 השליח אסף את ההזמנה והוא בדרך",alDone:"✅ ההזמנה נמסרה!",blockedMsg:"⛔ החשבון שלך הושעה. אם זו טעות, פנו אלינו: dakka.app@gmail.com",codeLbl:"🔐 קוד מסירה",codeHint:"תן אותו למקבל. השליח לא יכול לסגור את המשלוח בלעדיו.",codePh:"הקוד מהמקבל",needCode:"הקלד את הקוד (4 ספרות) שאצל המקבל",badCode:"קוד שגוי, בקש מהמקבל שוב",tooManyAttempts:"יותר מדי ניסיונות. יש לפנות לתמיכה.",
+ rateQ:"איך היה השליח?",rated:"דירגת",thanksRate:"תודה על הדירוג! ⭐",earnTitle:"📊 ההכנסות שלי",week:"השבוע",total:"סה״כ",deliveries:"משלוחים",myRating:"הדירוג שלי",history:"משלוחים קודמים",noRating:"עדיין אין",
+ emptyHist:"עוד לא ביצעת משלוחים.",suggest:"💡 מחיר מוצע",useIt:"השתמש",about:"בערך",km:"ק״מ",far:"ממך",trip:"נסיעה",nearMe:"📍 המיקום שלי",all:"הכל",locOk:"מעולה, סידרנו לפי קרבה אליך",
+ locNo:"לא הצלחנו לקבל מיקום. אפשר מיקום בהגדרות הדפדפן",mapTitle:"🗺️ משלוחים על המפה",chat:"💬 צ'אט",chatWith:"צ'אט על המשלוח",chatPh:"כתוב הודעה…",chatEmpty:"אין עדיין הודעות. דברו כאן.",
+ report:"🚩 דיווח",problem:"🚩 יש בעיה עם המשלוח?",doneQ:"מסרת את המשלוח בפועל?",range:"מחיר מקובל למרחק הזה:",reportQ:"מה הבעיה? (הונאה, פריט אסור, התנהגות לא הולמת…)",reportOk:"הדיווח התקבל, תודה 🙏",age:'אני מסכים/ה ל<a href="terms.html" target="_blank">תנאי השימוש והפרטיות</a>',terms:"תנאי שימוש ופרטיות"});
+Object.assign(L.en,{hr:"h ago",day:"d ago",th_light:"☀️ Light mode",th_dark:"🌙 Dark mode",th_auto:"🌗 Auto (follow phone)",myAcct:"My account",tabUp:"Sign up",tabIn:"Log in",welcomeUp:"Create your Dakka account",welcomeIn:"Welcome back",email:"Email",pass:"Password (at least 6 characters)",createAcct:"Create account",signIn:"Log in",forgot:"Forgot password?",smsSoon:"📱 SMS verification coming soon",upOk:"🎉 Account created! We sent a verification link to your email",resetOk:"✅ We sent a password reset link to your email",vTxt:"📧 We sent a verification link to {e}. Open it, then tap “I verified”. (Check spam too)",vDone:"✅ I verified",vResend:"Resend",vSent:"New link sent",vOk:"✅ Account verified, you're all set",vNot:"Not verified yet, tap the link in your email first",verifyFirst:"Please verify your email first",editProfile:"Edit details",signOut:"Log out",outQ:"Log out?",eInUse:"This email is already registered, try logging in",eEmail:"Enter a valid email",eWeak:"Password too short (min 6)",eWrong:"Wrong email or password",eMany:"Too many attempts, try again shortly",eNet:"No internet connection",todayEarn:"Today's earnings",todayCash:"Cash collected today",youOnline:"You're online",readyQ:"Ready to deliver?",demand:"Demand near you",dLow:"Low",dMid:"Medium",dHigh:"High",goOn:"Go online",goOff:"Go offline",goOnOk:"🟢 You're online, you'll be alerted for every new job",goOffOk:"⚪ You stopped receiving jobs",locWait:"Finding your location…",fDay:"Pickup day",availOn:"🟢 Available for jobs",availOff:"⚪ Not available right now",reorder:"🔁 Order again",reorderOk:"Form filled, review and send",stCancelled:"Cancelled",tomorrow:"Tomorrow",senderRating:"Sender rating:",cancelledBy:"The sender cancelled this order",rateS:"How was the sender?",ratedS:"Your rating for the sender",youCancelled:"You cancelled this order",cancelBtn:"Cancel order",cancelQ:"Why cancel? (optional)",cancelOk:"Order cancelled, the courier was notified",alCancelled:"❌ A sender cancelled one of your jobs",bitBtn:"💸 Pay courier with Bit",bitOk:"Courier number {p} copied. Open Bit and pay ₪{a}",onl1:"1 courier available now",onl2:"2 couriers available now",onlM:"{n} couriers available now",trkLeft:"about {k} km away",onlN:"{n} couriers available now",onl0:"No couriers online right now, they'll see it as soon as they open the app",trkBtn:"📍 Where's my courier?",trkTitle:"📍 Courier location",trkWait:"⏳ Waiting for courier location… (their app must be open)",trkUpd:"Last update:",noMap:"Map unavailable right now",waShare:"📲 Share on WhatsApp",waTitle:"🛵 Delivery job",waFrom:"From:",waTo:"To:",waTake:"👇 Accept it here",waGone:"This delivery was already taken or cancelled",instTxt:"Add Dakka to your home screen",instBtn:"Install",instIos:"On iPhone: tap Share ⬆️ then \"Add to Home Screen\"",adult18:"🛵 Before you start as a courier: I will follow the law for my vehicle (age and licence required for a car, e-bike or motorbike), and if I am under 18 I have a parent's consent. Do you agree?",alTaken:"🛵 A courier accepted your order!",alPicked:"📦 The courier picked it up and is on the way",alDone:"✅ Your order was delivered!",blockedMsg:"⛔ Your account is suspended. If this is a mistake, contact dakka.app@gmail.com",codeLbl:"🔐 Delivery code",codeHint:"Give it to the recipient. The courier can't complete the delivery without it.",codePh:"Code from recipient",needCode:"Enter the 4-digit code from the recipient",badCode:"Wrong code, ask the recipient again",tooManyAttempts:"Too many attempts. Please contact support.",
+ rateQ:"How was the courier?",rated:"You rated",thanksRate:"Thanks for rating! ⭐",earnTitle:"📊 My earnings",week:"This week",total:"All time",deliveries:"deliveries",myRating:"My rating",history:"Past deliveries",noRating:"None yet",
+ emptyHist:"No deliveries yet.",suggest:"💡 Suggested price",useIt:"Use it",about:"about",km:"km",far:"from you",trip:"trip",nearMe:"📍 Use my location",all:"All",locOk:"Done, sorted by distance",
+ locNo:"Couldn't get your location. Allow location in browser settings",mapTitle:"🗺️ Orders on the map",chat:"💬 Chat",chatWith:"Chat about the order",chatPh:"Type a message…",chatEmpty:"No messages yet. Talk here.",
+ report:"🚩 Report",problem:"🚩 Problem with this delivery?",doneQ:"Did you actually hand over the delivery?",range:"Typical price for this distance:",reportQ:"What's wrong? (fraud, prohibited item, bad behavior…)",reportOk:"Report received, thanks 🙏",age:'I agree to the <a href="terms.html" target="_blank">Terms & Privacy</a>',terms:"Terms & Privacy"});
+let LANG='ar',langSaved=false;try{const s=localStorage.getItem('shlihli-lang');if(L[s]){LANG=s;langSaved=true;}}catch(e){}
+if(!langSaved){const n=(navigator.language||'').slice(0,2);if(n==='he'||n==='iw')LANG='he';else if(n==='en')LANG='en';}
+let ROLE='rest';try{const s=localStorage.getItem('shlihli-role');if(s==='drv')ROLE='drv';}catch(e){}
+if(new URLSearchParams(location.search).get('role')==='drv')ROLE='drv';
+const T=k=>L[LANG][k]||k;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let api=null,me=null,canWrite=true,orders=[],myOrders=[],first=true,sound=false,actx=null,seen=new Set();
+let myPos=null,radius=0,codes={},ratings={},map=null,mapLayer=null,mapKey='',chatId=null,chatUnsub=null;
+const allOrders=()=>{const m=new Map();orders.forEach(o=>m.set(o.id,o));myOrders.forEach(o=>m.set(o.id,o));return [...m.values()].sort((a,b)=>b.createdAt-a.createdAt);};
+function distKm(a,b){if(!a||!b)return null;const R=6371,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dn=r(b.lng-a.lng);
+  const h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h));}
+const roadKm=(a,b)=>{const d=distKm(a,b);return d==null?null:Math.max(1,Math.round(d*1.3));};
+const fairPrice=km=>Math.max(20,Math.round((15+3.5*Math.min(km,10)+2*Math.max(0,km-10))/5)*5);
+const geoCache={};
+async function geo(q){q=(q||'').trim();if(!q)return null;if(q in geoCache)return geoCache[q];
+  if(window.__mockGeo)return geoCache[q]=window.__mockGeo(q);
+  try{const c=new AbortController();setTimeout(()=>c.abort(),5000);
+    const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=il,ps&accept-language='+LANG+'&q='+encodeURIComponent(q),{signal:c.signal});
+    const j=await r.json();return geoCache[q]=j[0]?{lat:+j[0].lat,lng:+j[0].lon}:null;}catch(e){return null;}}
+const starTxt=r=>r&&r.count?`<span class="stars">⭐ ${r.avg.toFixed(1)}</span> <span class="mini">(${r.count})</span>`:'';
+function loadRating(uid) {
+  if (!api || !api.listenRating || !uid || ratings[uid]) return;
+
+  ratings[uid] = { avg: 0, count: 0 };
+
+  api.listenRating(uid, r => {
+    ratings[uid] = r;
+    render();
+  });
+}
+function applyLang(){document.documentElement.lang=LANG;document.documentElement.dir=LANG==='en'?'ltr':'rtl';
+  document.querySelectorAll('[data-t]').forEach(e=>{e.innerHTML=T(e.dataset.t);});
+  document.querySelectorAll('[data-lang]').forEach(b=>b.classList.toggle('on',b.dataset.lang===LANG));
+  if(sound)$('soundBtn').textContent=T('soundIsOn');if($('avail'))showAvail();try{pollOnline();showVerify();showMe();const h=$('hint');if(h){h.dataset.k='';if(!h.classList.contains('hide'))suggest();}if(!$('acct').classList.contains('hide'))showTab($('inForm').classList.contains('hide')?'up':'in');}catch(_){}render();}
+function applyRole(){document.querySelectorAll('[data-role]').forEach(b=>b.classList.toggle('on',b.dataset.role===ROLE));
+  $('restView').classList.toggle('hide',ROLE!=='rest');$('drvView').classList.toggle('hide',ROLE!=='drv');render();pingMe();pollOnline();if(ROLE==='drv'&&avail)startPos();}
+document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{LANG=b.dataset.lang;try{localStorage.setItem('shlihli-lang',LANG);}catch(e){}applyLang();});
+function adultOk(){if(profile.adult)return true;if(!confirm(T('adult18')))return false;profile.adult=true;try{localStorage.setItem('shlihli-profile',JSON.stringify(profile));}catch(_){}return true;}
+document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{if(b.dataset.role==='drv'&&!adultOk())return;ROLE=b.dataset.role;try{localStorage.setItem('shlihli-role',ROLE);}catch(e){}applyRole();});
+function toast(m){const t=$('toast');t.textContent=m;t.classList.remove('hide');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.add('hide'),3200);}
+function ring(){if(!sound)return;try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();
+  [[880,0],[1175,.18],[880,.36],[1175,.54]].forEach(([f,t])=>{const o=actx.createOscillator(),g=actx.createGain(),T0=actx.currentTime+t;o.frequency.value=f;g.gain.setValueAtTime(.0001,T0);g.gain.exponentialRampToValueAtTime(.25,T0+.02);g.gain.exponentialRampToValueAtTime(.0001,T0+.16);o.connect(g).connect(actx.destination);o.start(T0);o.stop(T0+.18);});}catch(e){}
+  try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(e){}}
+function unlock(){sound=true;try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();actx.resume();}catch(e){}
+  try{if('Notification'in window&&Notification.permission==='default')Notification.requestPermission();}catch(e){}}
+function alertMe(msg){ring();toast(msg);try{if(document.hidden&&'Notification'in window&&Notification.permission==='granted')new Notification('Dakka',{body:msg,icon:'dakka-logo.jpg',tag:'dakka'});}catch(e){}}$('soundBtn').onclick=()=>{unlock();try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();actx.resume();}catch(e){}$('soundBtn').textContent=T('soundIsOn');ring();};
+function ago(ts){const m=Math.floor((Date.now()-ts)/60000);if(m<1)return T('now');if(m<60)return T('posted')+' '+m+' '+T('min');const h=Math.floor(m/60);if(h<24)return T('posted')+' '+h+' '+T('hr');return T('posted')+' '+Math.floor(h/24)+' '+T('day');}
+const gmaps=o=>'https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent(o.from)+'&destination='+encodeURIComponent(o.to)+'&travelmode=driving';
+const waze=o=>'https://waze.com/ul?q='+encodeURIComponent(o.from)+'&navigate=yes';
+const stTxt={open:'stOpen',taken:'stTaken',picked:'stPicked',delivered:'stDelivered',cancelled:'stCancelled'};
+
+const waShare=o=>'https://wa.me/?text='+encodeURIComponent(T('waTitle')+(o.rest?' | '+o.rest:'')+'\n📍 '+T('waFrom')+' '+o.from+'\n🏁 '+T('waTo')+' '+o.to+'\n💰 ₪'+o.price+(+o.cash?' · 💵 '+T('collect')+' ₪'+o.cash:'')+'\n⏰ '+T('ready')+' '+o.time+(o.km?'\n🛣️ '+T('about')+' '+o.km+' '+T('km'):'')+'\n\n'+T('waTake')+'\n'+location.origin+'/?role=drv&o='+o.id);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+function dayTxt(day){if(!day||day===today())return '';const t=new Date(today());const d=new Date(day);const diff=Math.round((d-t)/864e5);
+  if(diff===1)return T('tomorrow');if(diff<0)return '';return d.toLocaleDateString(LANG==='he'?'he-IL':LANG==='en'?'en-GB':'ar',{weekday:'long',day:'numeric',month:'numeric'});}
+const sRatings={};function loadSRating(uid){if(!api||!api.senderRating||!uid||sRatings[uid])return;sRatings[uid]={avg:0,count:0};api.senderRating(uid).then(r=>{sRatings[uid]=r;render();}).catch(()=>{});}
+function card(o,mode){
+  const st=`<span class="st ${o.status}">${T(stTxt[o.status]||'stOpen')}</span>`;
+  let acts='';
+  if(mode==='open'){loadSRating(o.by);}
+  if(mode==='open')acts=(sRatings[o.by]&&sRatings[o.by].count?`<div class="mini" style="margin:6px 0">${T('senderRating')} ${starTxt(sRatings[o.by])}</div>`:'')+`<div class="acts"><button class="btn ok" data-take="${o.id}" ${canWrite&&me?'':'disabled'}>${T('accept')}</button><a class="btn ghost" href="${gmaps(o)}" target="_blank" rel="noopener">${T('map')}</a></div><button class="rep" data-report="${o.id}">${T('report')}</button>`;
+  else if(mode==='job'&&o.status==='cancelled'){acts=`<div class="notes">❌ ${T('cancelledBy')}${o.cancelReason?': '+esc(o.cancelReason):''}</div>`;}
+  else if(mode==='job'){
+    acts=`<div class="acts"><a class="btn ghost" href="${o.status==='taken'?waze(o):'https://waze.com/ul?q='+encodeURIComponent(o.to)+'&navigate=yes'}" target="_blank" rel="noopener">🧭 ${T('waze')}</a><a class="btn ghost" href="${gmaps(o)}" target="_blank" rel="noopener">${T('map')}</a></div>`;
+    if(o.status==='taken')acts+=`<div class="acts"><button class="btn main" data-step="picked" data-id="${o.id}">${T('picked')}</button></div>`;
+    else if(o.status==='picked')acts+=`<div class="acts"><button class="btn ok" data-step="delivered" data-id="${o.id}">${T('delivered')}</button></div>`;
+    acts+=`<div class="acts"><button class="btn ghost" data-chat="${o.id}">${T('chat')}</button></div><button class="rep" data-report="${o.id}">${T('report')}</button>`;
+  } else if(mode==='hist'){
+    if(o.courierRating)acts=`<div class="rate">${T('ratedS')} <span class="stars">${'⭐'.repeat(o.courierRating)}</span></div>`;
+    else acts=`<div class="rate">${T('rateS')} <span>${[1,2,3,4,5].map(n=>`<button data-srate="${n}" data-id="${o.id}" aria-label="${n}">☆</button>`).join('')}</span></div>`;
+  } else if(mode==='mine'){
+    if(o.courier)loadRating(o.courier);
+    if(o.status==='open')acts+=`<div class="acts"><a class="btn wa" href="${waShare(o)}" target="_blank" rel="noopener">${T('waShare')}</a></div>`;
+    if(o.courier)acts+=`<div class="who"><div class="av">${esc(nameOf(o.courier)[0])}</div><span>${T('by')} <b>${esc(nameOf(o.courier))}</b> ${starTxt(ratings[o.courier])}</span>${C(o).courierPhone?`<a class="tag" href="tel:${esc(C(o).courierPhone)}" dir="ltr" style="margin-inline-start:auto">📞 ${esc(C(o).courierPhone)}</a>`:''}</div>`;
+    if(o.courier&&o.status!=='delivered')acts+=`<div class="acts"><button class="btn ghost" data-track="${o.id}">${T('trkBtn')}</button><button class="btn ghost" data-chat="${o.id}">${T('chat')}</button></div>`;
+    if(o.status==='delivered'&&o.courier)acts+=o.rating?`<div class="rate">${T('rated')} <span class="stars">${'⭐'.repeat(o.rating)}</span></div>`:`<div class="rate">${T('rateQ')} <span>${[1,2,3,4,5].map(n=>`<button data-rate="${n}" data-id="${o.id}" aria-label="${n}">☆</button>`).join('')}</span></div>`;
+    if(o.courier&&C(o).courierPhone&&o.status!=='cancelled')acts+=`<div class="acts"><button class="btn bit" data-bit="${o.id}">${T('bitBtn')}</button></div>`;
+    if(o.status==='cancelled')acts+=`<div class="notes">❌ ${T('youCancelled')}${o.cancelReason?': '+esc(o.cancelReason):''}</div>`;
+    if(o.status==='taken')acts+=`<div class="acts"><button class="btn red" data-cancel="${o.id}">${T('cancelBtn')}</button></div>`;
+    if(o.status==='delivered'||o.status==='cancelled')acts+=`<div class="acts"><button class="btn ghost" data-again="${o.id}">${T('reorder')}</button><button class="btn red" data-del="${o.id}">${T('del')}</button></div>`;
+    else if(o.status==='open')acts+=`<div class="acts"><button class="btn red" data-del="${o.id}">${T('del')}</button></div>`;
+    if(o.courier)acts+=`<button class="rep" data-report="${o.id}">${o.status==='delivered'?T('problem'):T('report')}</button>`;
+  }
+  return `<div id="ord-${o.id}" class="order ${mode==='open'&&!seen.has(o.id)&&!first?'new':''}">
+    <div class="orow"><div><div class="rname">${esc(o.rest)}</div><div style="margin-top:4px">${st}</div></div><div class="price">₪${esc(o.price)}<small>${T('forDrv')}</small></div></div>
+    <ul class="route"><li><i></i><div>${esc(o.from)}</div></li><li><i></i><div>${esc(o.to)}</div></li></ul>
+    <div class="meta">${dayTxt(o.day)?`<span class="tag cash">📅 ${esc(dayTxt(o.day))}</span>`:''}<span class="tag time">⏰ ${T('ready')} ${esc(o.time)}</span>${+o.cash?`<span class="tag cash">💵 ${T('collect')} ₪${esc(o.cash)}</span>`:''}${C(o).phone&&mode!=='open'?`<a class="tag" href="tel:${esc(C(o).phone)}" dir="ltr">📞 ${esc(C(o).phone)}</a>`:''}${o.km?`<span class="tag">🛣️ ${T('trip')} ${T('about')} ${esc(o.km)} ${T('km')}</span>`:''}${mode==='open'&&myPos&&o.fromGeo?`<span class="tag time">📍 ${Math.round(distKm(myPos,o.fromGeo)*10)/10} ${T('km')} ${T('far')}</span>`:''}<span class="tag">🕒 ${ago(o.createdAt)}</span></div>
+    ${o.notes?`<div class="notes">📝 ${esc(o.notes)}</div>`:''}${acts}</div>`;
+}
+function render(){
+  if(!$('myList'))return;
+  const all=allOrders();
+  const mine=all.filter(o=>o.by===me);
+  let open=all.filter(o=>o.status==='open');
+  if(myPos){open=open.map(o=>({o,d:o.fromGeo?distKm(myPos,o.fromGeo):1e9})).filter(x=>!radius||x.d<=radius).sort((a,b)=>a.d-b.d).map(x=>x.o);}
+  const jobs=all.filter(o=>o.courier===me&&o.status!=='delivered'&&(o.status!=='cancelled'||Date.now()-(o.cancelledAt||0)<30*60000));
+  const done=all.filter(o=>o.courier===me&&o.status==='delivered').sort((a,b)=>(b.deliveredAt||0)-(a.deliveredAt||0));
+  renderEarn(done);renderDash(done,open);renderNear();if(ROLE==='drv')drawMap(open);
+  $('myList').innerHTML=mine.length?mine.map(o=>card(o,'mine')).join(''):`<div class="empty">${T('emptyRest')}</div>`;
+  $('openList').innerHTML=open.length?open.map(o=>card(o,'open')).join(''):`<div class="empty">${T('emptyOpen')}</div>`;
+  $('jobsWrap').classList.toggle('hide',!jobs.length);$('jobList').innerHTML=jobs.length?jobs.map(o=>card(o,'job')).join(''):`<div class="empty">${T('emptyJobs')}</div>`;
+  $('histList').innerHTML=done.length?done.slice(0,15).map(o=>card(o,'hist')).join(''):`<div class="empty">${T('emptyHist')}</div>`;
+  open.forEach(o=>seen.add(o.id));
+}
+function renderDash(done,open){if(!$('dEarn'))return;const t0=new Date();t0.setHours(0,0,0,0);
+  const td=done.filter(o=>(o.deliveredAt||0)>=+t0);$('dEarn').textContent='₪'+td.reduce((s,o)=>s+(+o.price||0),0);$('dCash').textContent='₪'+td.reduce((s,o)=>s+(+o.cash||0),0);
+  $('dHello').textContent=T('hello')+(profile.name?(LANG==='ar'?'، ':', ')+profile.name:'')+' · '+(avail?T('youOnline'):T('readyQ'));
+  const n=open.length,lv=n>=3?3:n>=1?2:1,col=['','#e5484d','#e8a317','#12c79a'][lv];
+  $('dDemand').innerHTML=`${T('demand')}: <span style="color:${col}">${T(['','dLow','dMid','dHigh'][lv])}<span class="bars">${[1,2,3].map(i=>`<i class="${i<=lv?'f':''}" style="height:${4+i*4}px"></i>`).join('')}</span></span>`;
+  $('goBtn').textContent=avail?T('goOff'):T('goOn');$('goBtn').classList.toggle('on',avail);}
+function renderEarn(done){if(!$('earn'))return;const wk=Date.now()-7*864e5;
+  const w=done.filter(o=>(o.deliveredAt||0)>=wk),sum=a=>a.reduce((s,o)=>s+(+o.price||0),0);if(me)loadRating(me);
+  $('earn').innerHTML=`<h2>${T('earnTitle')}</h2><div class="earn"><div><b>₪${sum(w)}</b><span>${T('week')} · ${w.length} ${T('deliveries')}</span></div><div><b>₪${sum(done)}</b><span>${T('total')} · ${done.length} ${T('deliveries')}</span></div><div><b>${ratings[me]&&ratings[me].count?'⭐ '+ratings[me].avg.toFixed(1):'–'}</b><span>${T('myRating')}</span></div></div>`;}
+function renderNear(){if(!$('near'))return;
+  $('near').innerHTML=`<button class="chip ${myPos?'on':''}" data-loc="1">${T('nearMe')}</button>`+(myPos?[0,5,15,50].map(r=>`<button class="chip ${radius===r?'on':''}" data-rad="${r}">${r?r+' '+T('km'):T('all')}</button>`).join(''):'');}
+let leafletLoading=null;
+const darkUI=()=>document.documentElement.classList.contains('dark');
+const tiles=Lf=>Lf.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'});
+function loadLeaflet(){if(window.L&&window.L.map)return Promise.resolve();if(leafletLoading)return leafletLoading;
+  leafletLoading=new Promise((ok,no)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(c);
+    const s=document.createElement('script');s.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';s.onload=ok;s.onerror=no;document.head.appendChild(s);});return leafletLoading;}
+function drawMap(open){loadLeaflet().then(()=>{const Lf=window.L;if(!$('map'))return;
+  if(!map){map=Lf.map('map',{zoomControl:true}).setView([32.1,35.0],8);map.attributionControl.setPrefix(false);tiles(Lf).addTo(map);mapLayer=Lf.layerGroup().addTo(map);}
+  setTimeout(()=>map.invalidateSize(),50);mapLayer.clearLayers();const pts=[];
+  open.forEach(o=>{if(!o.fromGeo)return;const ll=[o.fromGeo.lat,o.fromGeo.lng];pts.push(ll);
+    Lf.circleMarker(ll,{radius:10,color:'#4b2ee0',fillColor:'#6d4aff',fillOpacity:.9,weight:3}).bindPopup(`<b>${esc(o.rest)}</b><br>₪${esc(o.price)} · ${esc(o.from)} ← ${esc(o.to)}`).addTo(mapLayer);});
+  if(myPos){const ll=[myPos.lat,myPos.lng];pts.push(ll);Lf.marker(ll,{icon:Lf.divIcon({className:'',html:'<div class="me-dot"></div>',iconSize:[18,18],iconAnchor:[9,9]}),zIndexOffset:1000}).addTo(mapLayer);}
+  const key=pts.map(p=>p.join()).join('|');if(pts.length&&key!==mapKey){mapKey=key;map.fitBounds(pts,{maxZoom:13,padding:[30,30]});}
+}).catch(()=>{const mc=document.querySelector('.dmap');if(mc)mc.classList.add('hide');});}
+/* suggested price */
+let sugT=null;
+async function suggest(){const f=$('fFrom').value.trim(),t=$('fTo').value.trim(),h=$('hint');if(!f||!t){h.classList.add('hide');return;}
+  const [a,b]=await Promise.all([geo(f),geo(t)]);const km=roadKm(a,b);if(km==null){h.classList.add('hide');return;}
+  const pr=fairPrice(km),lo=Math.max(15,pr-5),hi=pr+10;if(h.dataset.k===pr+'/'+km&&!h.classList.contains('hide'))return;h.dataset.k=pr+'/'+km;
+  h.innerHTML=`<span>${T('suggest')}: <b>₪${pr}</b> · ${T('about')} ${km} ${T('km')}<br><small>${T('range')} <bdi dir="ltr">₪${lo}–₪${hi}</bdi></small></span><button type="button" data-use="${pr}">${T('useIt')}</button>`;h.classList.remove('hide');
+  if(!$('fPrice').value)$('fPrice').value=pr;}
+['fFrom','fTo'].forEach(id=>{$(id).addEventListener('change',suggest);$(id).addEventListener('input',()=>{clearTimeout(sugT);sugT=setTimeout(suggest,900);});});
+/* chat */
+function openChat(id){if(!api||!api.listenChat)return;chatId=id;const o=allOrders().find(x=>x.id===id)||{};
+  $('chatTitle').textContent=T('chatWith')+' · '+(o.rest||'');$('chatIn').placeholder=T('chatPh');$('chatMsgs').innerHTML=`<div class="mini">${T('chatEmpty')}</div>`;$('chat').classList.remove('hide');
+  if(chatUnsub)chatUnsub();chatUnsub=api.listenChat(id,list=>{const box=$('chatMsgs');
+    box.innerHTML=list.length?list.map(m=>`<div class="msg ${m.from===me?'me':''}"><small>${esc(m.name)}</small>${esc(m.text)}</div>`).join(''):`<div class="mini">${T('chatEmpty')}</div>`;box.scrollTop=box.scrollHeight;});}
+function closeChat(){$('chat').classList.add('hide');if(chatUnsub)chatUnsub();chatUnsub=null;chatId=null;}
+$('chatX').onclick=closeChat;
+$('chatForm').addEventListener('submit',async e=>{e.preventDefault();const v=$('chatIn').value.trim();if(!v||!chatId)return;$('chatIn').value='';
+  try{await api.sendChat(chatId,v,profile.name);}catch(err){console.error(err);toast(T('errSend'));}});
+setInterval(render,30000);
+
+document.addEventListener('click',async e=>{
+  const tk=e.target.closest('[data-take]');
+  if(tk){if(needVerify())return;if(!adultOk())return;tk.disabled=true;try{const r=await api.take(tk.dataset.take,profile);toast(r?T('gotIt'):T('taken'));if(!r)tk.disabled=false;}catch(err){console.error(err);toast(T('taken'));tk.disabled=false;}return;}
+  const sp=e.target.closest('[data-step]');
+  if(sp){if(sp.dataset.step==='delivered'&&!confirm(T('doneQ')))return;
+    sp.disabled=true;try{await api.step(sp.dataset.id,sp.dataset.step);}catch(err){console.error(err);toast(T('errSend'));sp.disabled=false;}return;}
+  const rt=e.target.closest('[data-rate]');
+  if(rt){const o=allOrders().find(x=>x.id===rt.dataset.id);if(!o)return;rt.parentNode.querySelectorAll('button').forEach(b=>b.disabled=true);
+    try{await api.rate(o.id,o.courier,+rt.dataset.rate);delete ratings[o.courier];toast(T('thanksRate'));}catch(err){console.error(err);toast(T('errSend'));render();}return;}
+  const ch=e.target.closest('[data-chat]');if(ch){openChat(ch.dataset.chat);return;}
+  const rp=e.target.closest('[data-report]');
+  if(rp){const why=prompt(T('reportQ'));if(!why||!why.trim())return;try{await api.report(rp.dataset.report,why.trim());toast(T('reportOk'));}catch(err){console.error(err);toast(T('errSend'));}return;}
+  const ag=e.target.closest('[data-again]');if(ag){const o=allOrders().find(x=>x.id===ag.dataset.again);if(o)reorder(o);return;}
+  const cn=e.target.closest('[data-cancel]');
+  if(cn){const why=prompt(T('cancelQ'));if(why===null)return;cn.disabled=true;try{await api.cancel(cn.dataset.cancel,why.trim());toast(T('cancelOk'));}catch(err){console.error(err);toast(T('errSend'));cn.disabled=false;}return;}
+  const sr=e.target.closest('[data-srate]');
+  if(sr){const o=allOrders().find(x=>x.id===sr.dataset.id);if(!o)return;sr.parentNode.querySelectorAll('button').forEach(b=>b.disabled=true);
+    try{await api.rateSender(o.id,o.by,+sr.dataset.srate);delete sRatings[o.by];toast(T('thanksRate'));}catch(err){console.error(err);toast(T('errSend'));render();}return;}
+  const bt=e.target.closest('[data-bit]');
+  if(bt){const o=allOrders().find(x=>x.id===bt.dataset.bit);const ph=C(o||{}).courierPhone||'';
+    try{await navigator.clipboard.writeText(ph.replace(/[^0-9+]/g,''));}catch(_){}
+    toast(T('bitOk').replace('{p}',ph).replace('{a}',o?o.price:''));return;}
+  const tr=e.target.closest('[data-track]');if(tr){openTrack(tr.dataset.track);return;}
+  const us=e.target.closest('[data-use]');if(us){$('fPrice').value=us.dataset.use;return;}
+  const lc=e.target.closest('[data-loc]');
+  if(lc){if(!navigator.geolocation){toast(T('locNo'));return;}navigator.geolocation.getCurrentPosition(p=>{myPos={lat:p.coords.latitude,lng:p.coords.longitude};toast(T('locOk'));render();},()=>toast(T('locNo')),{enableHighAccuracy:true,timeout:10000});return;}
+  const rd=e.target.closest('[data-rad]');if(rd){radius=+rd.dataset.rad;render();return;}
+  const dl=e.target.closest('[data-del]');
+  if(dl){dl.disabled=true;try{await api.del(dl.dataset.del);toast(T('delOk'));}catch(err){console.error(err);toast(T('errSend'));dl.disabled=false;}}
+});
+$('form').addEventListener('submit',async e=>{e.preventDefault();unlock();if(!api||!me)return;if(needVerify())return;
+  const v=id=>$(id).value.trim();const b=$('send');b.disabled=true;b.textContent=T('sending');
+  try{saveAddr(v('fFrom'));saveAddr(v('fTo'));try{localStorage.setItem('shlihli-rest',v('fRest'));localStorage.setItem('shlihli-from',v('fFrom'));}catch(_){}
+    const [fg,tg]=await Promise.all([geo(v('fFrom')),geo(v('fTo'))]);
+    const r=await api.add({rest:v('fRest'),from:v('fFrom'),to:v('fTo'),time:v('fTime'),day:v('fDay')||today(),price:Math.round(+v('fPrice')),cash:Math.round(+v('fCash')||0),
+      notes:v('fNotes'),status:'open',by:me,byName:profile.name,courier:null,createdAt:Date.now(),fromGeo:fg||null,toGeo:tg||null,km:roadKm(fg,tg)},{phone:v('fPhone')||profile.phone});
+    ['fTo','fPrice','fCash','fNotes','fPhone'].forEach(id=>$(id).value='');$('hint').classList.add('hide');toast(T('sent'));try{if(api.enablePush&&'Notification'in window&&Notification.permission!=='denied')api.enablePush(false).catch(()=>{});}catch(_){}}
+  catch(err){console.error(err);toast(T('errSend'));}
+  b.disabled=false;b.textContent=T('send');});
+try{$('fRest').value=localStorage.getItem('shlihli-rest')||'';$('fFrom').value=localStorage.getItem('shlihli-from')||'';}catch(e){}
+(function(){$('fDay').value=today();$('fDay').min=today();})();
+(function(){const d=new Date(Date.now()+20*60000);$('fTime').value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');})();
+
+/* ---------- phone numbers (private: only sender + courier) ---------- */
+const contacts={},loadingC={};
+function C(o){return contacts[o.id]||{};}
+async function loadContacts(){if(!api)return;
+  for(const o of allOrders()){const mineO=o.by===me,job=o.courier===me;if(!mineO&&!job)continue;
+    const key=o.id+':'+(o.courier||'');if(loadingC[key])continue;loadingC[key]=1;
+    api.contact(o.id).then(c=>{contacts[o.id]=c;render();}).catch(()=>{});
+  }}
+$('pushBtn').onclick=async()=>{if(!api)return;const b=$('pushBtn');b.disabled=true;
+  try{const r=await api.enablePush(true);const m={ok:'pushOk',denied:'pushDenied',unsupported:'pushNo',noKey:'pushKey'}[r]||'errSend';toast(T(m));if(r==='ok'){b.textContent=T('pushOk');try{localStorage.setItem('shlihli-push','1');}catch(_){}}else b.disabled=false;}
+  catch(err){console.error(err);toast(T('errSend'));b.disabled=false;}};
+try{if(localStorage.getItem('shlihli-push')==='1'){$('pushBtn').dataset.t='pushOk';}}catch(e){}
+$('pushBtn').classList.add('hide');
+
+/* ---------- profile (name + phone, saved on this phone) ---------- */
+let profile={name:'',phone:''};try{profile=JSON.parse(localStorage.getItem('shlihli-profile'))||profile;}catch(e){}
+function showMe(){$('meTxt').textContent=profile.name?T('hello')+' '+profile.name+' · '+profile.phone:'';$('editMe').classList.toggle('hide',!profile.name||!!(api&&api.account));}
+function askProfile(){$('pName').value=profile.name;$('pPhone').value=profile.phone;$('pAge').checked=!!profile.age;$('profile').classList.remove('hide');}
+$('editMe').onclick=askProfile;
+$('pform').addEventListener('submit',e=>{e.preventDefault();profile={name:$('pName').value.trim(),phone:$('pPhone').value.trim(),age:$('pAge').checked,adult:!!profile.adult};
+  try{localStorage.setItem('shlihli-profile',JSON.stringify(profile));}catch(_){}$('profile').classList.add('hide');showMe();if(api&&api.saveProfile&&api.account&&!api.account.isAnon)api.saveProfile(profile).catch(()=>{});});
+/* ---------- availability, saved addresses, re-order ---------- */
+let avail=false;try{avail=localStorage.getItem('dakka-avail')==='1';}catch(e){}
+['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,()=>{if(!sound){sound=true;try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();actx.resume();}catch(e){}}},{once:true}));
+function showAvail(){const a=$('avail');a.classList.toggle('on',avail);a.setAttribute('aria-checked',avail);$('availTxt').textContent=avail?T('availOn'):T('availOff');}
+$('avail').onclick=()=>{avail=!avail;try{localStorage.setItem('dakka-avail',avail?'1':'0');}catch(e){}showAvail();if(avail)pingMe();else if(api&&api.offline)api.offline();};
+let addrs=[];try{addrs=JSON.parse(localStorage.getItem('dakka-addrs'))||[];}catch(e){}
+function fillAddrs(){$('dlAddr').innerHTML=addrs.map(a=>`<option value="${esc(a)}"></option>`).join('');}
+function saveAddr(a){a=(a||'').trim();if(!a)return;addrs=[a,...addrs.filter(x=>x!==a)].slice(0,15);try{localStorage.setItem('dakka-addrs',JSON.stringify(addrs));}catch(e){}fillAddrs();}
+fillAddrs();
+function reorder(o){$('fRest').value=o.rest||'';$('fFrom').value=o.from||'';$('fTo').value=o.to||'';$('fPrice').value=o.price||'';$('fCash').value=o.cash||'';$('fNotes').value=o.notes||'';
+  $('fDay').value=today();const d=new Date(Date.now()+20*60000);$('fTime').value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  $('form').scrollIntoView({behavior:'smooth',block:'start'});toast(T('reorderOk'));}
+let posWatch=null;
+function startPos(){if(posWatch!=null||!navigator.geolocation)return;posWatch=navigator.geolocation.watchPosition(p=>{const first=!myPos;myPos={lat:p.coords.latitude,lng:p.coords.longitude};if(first){mapKey='';}render();},()=>{},{enableHighAccuracy:true,maximumAge:15000});}
+$('goBtn').onclick=()=>{unlock();avail=!avail;try{localStorage.setItem('dakka-avail',avail?'1':'0');}catch(e){}showAvail();
+  if(avail){pingMe();startPos();toast(T('goOnOk'));}else{if(api&&api.offline)api.offline();toast(T('goOffOk'));}render();};
+$('recenter').onclick=()=>{if(!myPos){startPos();toast(T('locWait'));return;}if(map)map.setView([myPos.lat,myPos.lng],14);};
+/* ---------- online couriers + live tracking ---------- */
+function pollOnline(){if(!api||!api.onlineCount||ROLE!=='rest'||document.hidden)return;
+  api.onlineCount().then(n=>{const e=$('onl');e.classList.remove('hide');e.classList.toggle('zero',!n);e.innerHTML='<i></i>'+(n===1?T('onl1'):n===2?T('onl2'):n?T(n<=10?'onlN':'onlM').replace('{n}',n):T('onl0'));}).catch(()=>{});}
+function pingMe(){if(api&&api.ping&&ROLE==='drv'&&avail&&!document.hidden)api.ping();}
+let watchId=null;const lastLive={};
+function syncLive(){if(!api||!api.setLive)return;
+  const act=allOrders().filter(o=>o.courier===me&&(o.status==='taken'||o.status==='picked'));
+  if(!act.length){if(watchId!=null){navigator.geolocation.clearWatch(watchId);watchId=null;}return;}
+  if(watchId!=null||!navigator.geolocation)return;
+  watchId=navigator.geolocation.watchPosition(p=>{const now=Date.now();
+    allOrders().filter(o=>o.courier===me&&(o.status==='taken'||o.status==='picked')).forEach(o=>{
+      if(now-(lastLive[o.id]||0)<15000)return;lastLive[o.id]=now;api.setLive(o.id,p.coords.latitude,p.coords.longitude);});
+    myPos={lat:p.coords.latitude,lng:p.coords.longitude};},()=>{},{enableHighAccuracy:true,maximumAge:10000});}
+let trkMap=null,trkLayer=null,trkStop=null,trkTimer=null;
+function closeTrack(){$('trk').classList.add('hide');if(trkStop){trkStop();trkStop=null;}clearInterval(trkTimer);}
+$('trkX').onclick=closeTrack;
+async function openTrack(id){const o=allOrders().find(x=>x.id===id);if(!o||!api.listenLive)return;
+  $('trk').classList.remove('hide');$('trkInfo').textContent=T('trkWait');
+  try{await loadLeaflet();}catch(e){$('trkInfo').textContent=T('noMap');return;}
+  const Lf=window.L;if(!trkMap){trkMap=Lf.map('trkMap').setView([32.1,35.0],9);trkMap.attributionControl.setPrefix(false);tiles(Lf).addTo(trkMap);trkLayer=Lf.layerGroup().addTo(trkMap);}
+  setTimeout(()=>trkMap.invalidateSize(),60);let last=null;
+  const draw=()=>{trkLayer.clearLayers();const pts=[];
+    const dest=o.status==='picked'?o.toGeo:o.fromGeo;
+    if(dest){const ll=[dest.lat,dest.lng];pts.push(ll);Lf.circleMarker(ll,{radius:9,color:'#fff',fillColor:'#12c79a',fillOpacity:1,weight:3}).bindTooltip(o.status==='picked'?o.to:o.from).addTo(trkLayer);}
+    if(last){const ll=[last.lat,last.lng];pts.push(ll);Lf.marker(ll,{icon:Lf.divIcon({className:'',html:'<div style="font-size:30px;line-height:30px;transform:translate(-8px,-8px)">🛵</div>'})}).addTo(trkLayer);
+      const m=Math.max(0,Math.round((Date.now()-last.at)/60000));$('trkInfo').textContent=T('trkUpd')+' '+(m?m+' '+T('min'):T('now'))+(dest?' · '+T('trkLeft').replace('{k}',Math.round(distKm(last,dest)*10)/10):'');}
+    if(pts.length)trkMap.fitBounds(pts.length>1?pts:[pts[0],pts[0]],{maxZoom:15,padding:[40,40]});};
+  if(trkStop)trkStop();trkStop=api.listenLive(id,d=>{last=d;if(!d)$('trkInfo').textContent=T('trkWait');draw();});
+  clearInterval(trkTimer);trkTimer=setInterval(()=>{if(last)draw();},30000);}
+setInterval(()=>{pingMe();pollOnline();},45000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){pingMe();pollOnline();}});
+/* ---------- theme: light / dark / auto ---------- */
+let THEME='auto';try{THEME=localStorage.getItem('dakka-theme')||'auto';}catch(e){}
+function applyTheme(){const d=THEME==='dark'||(THEME==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.classList.toggle('dark',d);$('themeBtn').textContent={light:'☀️',dark:'🌙',auto:'🌗'}[THEME];$('themeBtn').title=T('th_'+THEME);
+  if(map){mapKey='';}}
+$('themeBtn').onclick=()=>{THEME={auto:'light',light:'dark',dark:'auto'}[THEME];try{localStorage.setItem('dakka-theme',THEME);}catch(e){}applyTheme();toast(T('th_'+THEME));};
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(THEME==='auto')applyTheme();});}catch(e){}
+applyTheme();
+/* ---------- accounts ---------- */
+const AE={'auth/email-already-in-use':'eInUse','auth/credential-already-in-use':'eInUse','auth/invalid-email':'eEmail','auth/weak-password':'eWeak','auth/wrong-password':'eWrong','auth/invalid-credential':'eWrong','auth/user-not-found':'eWrong','auth/too-many-requests':'eMany','auth/network-request-failed':'eNet'};
+const aerr=e=>T(AE[e&&e.code]||'errSend');
+function showTab(t){document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));$('upForm').classList.toggle('hide',t!=='up');$('inForm').classList.toggle('hide',t!=='in');$('acctTitle').textContent=t==='up'?T('welcomeUp'):T('welcomeIn');$('acctErr').textContent='';}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+function openAcct(){$('acct').classList.remove('hide');showTab('up');$('uName').value=profile.name||'';$('uPhone').value=profile.phone||'';}
+$('upForm').addEventListener('submit',async e=>{e.preventDefault();const b=$('upBtn');b.disabled=true;$('acctErr').textContent='';
+  const p={name:$('uName').value.trim(),phone:$('uPhone').value.trim(),age:true,adult:!!profile.adult};
+  try{await api.signUp($('uEmail').value.trim(),$('uPass').value,p);profile={...profile,...p};try{localStorage.setItem('shlihli-profile',JSON.stringify(profile));}catch(_){}
+    $('acct').classList.add('hide');showMe();showVerify();toast(T('upOk'));}
+  catch(err){console.error(err);$('acctErr').textContent=aerr(err);}b.disabled=false;});
+$('inForm').addEventListener('submit',async e=>{e.preventDefault();const b=$('inBtn');b.disabled=true;$('acctErr').textContent='';
+  try{await api.signIn($('iEmail').value.trim(),$('iPass').value);try{localStorage.removeItem('shlihli-profile');}catch(_){}location.reload();}
+  catch(err){console.error(err);$('acctErr').textContent=aerr(err);b.disabled=false;}});
+$('forgot').onclick=async()=>{const em=$('iEmail').value.trim();if(!em){$('acctErr').textContent=T('eEmail');return;}
+  try{await api.resetPass(em);$('acctErr').style.color='var(--mint)';$('acctErr').textContent=T('resetOk');}catch(err){$('acctErr').style.color='';$('acctErr').textContent=aerr(err);}};
+function showVerify(){const a=api&&api.account;const bar=$('verifyBar');if(!a||a.isAnon||a.verified){bar.classList.add('hide');return;}
+  $('verifyTxt').innerHTML=T('vTxt').replace('{e}','<b dir="ltr">'+esc(a.email)+'</b>');bar.classList.remove('hide');}
+$('vResend').onclick=async()=>{try{await api.resendVerify();toast(T('vSent'));}catch(err){toast(aerr(err));}};
+$('vDone').onclick=async()=>{try{const a=await api.refreshUser();if(a.verified){toast(T('vOk'));showVerify();}else toast(T('vNot'));}catch(err){toast(aerr(err));}};
+const verified=()=>!api||!api.account||(!api.account.isAnon&&api.account.verified);
+function needVerify(){if(verified())return false;if(api.account.isAnon)openAcct();else{toast(T('verifyFirst'));showVerify();window.scrollTo({top:0,behavior:'smooth'});}return true;}
+$('acctBtn').onclick=()=>{const a=api.account;$('apInfo').innerHTML=`👤 <b>${esc(profile.name||'')}</b><br>📞 <span dir="ltr">${esc(profile.phone||'')}</span><br>📧 <span dir="ltr">${esc(a.email)}</span> ${a.verified?'✅':'⏳'}`;$('acctPanel').classList.remove('hide');};
+$('apX').onclick=()=>$('acctPanel').classList.add('hide');
+$('apEdit').onclick=()=>{$('acctPanel').classList.add('hide');askProfile();};
+$('apOut').onclick = async () => {
+  if (!confirm(T('outQ'))) return;
+
+  const b = $('apOut');
+  b.disabled = true;
+
+  try {
+    await api.signOut();
+
+    try {
+      localStorage.removeItem('shlihli-profile');
+      localStorage.removeItem('shlihli-push');
+    } catch (_) {}
+
+    location.reload();
+  } catch (err) {
+    console.error(err);
+    toast(T('errSend'));
+    b.disabled = false;
+  }
+};/* ---------- install to home screen ---------- */
+(function(){let ev=null;const box=$('installBox');
+  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  let hidden=false;try{hidden=localStorage.getItem('dakka-inst-x')==='1';}catch(e){}
+  if(standalone||hidden)return;
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;box.classList.remove('hide');});
+  if(ios)box.classList.remove('hide');
+  $('instBtn').onclick=async()=>{if(ev){ev.prompt();const r=await ev.userChoice;ev=null;if(r.outcome==='accepted')box.classList.add('hide');}else toast(T('instIos'));};
+  $('instX').onclick=()=>{box.classList.add('hide');try{localStorage.setItem('dakka-inst-x','1');}catch(e){}};
+  addEventListener('appinstalled',()=>box.classList.add('hide'));})();
+function nameOf(id){const o=allOrders().find(x=>x.courier===id&&x.courierName);return o?o.courierName:T('someone');}
+applyLang();applyRole();
+(async function init(){
+  showMe();
+  const needP=()=>{if(!profile.name||!profile.age)askProfile();};
+  if(!langSaved){$('langPick').classList.remove('hide');document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{LANG=b.dataset.pick;try{localStorage.setItem('shlihli-lang',LANG);}catch(e){}langSaved=true;applyLang();$('langPick').classList.add('hide');if(api&&api.account){if(api.account.isAnon)openAcct();}else needP();});}
+  else needP();
+  try{api=window.__mockApi||await (await import('./db.js')).connect();}
+  catch(err){console.error(err);$('status').className='banner warn';$('status').textContent=String(err&&err.message||'').includes('CONFIG')?T('noConfig'):T('noDb');return;}
+  me=api.uid;$('status').classList.add('hide');if(api.pushReady)$('pushBtn').classList.remove('hide');
+  if(api.account){$('editMe').classList.add('hide');
+    if(api.account.isAnon){$('profile').classList.add('hide');if(langSaved)openAcct();}
+    else{$('acctBtn').classList.remove('hide');try{const p=await api.loadProfile();if(p){profile={...profile,name:p.name,phone:p.phone,age:true,adult:profile.adult||p.adult};try{localStorage.setItem('shlihli-profile',JSON.stringify(profile));}catch(_){}}}catch(_){}
+      $('profile').classList.add('hide');showMe();showVerify();}}
+  api.listen(list=>{
+    const prevIds=new Set(orders.map(o=>o.id));
+    orders=list;
+    if(!first)list.forEach(o=>{if(!prevIds.has(o.id)&&o.status==='open'&&o.by!==me&&ROLE==='drv'){alertMe(T('newOne'));}});
+    render();syncLive();if(first){pingMe();pollOnline();const q=new URLSearchParams(location.search).get('o');if(q)setTimeout(()=>{const el=$('ord-'+q);if(el){el.classList.add('focus');el.scrollIntoView({behavior:'smooth',block:'center'});}else toast(T('waGone'));},300);}first=false;loadContacts();
+  },err=>{console.error(err);$('status').className='banner warn';$('status').textContent=T('noDb');});
+  const lastSt={};let firstMine=true;
+  if(api.listenMine)api.listenMine(list=>{
+    list.forEach(o=>{if(o.courier===me&&o.by!==me){const pk='c'+o.id,pc=lastSt[pk];lastSt[pk]=o.status;if(!firstMine&&pc&&pc!==o.status&&o.status==='cancelled')alertMe(T('alCancelled'));return;}
+      if(o.by!==me)return;const p=lastSt[o.id];lastSt[o.id]=o.status;
+      if(!firstMine&&p&&p!==o.status){const k={taken:'alTaken',picked:'alPicked',delivered:'alDone'}[o.status];if(k)alertMe(T(k));}});
+    firstMine=false;myOrders=list;setTimeout(syncLive,0);render();loadContacts();},err=>console.error(err));
+  if(api.isBlocked)api.isBlocked().then(b=>{if(!b)return;canWrite=false;$('send').disabled=true;$('status').className='banner warn';$('status').textContent=T('blockedMsg');$('status').classList.remove('hide');render();}).catch(()=>{});
+})();
+})();
+</script>
+</body>
+</html>
