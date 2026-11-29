@@ -3,6 +3,9 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     function signed() { return request.auth != null; }
+    function verified() {
+      return signed() && request.auth.token.email_verified == true;
+    }
     function orderPath(id)  { return /databases/$(database)/documents/orders/$(id); }
     function order(id)      { return get(orderPath(id)).data; }
     function orderAfter(id) { return getAfter(orderPath(id)).data; }
@@ -13,20 +16,49 @@ service cloud.firestore {
     function notBlocked()   { return !exists(/databases/$(database)/documents/blocked/$(request.auth.uid)); }
 
     match /orders/{id} {
-      // كل المستخدمين بيشوفوا الطلبات (بدون أرقام تلفون وبدون كود التسليم)
-      allow read: if signed();
+      // Only verified users can browse open orders; closed orders are party-only.
+      allow read: if isAdmin() || (verified() && notBlocked() && (
+        resource.data.by == request.auth.uid ||
+        resource.data.courier == request.auth.uid ||
+        resource.data.status == 'open'
+      ));
 
       // صاحب الطلب بينشر طلب جديد باسمه، وحالته "open"
-      allow create: if signed()
-        && request.resource.data.by == request.auth.uid
-        && request.resource.data.status == 'open'
-        && request.resource.data.courier == null
-        && !('phone' in request.resource.data)
-        && !('code' in request.resource.data)
-        && !('rating' in request.resource.data)
-        && notBlocked();
+      
+// صاحب الطلب بينشر طلب جديد باسمه، وحالته "open"
+allow create: if verified()
+  && request.resource.data.by == request.auth.uid
+  && request.resource.data.status == 'open'
+  && request.resource.data.courier == null
+  && request.resource.data.keys().hasOnly([
+    'by', 'courier', 'status', 'createdAt', 'time', 'day',
+    'price', 'cash', 'km', 'fromArea', 'toArea',
+    'senderType', 'businessName'
+  ])
+  && request.resource.data.keys().hasAll([
+    'by', 'courier', 'status', 'createdAt',
+    'senderType', 'businessName'
+  ])
+  && request.resource.data.senderType in [
+    'restaurant', 'shop', 'individual'
+  ]
+  && request.resource.data.businessName is string
+  && request.resource.data.businessName.size() <= 60
+  && (
+    (
+      request.resource.data.senderType == 'individual'
+      && request.resource.data.businessName == ''
+    )
+    ||
+    (
+      request.resource.data.senderType in ['restaurant', 'shop']
+      && request.resource.data.businessName.size() > 0
+    )
+  )
+  && notBlocked();
 
-      allow update: if signed() && notBlocked() && (
+
+      allow update: if verified() && notBlocked() && (
         // مرسل بياخد طلب لسا مفتوح (أول واحد بس)
         (resource.data.status == 'open'
           && request.resource.data.status == 'taken'
@@ -34,7 +66,7 @@ service cloud.firestore {
           && resource.data.by != request.auth.uid
           && notBlocked()
           && request.resource.data.diff(resource.data).affectedKeys()
-               .hasOnly(['status', 'courier', 'courierName', 'takenAt']))
+               .hasOnly(['status', 'courier', 'takenAt']))
         ||
         // المرسل اللي أخذ الطلب: استلمت
         (resource.data.courier == request.auth.uid
@@ -62,33 +94,32 @@ service cloud.firestore {
         (resource.data.by == request.auth.uid
           && resource.data.status in ['open', 'taken']
           && request.resource.data.status == 'cancelled'
-          && request.resource.data.cancelReason is string && request.resource.data.cancelReason.size() <= 200
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'cancelReason', 'cancelledAt']))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'cancelledAt']))
       );
 
       // صاحب الطلب بيحذف طلبه إذا لسا ما انقبل أو بعد ما انوصل
-      allow delete: if isAdmin() || (signed()
+      allow delete: if isAdmin() || (verified()
         && resource.data.by == request.auth.uid
         && resource.data.status in ['open', 'delivered', 'cancelled']);
 
       // أرقام التلفون: بس صاحب الطلب والمرسل اللي أخذ الطلب بيشوفوها
       match /private/{doc} {
-        allow read: if isAdmin() || (signed() && party(id));
-        allow create: if signed() && orderAfter(id).by == request.auth.uid;
-        allow update: if signed() && notBlocked()     
+        allow read: if isAdmin() || (verified() && party(id));
+        allow create: if verified() && orderAfter(id).by == request.auth.uid;
+        allow update: if verified() && notBlocked()     
           && orderAfter(id).courier == request.auth.uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['courierPhone']);
-        allow delete: if isAdmin() || (signed() && order(id).by == request.auth.uid);
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['courierPhone', 'courierName']);
+        allow delete: if isAdmin() || (verified() && order(id).by == request.auth.uid);
       }
 
       // كود التسليم: بس صاحب الطلب بيشوفه (المرسل لازم ياخده من المستلم)
       match /secret/code {
-        allow read: if signed() && order(id).by == request.auth.uid;
-        allow create: if signed() && orderAfter(id).by == request.auth.uid
+        allow read: if verified() && order(id).by == request.auth.uid;
+        allow create: if verified() && orderAfter(id).by == request.auth.uid
          && request.resource.data.keys().hasOnly(['code'])
 && request.resource.data.code is string
 && request.resource.data.code.matches('^[0-9]{4}$');
-        allow delete: if isAdmin() || (signed() && order(id).by == request.auth.uid);
+        allow delete: if isAdmin() || (verified() && order(id).by == request.auth.uid);
       }
 
       match /secret/attempts {
@@ -97,8 +128,8 @@ service cloud.firestore {
 
       // موقع المرسل المباشر: المرسل بيكتب وهو بالطريق، وصاحب الطلب بيشوف
       match /live/{doc} {
-        allow read: if signed() && party(id);
-        allow write: if signed() && notBlocked() && order(id).courier == request.auth.uid
+        allow read: if verified() && party(id);
+        allow write: if verified() && notBlocked() && order(id).courier == request.auth.uid
           && order(id).status in ['taken', 'picked']
           && request.resource.data.keys().hasOnly(['lat', 'lng', 'at'])
           && request.resource.data.lat is number && request.resource.data.lng is number;
@@ -106,8 +137,8 @@ service cloud.firestore {
 
       // شات: بس صاحب الطلب والمرسل
       match /msgs/{m} {
-        allow read: if signed() && party(id);
-        allow create: if signed() && party(id) && notBlocked()
+        allow read: if verified() && party(id);
+        allow create: if verified() && party(id) && notBlocked()
           && request.resource.data.from == request.auth.uid
           && request.resource.data.text is string
           && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 500

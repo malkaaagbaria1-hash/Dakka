@@ -1,10 +1,43 @@
+
 {
   "hosting": {
     "site": "dakka-app",
     "public": "public",
     "ignore": ["firebase.json", "**/.*"],
-    "headers": [{ "source": "firebase-messaging-sw.js", "headers": [{ "key": "Service-Worker-Allowed", "value": "/" }] }]
+    "headers": [
+      {
+        "source": "firebase-messaging-sw.js",
+        "headers": [
+          {
+            "key": "Service-Worker-Allowed",
+            "value": "/"
+          }
+        ]
+      }
+    ]
   },
-  "firestore": { "rules": "firestore.rules" },
-  "functions": { "source": "functions" }
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  "functions": {
+    "source": "functions"
+  },
+  "emulators": {
+    "auth": {
+      "port": 9099
+    },
+    "firestore": {
+      "port": 8080
+    },
+    "functions": {
+      "port": 5001
+    },
+    "hosting": {
+      "port": 5000
+    },
+    "ui": {
+      "enabled": true,
+      "port": 4000
+    }
+  }
 }

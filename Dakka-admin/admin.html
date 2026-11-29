@@ -101,6 +101,8 @@ const toast = t => { const e = $('toast'); e.textContent = t; e.classList.remove
 const ST = { open: 'بانتظار مرسل', taken: 'في الطريق للاستلام', picked: 'في الطريق للمستلم', delivered: 'تم التسليم', cancelled: 'ملغى' };
 const ago = t => { if (!t) return ''; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'هلق' : m < 60 ? `قبل ${m} د` : m < 1440 ? `قبل ${Math.round(m / 60)} س` : new Date(t).toLocaleDateString('he-IL'); };
 let api, orders = [], reports = [], blocked = [], filter = 'all';
+const senderTypes = { restaurant: 'مطعم', shop: 'متجر', individual: 'شخص خاص' };
+const senderName = o => (['restaurant', 'shop'].includes(o.senderType) && o.businessName) || o.rest || o.byName || '–';
 
 /* ---------- data layer (Firebase, or a mock for testing) ---------- */
 async function connect() {
@@ -114,7 +116,26 @@ async function connect() {
     onUser: cb => A.onAuthStateChanged(auth, cb),
     login: () => A.signInWithPopup(auth, new A.GoogleAuthProvider()),
     logout: () => A.signOut(auth),
-    listenOrders: (cb, err) => fs.onSnapshot(fs.query(fs.collection(db, 'orders'), fs.orderBy('createdAt', 'desc'), fs.limit(500)), s => cb(docs(s)), err),
+    // SECURITY: Load private details only through the authorized admin session.
+    listenOrders: (cb, err) => {
+      let active = true, revision = 0;
+      const stop = fs.onSnapshot(fs.query(fs.collection(db, 'orders'), fs.orderBy('createdAt', 'desc'), fs.limit(500)), async s => {
+        const r = ++revision;
+        try {
+          const full = await Promise.all(docs(s).map(async o => {
+            const snap = await fs.getDoc(fs.doc(db, 'orders', o.id, 'private', 'contact'));
+            const d = snap.exists() ? snap.data() : {};
+            const details = {};
+            for (const k of ['rest', 'from', 'to', 'notes', 'byName', 'courierName']) {
+              if (k in d) details[k] = d[k];
+            }
+            return { ...o, ...details };
+          }));
+          if (active && r === revision) cb(full);
+        } catch (e) { if (active && r === revision) err(e); }
+      }, e => { if (active) err(e); });
+      return () => { active = false; revision++; stop(); };
+    },
     listenReports: (cb, err) => fs.onSnapshot(fs.query(fs.collection(db, 'reports'), fs.orderBy('at', 'desc'), fs.limit(200)), s => cb(docs(s)), err),
     listenBlocked: (cb, err) => fs.onSnapshot(fs.collection(db, 'blocked'), s => cb(docs(s)), err),
     contact: async id => { const s = await fs.getDoc(fs.doc(db, 'orders', id, 'private', 'contact')); return s.exists() ? s.data() : {}; },
@@ -161,27 +182,27 @@ function render() {
 
   const q = $('q').value.trim().toLowerCase();
   const isBlocked = uid => blocked.some(b => b.id === uid);
-  const list = orders.filter(o => (filter === 'all' || o.status === filter) && (!q || [o.rest, o.from, o.to, o.byName, o.courierName, o.notes].join(' ').toLowerCase().includes(q)));
+  const list = orders.filter(o => (filter === 'all' || o.status === filter) && (!q || [o.rest, o.businessName, senderTypes[o.senderType], o.from, o.to, o.fromArea, o.toArea, o.byName, o.courierName, o.notes].join(' ').toLowerCase().includes(q)));
   $('rows').innerHTML = list.length ? list.map(o => `<tr>
-    <td><span class="st ${o.status}">${ST[o.status] || o.status}</span>${o.rating ? `<div class="mini">${'⭐'.repeat(o.rating)}</div>` : ''}</td>
-    <td><b>${esc(o.rest)}</b><div class="mini">${esc(o.byName)}${isBlocked(o.by) ? ' · ⛔' : ''}</div></td>
-    <td>${esc(o.from)}<div class="mini">← ${esc(o.to)}${o.km ? ` · ${o.km} كم` : ''}</div></td>
+    <td><span class="st ${esc(o.status)}">${esc(ST[o.status] || o.status)}</span>${o.rating ? `<div class="mini">${'⭐'.repeat(Math.max(0, Math.min(5, Math.floor(Number(o.rating) || 0))))}</div>` : ''}</td>
+    <td><b>${esc(senderName(o))}</b><div class="mini">${esc(senderTypes[o.senderType] || "نوع غير محدد")}</div><div class="mini">${esc(o.byName)}${isBlocked(o.by) ? ' · ⛔' : ''}</div></td>
+    <td>${esc(o.from || o.fromArea)}<div class="mini">← ${esc(o.to || o.toArea)}${o.km ? ` · ${esc(o.km)} كم` : ''}</div></td>
     <td><b>₪${esc(o.price)}</b>${o.cash ? `<div class="mini">كاش ₪${esc(o.cash)}</div>` : ''}</td>
     <td>${o.courier ? esc(o.courierName || '؟') + (isBlocked(o.courier) ? ' · ⛔' : '') : '<span class="mini">–</span>'}</td>
     <td class="mini">${ago(o.createdAt)}</td>
     <td><div class="act">
-      <button class="btn" data-phone="${o.id}">📞</button>
-      <button class="btn red" data-del="${o.id}">محي</button>
-      ${isBlocked(o.by) ? '' : `<button class="btn ink" data-block="${o.by}" data-name="${esc(o.byName)}">حظر صاحب الطلب</button>`}
-      ${o.courier && !isBlocked(o.courier) ? `<button class="btn ink" data-block="${o.courier}" data-name="${esc(o.courierName)}">حظر المرسل</button>` : ''}
+      <button class="btn" data-phone="${esc(o.id)}">📞</button>
+      <button class="btn red" data-del="${esc(o.id)}">محي</button>
+      ${isBlocked(o.by) ? '' : `<button class="btn ink" data-block="${esc(o.by)}" data-name="${esc(o.byName)}">حظر صاحب الطلب</button>`}
+      ${o.courier && !isBlocked(o.courier) ? `<button class="btn ink" data-block="${esc(o.courier)}" data-name="${esc(o.courierName)}">حظر المرسل</button>` : ''}
     </div></td></tr>`).join('') : `<tr><td colspan="7" class="empty">ما في طلبات</td></tr>`;
 
   $('reports').innerHTML = reports.length ? reports.map(r => { const o = orders.find(x => x.id === r.orderId);
     return `<div style="padding:10px 0;border-bottom:1px solid var(--line)"><b>${esc(r.reason)}</b>
-      <div class="mini">${ago(r.at)} · طلب: ${o ? esc(o.rest) + ' (' + esc(o.from) + ' ← ' + esc(o.to) + ')' : 'انمحى'}</div>
-      <div class="act" style="margin-top:6px">${o ? `<button class="btn red" data-del="${o.id}">محي الطلب</button>` : ''}<button class="btn" data-delrep="${r.id}">تم ✓</button></div></div>`; }).join('') : '<div class="empty">ما في بلاغات 👍</div>';
+      <div class="mini">${ago(r.at)} · طلب: ${o ? esc(senderName(o)) + ' (' + esc(o.from || o.fromArea) + ' ← ' + esc(o.to || o.toArea) + ')' : 'انمحى'}</div>
+      <div class="act" style="margin-top:6px">${o ? `<button class="btn red" data-del="${esc(o.id)}">محي الطلب</button>` : ''}<button class="btn" data-delrep="${esc(r.id)}">تم ✓</button></div></div>`; }).join('') : '<div class="empty">ما في بلاغات 👍</div>';
 
-  $('blocked').innerHTML = blocked.length ? blocked.map(b => `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)"><span><b>${esc(b.name || b.id.slice(0, 8))}</b><div class="mini">${esc(b.reason)}</div></span><button class="btn" data-unblock="${b.id}">فك الحظر</button></div>`).join('') : '<div class="empty">محدا محظور</div>';
+  $('blocked').innerHTML = blocked.length ? blocked.map(b => `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)"><span><b>${esc(b.name || b.id.slice(0, 8))}</b><div class="mini">${esc(b.reason)}</div></span><button class="btn" data-unblock="${esc(b.id)}">فك الحظر</button></div>`).join('') : '<div class="empty">محدا محظور</div>';
 }
 
 /* ---------- actions ---------- */
@@ -205,7 +226,9 @@ $('q').addEventListener('input', render);
   let unsubs = [];
   api.onUser(u => {
     unsubs.forEach(f => f && f()); unsubs = [];
-    const ok = u && !u.isAnonymous && u.email === ADMIN_EMAIL;
+    orders = []; reports = []; blocked = []; filter = 'all';
+    render();
+    const ok = u && !u.isAnonymous && u.emailVerified === true && u.email === ADMIN_EMAIL;
     $('who').classList.toggle('hide', !u || u.isAnonymous); $('whoName').textContent = u && u.email || '';
     $('loginBox').classList.toggle('hide', ok); $('app').classList.toggle('hide', !ok);
     $('msg').classList.toggle('hide', !(u && !u.isAnonymous && !ok)); $('msg').textContent = 'هاد الحساب ما إله صلاحية إدارة.';
