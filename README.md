@@ -78,4 +78,4 @@ firebase deploy --only hosting,firestore --project rido-d38ec
 - דומיין ייעודי.
 
 ---
-פיתוח: מוחמד פדוס · Muhammad Fadous
+פיתוח: מוחמד פדעוס · Muhammad Fadous
