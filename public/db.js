@@ -8,15 +8,28 @@ export async function connect() {
   const { initializeApp } = await SDK('app');
   const A = await SDK('auth');
   const fs = await SDK('firestore');
-  const app = initializeApp(firebaseConfig);
-  const auth = A.getAuth(app);
+  const localTest = ['localhost', '127.0.0.1'].includes(location.hostname);
+
+const app = initializeApp(localTest
+  ? { ...firebaseConfig, projectId: 'demo-dakka', apiKey: 'demo-key' }
+  : firebaseConfig);
+
+const auth = A.getAuth(app);
+
+if (localTest) {
+  A.connectAuthEmulator(auth, 'http://127.0.0.1:9099');
+}
+await A.setPersistence(auth, A.browserLocalPersistence);
   try { auth.languageCode = localStorage.getItem('shlihli-lang') || 'ar'; } catch (e) {}
   // ننتظر Firebase يعرف إذا في مستخدم مسجّل على هاد الجهاز؛ إذا لا، هوية مؤقتة لحد ما يعمل حساب
   let user = await new Promise(ok => { const u = A.onAuthStateChanged(auth, x => { u(); ok(x); }); });
   if (!user) user = (await A.signInAnonymously(auth)).user;
-  const uid = user.uid;
+  const uid = () => auth.currentUser.uid;
   const acct = () => ({ isAnon: auth.currentUser.isAnonymous, email: auth.currentUser.email || '', verified: !!auth.currentUser.emailVerified });
   const db = fs.getFirestore(app);
+  if (localTest) {
+  fs.connectFirestoreEmulator(db, '127.0.0.1', 8080);
+}
   const col = fs.collection(db, 'orders');
   const pub = id => fs.doc(db, 'orders', id);
   const priv = id => fs.doc(db, 'orders', id, 'private', 'contact');   // أرقام التلفون: بس لصاحب الطلب وللمرسل
@@ -25,14 +38,14 @@ export async function connect() {
   const ratingCache = {};
 
   return {
-    uid,
+    get uid() { return uid(); },
     get account() { return acct(); },
     pushReady: !!(vapidKey && !vapidKey.startsWith('PASTE')),
     // إنشاء حساب: بنربط الهوية المؤقتة بإيميل وكلمة سر (نفس الـ uid، فالطلبات القديمة بتضل)
     async signUp(email, pass, profile) {
       const cred = A.EmailAuthProvider.credential(email, pass);
       await A.linkWithCredential(auth.currentUser, cred);
-      await fs.setDoc(fs.doc(db, 'users', uid), { name: profile.name, phone: profile.phone, adult: !!profile.adult, createdAt: Date.now() });
+      await fs.setDoc(fs.doc(db, 'users', uid()), { name: profile.name, phone: profile.phone, adult: !!profile.adult, createdAt: Date.now() });
       await A.sendEmailVerification(auth.currentUser, { url: location.origin + '/' });
     },
     async signIn(email, pass) { await A.signInWithEmailAndPassword(auth, email, pass); },
@@ -40,9 +53,22 @@ export async function connect() {
     resendVerify() { return A.sendEmailVerification(auth.currentUser, { url: location.origin + '/' }); },
     // بعد ما يكبس على رابط التأكيد بالإيميل
     async refreshUser() { await auth.currentUser.reload(); await auth.currentUser.getIdToken(true); return acct(); },
-    async signOut() { await A.signOut(auth); },
-    async loadProfile() { const s = await fs.getDoc(fs.doc(db, 'users', uid)); return s.exists() ? s.data() : null; },
-    saveProfile(p) { return fs.setDoc(fs.doc(db, 'users', uid), { name: p.name, phone: p.phone, adult: !!p.adult }, { merge: true }); },
+    async signOut() {
+  const currentUid = uid();
+
+  await fs.setDoc(
+    fs.doc(db, 'online', currentUid),
+    { at: 0, available: false },
+    { merge: true }
+  );
+
+  await fs.deleteDoc(fs.doc(db, 'tokens', currentUid));
+
+  await A.signOut(auth);
+},
+  
+    async loadProfile() { const s = await fs.getDoc(fs.doc(db, 'users', uid())); return s.exists() ? s.data() : null; },
+    saveProfile(p) { return fs.setDoc(fs.doc(db, 'users', uid()), { name: p.name, phone: p.phone, adult: !!p.adult }, { merge: true }); },
     // آخر 100 طلب (للطلبات المفتوحة)
     listen(onData, onErr) {
       const q = fs.query(col, fs.orderBy('createdAt', 'desc'), fs.limit(100));
@@ -52,20 +78,18 @@ export async function connect() {
     listenMine(onData, onErr) {
       let a = [], b = [];
       const push = () => onData([...a, ...b]);
-      const u1 = fs.onSnapshot(fs.query(col, fs.where('by', '==', uid), fs.limit(200)), s => { a = docs(s); push(); }, onErr);
-      const u2 = fs.onSnapshot(fs.query(col, fs.where('courier', '==', uid), fs.limit(200)), s => { b = docs(s); push(); }, onErr);
+      const u1 = fs.onSnapshot(fs.query(col, fs.where('by', '==', uid()), fs.limit(200)), s => { a = docs(s); push(); }, onErr);
+      const u2 = fs.onSnapshot(fs.query(col, fs.where('courier', '==', uid()), fs.limit(200)), s => { b = docs(s); push(); }, onErr);
       return () => { u1(); u2(); };
     },
     // صاحب الطلب بينشر: الطلب العام + رقم تلفونه + كود تسليم سري، بخطوة وحدة
     async add(order, contact) {
       const ref = fs.doc(col);
-      const code = String(Math.floor(1000 + Math.random() * 9000));
       const b = fs.writeBatch(db);
       b.set(ref, order);
       b.set(priv(ref.id), { phone: contact.phone || '', courierPhone: '' });
-      b.set(secret(ref.id), { code });
       await b.commit();
-      return { id: ref.id, code };
+      return { id: ref.id };
     },
     async contact(id) {
       const s = await fs.getDoc(priv(id));
@@ -80,16 +104,15 @@ export async function connect() {
       return fs.runTransaction(db, async t => {
         const snap = await t.get(pub(id));
         if (!snap.exists() || snap.data().status !== 'open') return false;
-        t.update(pub(id), { status: 'taken', courier: uid, courierName: profile.name || '', takenAt: Date.now() });
+        t.update(pub(id), { status: 'taken', courier: uid(), courierName: profile.name || '', takenAt: Date.now() });
         t.update(priv(id), { courierPhone: profile.phone || '' });
         return true;
       });
     },
     // استلمت / وصّلت. "وصّلت" بتنقبل بس مع كود التسليم الصح (السيرفر بيفحص)
-    step(id, status, code) {
-      const data = { status, [status + 'At']: Date.now() };
-      if (status === 'delivered') data.code = String(code || '');
-      return fs.updateDoc(pub(id), data);
+    // استلمت / وصّلت (بدون كود: المرسل بيبلّغ إذا في مشكلة)
+    async step(id, status) {
+      return fs.updateDoc(pub(id), { status, [status + 'At']: Date.now() });
     },
     // صاحب الطلب بيقيّم المرسل مرة وحدة بعد التسليم
     rate(id, courier, stars) {
@@ -109,6 +132,23 @@ export async function connect() {
       ratingCache[courier] = r;
       return r;
     },
+    listenRating(courier, callback) {
+  return fs.onSnapshot(
+    fs.doc(db, 'couriers', courier),
+    s => {
+      const r = s.exists() && s.data().count
+        ? {
+            avg: s.data().sum / s.data().count,
+            count: s.data().count
+          }
+        : { avg: 0, count: 0 };
+
+      ratingCache[courier] = r;
+      callback(r);
+    },
+    err => console.error(err)
+  );
+},
     // المرسل بيقيّم صاحب الطلب
     rateSender(id, sender, stars) {
       const sref = fs.doc(db, 'senders', sender);
@@ -135,16 +175,26 @@ export async function connect() {
       return fs.onSnapshot(q, s => onData(docs(s)), () => onData([]));
     },
     sendChat(id, text, name) {
-      return fs.addDoc(fs.collection(db, 'orders', id, 'msgs'), { from: uid, name: name || '', text: String(text).slice(0, 500), at: Date.now() });
+      return fs.addDoc(fs.collection(db, 'orders', id, 'msgs'), { from: uid(), name: name || '', text: String(text).slice(0, 500), at: Date.now() });
     },
     // إبلاغ عن طلب أو مستخدم
     report(orderId, reason) {
-      return fs.addDoc(fs.collection(db, 'reports'), { by: uid, orderId, reason: String(reason).slice(0, 500), at: Date.now() });
+      return fs.addDoc(fs.collection(db, 'reports'), { by: uid(), orderId, reason: String(reason).slice(0, 500), at: Date.now() });
     },
     // المرسل بيعلن إنه متاح هلأ (كل دقيقة)
-    ping() { return fs.setDoc(fs.doc(db, 'online', uid), { at: Date.now() }).catch(() => {}); },
+    ping() {
+      return fs.setDoc(fs.doc(db, 'online', uid()), {
+       at: Date.now(),
+       available: true
+  }).catch(() => {});
+},
     // المرسل بيطفّي حالة متاح
-    offline() { return fs.setDoc(fs.doc(db, 'online', uid), { at: 0 }).catch(() => {}); },
+    offline() {
+      return fs.setDoc(fs.doc(db, 'online', uid()), {
+        at: 0,
+        available: false
+  }).catch(() => {});
+},
     // قديش مرسل كان فاتح التطبيق بآخر دقيقتين
     async onlineCount() {
       const q = fs.query(fs.collection(db, 'online'), fs.where('at', '>', Date.now() - 120000));
@@ -155,7 +205,7 @@ export async function connect() {
     listenLive(id, onData) { return fs.onSnapshot(fs.doc(db, 'orders', id, 'live', 'pos'), s => onData(s.exists() ? s.data() : null), () => onData(null)); },
     // هل الإدارة حظرت هاد المستخدم؟
     async isBlocked() {
-      try { const s = await fs.getDoc(fs.doc(db, 'blocked', uid)); return s.exists(); } catch (e) { return false; }
+      try { const s = await fs.getDoc(fs.doc(db, 'blocked', uid())); return s.exists(); } catch (e) { return false; }
     },
     async del(id) {
       const b = fs.writeBatch(db);
@@ -165,22 +215,46 @@ export async function connect() {
       await b.commit();
     },
     // إشعارات للمرسل حتى لو التطبيق مسكّر
-    async enablePush(asCourier) {
-      if (!('Notification' in window) || !('serviceWorker' in navigator)) return 'unsupported';
-      const { getMessaging, getToken, isSupported, onMessage } = await SDK('messaging');
-      if (!(await isSupported())) return 'unsupported';
-      if (!vapidKey || vapidKey.startsWith('PASTE')) return 'noKey';
-      const perm = await Notification.requestPermission();
-      if (perm !== 'granted') return 'denied';
-      const reg = await navigator.serviceWorker.register('firebase-messaging-sw.js?c=' + encodeURIComponent(JSON.stringify(firebaseConfig)));
-      const messaging = getMessaging(app);
-      const token = await getToken(messaging, { vapidKey, serviceWorkerRegistration: reg });
-      let lang = 'ar'; try { lang = localStorage.getItem('shlihli-lang') || 'ar'; } catch (e) {}
-      const data = { token, lang, updatedAt: Date.now() }; if (asCourier) data.courier = true;
-      await fs.setDoc(fs.doc(db, 'tokens', uid), data, { merge: true });
-      onMessage(messaging, () => {});   // التطبيق مفتوح: الصفحة نفسها بترن
-      return 'ok';
-    },
-    async disablePush() { await fs.deleteDoc(fs.doc(db, 'tokens', uid)); }
+async enablePush(asCourier) {
+  if (!('Notification' in window) || !('serviceWorker' in navigator)) return 'unsupported';
+
+  const { getMessaging, getToken, isSupported, onMessage } = await SDK('messaging');
+
+  if (!(await isSupported())) return 'unsupported';
+  if (!vapidKey || vapidKey.startsWith('PASTE')) return 'noKey';
+
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') return 'denied';
+
+  const reg = await navigator.serviceWorker.register(
+    'firebase-messaging-sw.js?c=' + encodeURIComponent(JSON.stringify(firebaseConfig))
+  );
+
+  const messaging = getMessaging(app);
+const token = await getToken(messaging, {
+  vapidKey,
+  serviceWorkerRegistration: reg
+});
+  let lang = 'ar';
+  try {
+    lang = localStorage.getItem('shlihli-lang') || 'ar';
+  } catch (e) {}
+
+  const data = {
+    token,
+    lang,
+    updatedAt: Date.now()
+  };
+
+  if (asCourier) data.courier = true;
+
+  await fs.setDoc(fs.doc(db, 'tokens', uid()), data, { merge: true });
+
+  onMessage(messaging, () => {});
+  return 'ok';
+},
+    async disablePush() {
+      await fs.deleteDoc(fs.doc(db, 'tokens', uid()));
+    }
   };
 }

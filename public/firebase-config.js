@@ -11,4 +11,4 @@ export const firebaseConfig = {
 
 // مفتاح الإشعارات (Web Push certificate) – اختياري، منضيفه بعدين:
 // Project settings → Cloud Messaging → Web configuration → Generate key pair
-export const vapidKey = "PASTE_HERE";
+export const vapidKey = "BBCZroJjPfrf5zAQZUT8B9Peupj41qse5FJGpsMwS8L4MipjJP5c7opR9BJM6iGyYzADD2Rl8kuvr7MBPTHA5j0";
