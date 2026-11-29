@@ -26,17 +26,11 @@ service cloud.firestore {
         && !('rating' in request.resource.data)
         && notBlocked();
 
-      allow update: if signed() && notBlocked() && (
-        // المرسل اللي أخذ الطلب: وصّلت (بدون كود، المرسل بيقدر يبلّغ إذا في مشكلة)
-        (resource.data.courier == request.auth.uid
-          && resource.data.status == 'picked' && request.resource.data.status == 'delivered'
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'deliveredAt']))
-        ||
+      allow update: if signed() && (
         // مرسل بياخد طلب لسا مفتوح (أول واحد بس)
         (resource.data.status == 'open'
           && request.resource.data.status == 'taken'
           && request.resource.data.courier == request.auth.uid
-          && resource.data.by != request.auth.uid
           && notBlocked()
           && request.resource.data.diff(resource.data).affectedKeys()
                .hasOnly(['status', 'courier', 'courierName', 'takenAt']))
@@ -46,7 +40,12 @@ service cloud.firestore {
           && resource.data.status == 'taken' && request.resource.data.status == 'picked'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'pickedAt']))
         ||
-        
+        // المرسل اللي أخذ الطلب: وصّلت، بس مع كود التسليم الصح
+        (resource.data.courier == request.auth.uid
+          && resource.data.status == 'picked' && request.resource.data.status == 'delivered'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'deliveredAt', 'code'])
+          && request.resource.data.code == get(/databases/$(database)/documents/orders/$(id)/secret/code).data.code)
+        ||
         // صاحب الطلب بيقيّم المرسل مرة وحدة بعد التسليم (1 لـ 5)
         (resource.data.by == request.auth.uid
           && resource.data.status == 'delivered'
@@ -80,30 +79,24 @@ service cloud.firestore {
       match /private/{doc} {
         allow read: if isAdmin() || (signed() && party(id));
         allow create: if signed() && orderAfter(id).by == request.auth.uid;
-        allow update: if signed() && notBlocked()     
+        allow update: if signed()
           && orderAfter(id).courier == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['courierPhone']);
         allow delete: if isAdmin() || (signed() && order(id).by == request.auth.uid);
       }
 
       // كود التسليم: بس صاحب الطلب بيشوفه (المرسل لازم ياخده من المستلم)
-      match /secret/code {
+      match /secret/{doc} {
         allow read: if signed() && order(id).by == request.auth.uid;
         allow create: if signed() && orderAfter(id).by == request.auth.uid
-         && request.resource.data.keys().hasOnly(['code'])
-&& request.resource.data.code is string
-&& request.resource.data.code.matches('^[0-9]{4}$');
+          && request.resource.data.keys().hasOnly(['code']) && request.resource.data.code is string;
         allow delete: if isAdmin() || (signed() && order(id).by == request.auth.uid);
       }
-
-      match /secret/attempts {
-  allow read, write: if false;
-}
 
       // موقع المرسل المباشر: المرسل بيكتب وهو بالطريق، وصاحب الطلب بيشوف
       match /live/{doc} {
         allow read: if signed() && party(id);
-        allow write: if signed() && notBlocked() && order(id).courier == request.auth.uid
+        allow write: if signed() && order(id).courier == request.auth.uid
           && order(id).status in ['taken', 'picked']
           && request.resource.data.keys().hasOnly(['lat', 'lng', 'at'])
           && request.resource.data.lat is number && request.resource.data.lng is number;
@@ -123,8 +116,7 @@ service cloud.firestore {
     // تقييم المرسلين: بيتحدّث بس مع تقييم حقيقي لطلب انوصل
     match /couriers/{cid} {
       allow read: if signed();
-      allow write: if signed() && notBlocked()
-        && orderAfter(request.resource.data.lastOrder).status == 'delivered'
+      allow write: if signed()
         && request.resource.data.keys().hasOnly(['sum', 'count', 'lastOrder'])
         && orderAfter(request.resource.data.lastOrder).courier == cid
         && orderAfter(request.resource.data.lastOrder).by == request.auth.uid
@@ -136,8 +128,7 @@ service cloud.firestore {
     // تقييم أصحاب الطلبات (من المرسلين): بيتحدّث بس مع تقييم حقيقي لطلب انوصل
     match /senders/{sid} {
       allow read: if signed();
-      allow write: if signed() && notBlocked()
-        && orderAfter(request.resource.data.lastOrder).status == 'delivered'
+      allow write: if signed()
         && request.resource.data.keys().hasOnly(['sum', 'count', 'lastOrder'])
         && orderAfter(request.resource.data.lastOrder).by == sid
         && orderAfter(request.resource.data.lastOrder).courier == request.auth.uid
@@ -152,7 +143,6 @@ service cloud.firestore {
       allow create: if signed()
         && request.resource.data.by == request.auth.uid
         && request.resource.data.reason is string
-        && request.resource.data.reason.size() > 0
         && request.resource.data.reason.size() <= 500;
     }
 
@@ -163,16 +153,15 @@ service cloud.firestore {
 
     match /basic_orders/{id} {
       allow read: if signed();
-      allow create: if signed() && notBlocked()
+      allow create: if signed()
         && request.resource.data.by == request.auth.uid
         && request.resource.data.status == 'open'
         && request.resource.data.courier == null
         && !('phone' in request.resource.data);
-      allow update: if signed() && notBlocked() && (
+      allow update: if signed() && (
         (resource.data.status == 'open'
           && request.resource.data.status == 'taken'
           && request.resource.data.courier == request.auth.uid
-          && resource.data.by != request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys()
                .hasOnly(['status', 'courier', 'courierName', 'takenAt']))
         ||
@@ -190,7 +179,7 @@ service cloud.firestore {
         allow read: if signed()
           && (bOrder(id).by == request.auth.uid || bOrder(id).courier == request.auth.uid);
         allow create: if signed() && bOrderAfter(id).by == request.auth.uid;
-        allow update: if signed() && notBlocked()
+        allow update: if signed()
           && bOrderAfter(id).courier == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['courierPhone']);
         allow delete: if signed() && bOrder(id).by == request.auth.uid;
@@ -213,19 +202,10 @@ service cloud.firestore {
 
     // المرسلين المتاحين هلأ: كل واحد بيكتب وقته بس
     match /online/{uid} {
-  allow read: if signed();
-
-  allow create, update: if signed()
-    && request.auth.uid == uid
-    && request.resource.data.keys().hasOnly(['at', 'available'])
-    && request.resource.data.keys().hasAll(['at', 'available'])
-    && request.resource.data.at is int
-    && request.resource.data.at >= 0
-    && request.resource.data.available is bool
-    && (notBlocked() ||
-        (request.resource.data.at == 0 &&
-         request.resource.data.available == false));
-}
+      allow read: if signed();
+      allow write: if signed() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at is int;
+    }
 
     // المحظورين: الإدارة بس بتكتب، وكل مستخدم بيقدر يعرف إذا هو محظور
     match /blocked/{uid} {
