@@ -559,10 +559,12 @@ html:not(.dark) .avail.on .sw{
   <button class="btn main lp" data-pick="he" style="width:100%;margin-bottom:10px;font-size:18px">עברית</button>
   <button class="btn main lp" data-pick="en" style="width:100%;font-size:18px">English</button>
 </div></div>
+<div id="rolePick" class="modal hide"><div class="card" style="max-width:400px;width:100%"><p>اختر نوع حسابك مرة واحدة · בחר סוג חשבון פעם אחת · Choose your account type once</p><button class="btn main" data-account-role="rest">مطعم · מסעדה · Restaurant</button><button class="btn main" data-account-role="drv">مرسل · שליח · Courier</button><p id="roleError" class="mini"></p></div></div>
 <div id="acct" class="modal hide"><div class="card" style="max-width:400px;width:100%">
   <div style="text-align:center;margin-bottom:10px"><div class="logo" style="margin:0 auto 8px;width:52px;height:52px;font-size:28px;background:linear-gradient(135deg,#8f6bff,#4b2ee0);color:#fff;border-radius:15px">D</div><b style="font-size:20px" id="acctTitle"></b></div>
   <div class="roles" style="background:var(--soft);margin-bottom:6px"><button type="button" data-tab="up" class="on" data-t="tabUp"></button><button type="button" data-tab="in" data-t="tabIn"></button></div>
   <form id="upForm" autocomplete="on">
+    <label class="fl">نوع الحساب · סוג חשבון · Account type</label><select class="in" id="uRole" required><option value="">اختر · בחר · Select</option><option value="rest">مطعم · מסעדה · Restaurant</option><option value="drv">مرسل · שליח · Courier</option></select>
     <label class="fl" data-t="pName"></label><input class="in" id="uName" required maxlength="60" autocomplete="name">
     <label class="fl" data-t="pPhone"></label><input class="in" id="uPhone" required maxlength="20" inputmode="tel" dir="ltr" autocomplete="tel">
     <label class="fl" data-t="email"></label><input class="in" id="uEmail" type="email" required dir="ltr" autocomplete="email">
@@ -695,7 +697,7 @@ function applyRole(){document.querySelectorAll('[data-role]').forEach(b=>b.class
   $('restView').classList.toggle('hide',ROLE!=='rest');$('drvView').classList.toggle('hide',ROLE!=='drv');render();pingMe();pollOnline();if(ROLE==='drv'&&avail)startPos();else{stopPos();if(api&&api.offline)Promise.resolve(api.offline()).catch(()=>{});}}
 document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{LANG=b.dataset.lang;try{localStorage.setItem('shlihli-lang',LANG);}catch(e){}applyLang();});
 function adultOk(){if(profile.adult)return true;if(!confirm(T('adult18')))return false;profile.adult=true;try{localStorage.setItem('shlihli-profile',JSON.stringify(profile));}catch(_){}return true;}
-document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{if(b.dataset.role==='drv'&&!adultOk())return;ROLE=b.dataset.role;try{localStorage.setItem('shlihli-role',ROLE);}catch(e){}applyRole();});
+document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{if(api&&api.role&&b.dataset.role!==api.role)return;if(b.dataset.role==='drv'&&!adultOk())return;ROLE=b.dataset.role;try{localStorage.setItem('shlihli-role',ROLE);}catch(e){}applyRole();});
 function toast(m){const t=$('toast');t.textContent=m;t.classList.remove('hide');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.add('hide'),3200);}
 function ring(){if(!sound)return;try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();
   [[880,0],[1175,.18],[880,.36],[1175,.54]].forEach(([f,t])=>{const o=actx.createOscillator(),g=actx.createGain(),T0=actx.currentTime+t;o.frequency.value=f;g.gain.setValueAtTime(.0001,T0);g.gain.exponentialRampToValueAtTime(.25,T0+.02);g.gain.exponentialRampToValueAtTime(.0001,T0+.16);o.connect(g).connect(actx.destination);o.start(T0);o.stop(T0+.18);});}catch(e){}
@@ -753,7 +755,7 @@ function render(){
   if(!$('myList'))return;
   const all=allOrders();
   const mine=all.filter(o=>o.by===me);
-  let open=all.filter(o=>o.status==='open');
+  let open=ROLE==='drv'?all.filter(o=>o.status==='open'&&o.by!==me):[];
   if(myPos){open=open.map(o=>({o,d:o.fromGeo?distKm(myPos,o.fromGeo):1e9})).filter(x=>!radius||x.d<=radius).sort((a,b)=>a.d-b.d).map(x=>x.o);}
   const jobs=all.filter(o=>o.courier===me&&o.status!=='delivered'&&(o.status!=='cancelled'||Date.now()-(o.cancelledAt||0)<30*60000));
   const done=all.filter(o=>o.courier===me&&o.status==='delivered').sort((a,b)=>(b.deliveredAt||0)-(a.deliveredAt||0));
@@ -937,7 +939,7 @@ function showTab(t){document.querySelectorAll('[data-tab]').forEach(b=>b.classLi
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 function openAcct(){$('acct').classList.remove('hide');showTab('up');$('uName').value=profile.name||'';$('uPhone').value=profile.phone||'';}
 $('upForm').addEventListener('submit',async e=>{e.preventDefault();const b=$('upBtn');b.disabled=true;$('acctErr').textContent='';
-  const p={name:$('uName').value.trim(),phone:$('uPhone').value.trim(),age:true,adult:!!profile.adult};
+  const p={role:$('uRole').value,name:$('uName').value.trim(),phone:$('uPhone').value.trim(),age:true,adult:!!profile.adult};
   try{await api.signUp($('uEmail').value.trim(),$('uPass').value,p);profile={...profile,...p};try{localStorage.setItem('shlihli-profile',JSON.stringify(profile));}catch(_){}
     $('acct').classList.add('hide');showMe();showVerify();toast(T('upOk'));}
   catch(err){console.error(err);$('acctErr').textContent=aerr(err);}b.disabled=false;});
@@ -1000,6 +1002,20 @@ applyLang();applyRole();
     if(api.account.isAnon){$('profile').classList.add('hide');if(langSaved)openAcct();}
     else{$('acctBtn').classList.remove('hide');try{const p=await api.loadProfile();if(p){profile={...profile,name:p.name,phone:p.phone,age:true,adult:profile.adult||p.adult};try{localStorage.setItem('shlihli-profile',JSON.stringify(profile));}catch(_){}}}catch(_){}
       $('profile').classList.add('hide');showMe();showVerify();}}
+  if(api.account && !api.account.isAnon){
+    if(!api.role){
+      $('rolePick').classList.remove('hide');
+      document.querySelectorAll('[data-account-role]').forEach(b=>b.onclick=async()=>{
+        if(!confirm('نوع الحساب ثابت · סוג החשבון קבוע · Account type is permanent. Continue?'))return;
+        b.disabled=true;try{await api.chooseRole(b.dataset.accountRole,profile);location.reload();}catch(e){console.error(e);$('roleError').textContent=T('errSend');b.disabled=false;}
+      });
+      return;
+    }
+    ROLE=api.role;
+    document.querySelectorAll('[data-role]').forEach(b=>{b.classList.toggle('hide',b.dataset.role!==ROLE);});
+    if(ROLE!=='drv')$('pushBtn').classList.add('hide');
+    applyRole();
+  }
   api.listen(list=>{
     const prevIds=new Set(orders.map(o=>o.id));
     orders=list;

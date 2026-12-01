@@ -68,7 +68,8 @@ exports.notifyCouriers = onDocumentCreated(
     const nearby = p => { if (!p || !Number.isFinite(p.lat) || !Number.isFinite(p.lng)) return false;
       const rad = Math.PI/180, a = Math.sin((p.lat-o.fromGeo.lat)*rad/2)**2 + Math.cos(p.lat*rad)*Math.cos(o.fromGeo.lat*rad)*Math.sin((p.lng-o.fromGeo.lng)*rad/2)**2;
       return 6371*2*Math.asin(Math.sqrt(Math.min(1,a))) <= 15; };
-    const items = snap.docs
+    const eligible = await Promise.all(snap.docs.map(async d => (await db.collection('users').doc(d.id).get()).get('role') === 'drv' && !(await db.collection('blocked').doc(d.id).get()).exists));
+    const items = snap.docs.filter((d,i)=>eligible[i])
       .filter(d => d.id !== o.by && active.has(d.id) && nearby(d.get('pos')))
       .map(d => ({
         uid: d.id,
@@ -126,6 +127,8 @@ exports.deliverOrder = onCall({ region: REGION }, async (request) => {
   const secretRef = ref.collection('secret').doc('code');
   const attemptsRef = ref.collection('secret').doc('attempts');
     return db.runTransaction(async (t) => {
+    const roleSnap = await t.get(db.collection('users').doc(request.auth.uid));
+    if (roleSnap.get('role') !== 'drv') throw new HttpsError('permission-denied','Courier account required.');
     const orderSnap = await t.get(ref);
     const secretSnap = await t.get(secretRef);
     const attemptsSnap = await t.get(attemptsRef);

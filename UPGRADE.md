@@ -28,3 +28,9 @@ Do not deploy only the HTML. The UI, rules and functions depend on one another. 
 
 ## Verification performed
 `npm test`: passed all included JS/inline scripts and JSON syntax checks. Firebase rules were edited and inspected but not compiled against a running emulator here. No real Firebase deployment, credentials, end-to-end browser testing, device testing, or external payment testing was performed. This is a candidate upgrade, not a production certification.
+
+## Account roles (restaurant isolation)
+- New accounts choose restaurant (`rest`) or courier (`drv`) at registration. Existing accounts without a role must choose once. The role is immutable through client rules; use separate accounts for both roles. Users with mixed legacy history should contact the administrator before choosing; the opposite-role history will not be visible. No legacy order is deleted by this change.
+- Roles are self-selected, not proof of restaurant/courier identity. Admin approval is not implemented.
+- Deploy rules, functions and hosting together after testing and the previous privacy migration. Old clients without a role will fail closed.
+- Authorization regression tests: install `npm install --save-dev @firebase/rules-unit-testing@3 firebase@10`, then run `firebase emulators:exec --only firestore --project demo-dakka "node tests/roles.cjs"`. Do not run against production.

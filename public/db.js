@@ -39,16 +39,18 @@ await A.setPersistence(auth, A.browserLocalPersistence);
   const secret = id => fs.doc(db, 'orders', id, 'secret', 'code');      // كود التسليم: بس لصاحب الطلب
   const docs = s => s.docs.map(d => ({ id: d.id, ...d.data() }));
   const ratingCache = {};
+  let role = null;
 
   return {
     get uid() { return uid(); },
     get account() { return acct(); },
+    get role() { return role; },
     pushReady: !!(vapidKey && !vapidKey.startsWith('PASTE')),
     // إنشاء حساب: بنربط الهوية المؤقتة بإيميل وكلمة سر (نفس الـ uid، فالطلبات القديمة بتضل)
     async signUp(email, pass, profile) {
       const cred = A.EmailAuthProvider.credential(email, pass);
       await A.linkWithCredential(auth.currentUser, cred);
-      await fs.setDoc(fs.doc(db, 'users', uid()), { name: profile.name, phone: profile.phone, adult: !!profile.adult, createdAt: Date.now() });
+      await fs.setDoc(fs.doc(db, 'users', uid()), { name: profile.name, phone: profile.phone, adult: !!profile.adult, role: profile.role, createdAt: Date.now() });
       await A.sendEmailVerification(auth.currentUser, { url: location.origin + '/' });
     },
     async signIn(email, pass) { await A.signInWithEmailAndPassword(auth, email, pass); },
@@ -59,7 +61,7 @@ await A.setPersistence(auth, A.browserLocalPersistence);
     async signOut() {
   const currentUid = uid();
 
-  if (acct().verified) await fs.setDoc(
+  if (acct().verified && role === 'drv') await fs.setDoc(
     fs.doc(db, 'online', currentUid),
     { at: 0, available: false },
     { merge: true }
@@ -70,22 +72,23 @@ await A.setPersistence(auth, A.browserLocalPersistence);
   await A.signOut(auth);
 },
   
-    async loadProfile() { const s = await fs.getDoc(fs.doc(db, 'users', uid())); return s.exists() ? s.data() : null; },
+    async loadProfile() { const s = await fs.getDoc(fs.doc(db, 'users', uid())); const p = s.exists() ? s.data() : null; role = p?.role || null; return p; },
+    async chooseRole(value, p) {
+      if (!['rest','drv'].includes(value)) throw new Error('Invalid role');
+      await fs.setDoc(fs.doc(db,'users',uid()), {name:p.name||'',phone:p.phone||'',adult:!!p.adult,role:value}, {merge:true});
+      role=value;
+    },
     saveProfile(p) { return fs.setDoc(fs.doc(db, 'users', uid()), { name: p.name, phone: p.phone, adult: !!p.adult }, { merge: true }); },
     // آخر 100 طلب (للطلبات المفتوحة)
     listen(onData, onErr) {
-      if (!acct().verified) { onData([]); return () => {}; }
+      if (!acct().verified || role !== 'drv') { onData([]); return () => {}; }
       const q = fs.query(col, fs.where('privacyVersion','==',2), fs.where('status','==','open'), fs.limit(100));
       return fs.onSnapshot(q, s => onData(docs(s)), onErr);
     },
     // طلباتي أنا: اللي بعتتها، واللي أخذتها كمرسل (للتاريخ والأرباح)
     listenMine(onData, onErr) {
-      if (!acct().verified) { onData([]); return () => {}; }
-      let a = [], b = [];
-      const push = () => onData([...a, ...b]);
-      const u1 = fs.onSnapshot(fs.query(col, fs.where('by', '==', uid()), fs.limit(200)), s => { a = docs(s); push(); }, onErr);
-      const u2 = fs.onSnapshot(fs.query(col, fs.where('courier', '==', uid()), fs.limit(200)), s => { b = docs(s); push(); }, onErr);
-      return () => { u1(); u2(); };
+      if (!acct().verified || !['rest','drv'].includes(role)) { onData([]); return () => {}; }
+      return fs.onSnapshot(fs.query(col, fs.where(role === 'rest' ? 'by' : 'courier', '==', uid()), fs.limit(200)), s => onData(docs(s)), onErr);
     },
     // صاحب الطلب بينشر: الطلب العام + رقم تلفونه + كود تسليم سري، بخطوة وحدة
     async add(order, contact) {
@@ -194,7 +197,7 @@ await A.setPersistence(auth, A.browserLocalPersistence);
     },
     // المرسل بيعلن إنه متاح هلأ (كل دقيقة)
     async ping(pos) {
-      if (!acct().verified) return;
+      if (!acct().verified || role !== 'drv') return;
       await fs.setDoc(fs.doc(db,'tokens',uid()), {pos:pos||null}, {merge:true}).catch(()=>{});
       return fs.setDoc(fs.doc(db, 'online', uid()), {
        at: Date.now(),
@@ -203,7 +206,7 @@ await A.setPersistence(auth, A.browserLocalPersistence);
 },
     // المرسل بيطفّي حالة متاح
     async offline() {
-      if (!acct().verified) return;
+      if (!acct().verified || role !== 'drv') return;
       await fs.setDoc(fs.doc(db,'tokens',uid()), {pos:null}, {merge:true}).catch(()=>{});
       return fs.setDoc(fs.doc(db, 'online', uid()), {
         at: 0,
@@ -261,7 +264,8 @@ const token = await getToken(messaging, {
     updatedAt: Date.now()
   };
 
-  if (asCourier) data.courier = true;
+  data.courier = role === 'drv' && !!asCourier;
+  if (role !== 'drv') data.pos = null;
 
   await fs.setDoc(fs.doc(db, 'tokens', uid()), data, { merge: true });
 

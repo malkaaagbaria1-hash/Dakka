@@ -4,6 +4,9 @@ service cloud.firestore {
 
     function signed() { return request.auth != null; }
     function verified() { return signed() && request.auth.token.email_verified == true; }
+    function roleIs(role) { return verified() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role','') == role; }
+    function restaurant() { return roleIs('rest'); }
+    function courier() { return roleIs('drv'); }
     function str(v, max) { return v is string && v.size() <= max; }
     function geo(v) { return v == null || (v is map && v.keys().hasOnly(['lat','lng']) && v.lat is number && v.lng is number && v.lat >= -90 && v.lat <= 90 && v.lng >= -180 && v.lng <= 180); }
     function validOrder(d) {
@@ -20,18 +23,18 @@ service cloud.firestore {
     function orderPath(id)  { return /databases/$(database)/documents/orders/$(id); }
     function order(id)      { return get(orderPath(id)).data; }
     function orderAfter(id) { return getAfter(orderPath(id)).data; }
-    function party(id)      { return order(id).by == request.auth.uid || order(id).courier == request.auth.uid; }
+    function party(id)      { return (restaurant() && order(id).by == request.auth.uid) || (courier() && order(id).courier == request.auth.uid); }
     // الإدارة: بس حساب Google تبع صاحب Dakka
     function isAdmin()      { return request.auth != null && request.auth.token.email == 'muhammadfadous28@gmail.com' && request.auth.token.email_verified == true; }
     // مستخدم محظور ما بيقدر ينشر، ولا ياخذ طلب، ولا يبعت بالشات
     function notBlocked()   { return !exists(/databases/$(database)/documents/blocked/$(request.auth.uid)); }
 
     match /orders/{id} {
-      // كل المستخدمين بيشوفوا الطلبات (بدون أرقام تلفون وبدون كود التسليم)
-      allow read: if isAdmin() || (verified() && (resource.data.by == request.auth.uid || resource.data.courier == request.auth.uid || (resource.data.privacyVersion == 2 && resource.data.status == 'open')));
+      // المطعم يرى طلباته فقط؛ المرسل يرى الطلبات المفتوحة والمخصصة له.
+      allow read: if isAdmin() || (restaurant() && resource.data.by == request.auth.uid) || (courier() && notBlocked() && (resource.data.courier == request.auth.uid || (resource.data.privacyVersion == 2 && resource.data.status == 'open')));
 
       // صاحب الطلب بينشر طلب جديد باسمه، وحالته "open"
-      allow create: if verified()
+      allow create: if restaurant()
         && validOrder(request.resource.data)
         && existsAfter(/databases/$(database)/documents/orders/$(id)/private/contact)
         && existsAfter(/databases/$(database)/documents/orders/$(id)/secret/code)
@@ -45,7 +48,7 @@ service cloud.firestore {
 
       allow update: if verified() && notBlocked() && (
         // مرسل بياخد طلب لسا مفتوح (أول واحد بس)
-        (resource.data.status == 'open'
+        (courier() && resource.data.status == 'open'
           && request.resource.data.status == 'taken'
           && request.resource.data.courier == request.auth.uid
           && resource.data.by != request.auth.uid
@@ -57,14 +60,14 @@ service cloud.firestore {
                .hasOnly(['status', 'courier', 'courierName', 'takenAt']))
         ||
         // المرسل اللي أخذ الطلب: استلمت
-        (resource.data.courier == request.auth.uid
+        (courier() && resource.data.courier == request.auth.uid
           && resource.data.status == 'taken' && request.resource.data.status == 'picked'
           && request.resource.data.pickedAt is int
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'pickedAt']))
         ||
         
         // صاحب الطلب بيقيّم المرسل مرة وحدة بعد التسليم (1 لـ 5)
-        (resource.data.by == request.auth.uid
+        (restaurant() && resource.data.by == request.auth.uid
           && resource.data.status == 'delivered'
           && !('rating' in resource.data)
           && request.resource.data.rating is int
@@ -73,7 +76,7 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rating', 'ratedAt']))
         ||
         // المرسل بيقيّم صاحب الطلب مرة وحدة بعد التسليم (1 لـ 5)
-        (resource.data.courier == request.auth.uid
+        (courier() && resource.data.courier == request.auth.uid
           && resource.data.status == 'delivered'
           && !('courierRating' in resource.data)
           && request.resource.data.courierRating is int
@@ -81,7 +84,7 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['courierRating']))
         ||
         // صاحب الطلب بيلغي طلبه قبل ما المرسل يستلمه
-        (resource.data.by == request.auth.uid
+        (restaurant() && resource.data.by == request.auth.uid
           && resource.data.status in ['open', 'taken']
           && request.resource.data.status == 'cancelled'
           && request.resource.data.cancelReason is string && request.resource.data.cancelReason.size() <= 200
@@ -90,34 +93,34 @@ service cloud.firestore {
       );
 
       // صاحب الطلب بيحذف طلبه إذا لسا ما انقبل أو بعد ما انوصل
-      allow delete: if isAdmin() || (verified()
+      allow delete: if isAdmin() || (restaurant()
         && resource.data.by == request.auth.uid
         && resource.data.status in ['open', 'delivered', 'cancelled']);
 
       // أرقام التلفون: بس صاحب الطلب والمرسل اللي أخذ الطلب بيشوفوها
       match /private/{doc} {
         allow read: if isAdmin() || (verified() && party(id));
-        allow create: if verified() && notBlocked() && doc == 'contact' && orderAfter(id).by == request.auth.uid
+        allow create: if restaurant() && notBlocked() && doc == 'contact' && orderAfter(id).by == request.auth.uid
           && request.resource.data.keys().hasOnly(['phone','courierPhone','from','to','notes','fromGeo','toGeo'])
           && str(request.resource.data.phone,20) && request.resource.data.courierPhone == ''
           && str(request.resource.data.from,300) && request.resource.data.from.size() > 0
           && str(request.resource.data.to,300) && request.resource.data.to.size() > 0
           && str(request.resource.data.notes,500) && geo(request.resource.data.fromGeo) && geo(request.resource.data.toGeo);
-        allow update: if verified() && notBlocked() && doc == 'contact'
+        allow update: if courier() && notBlocked() && doc == 'contact'
           && str(request.resource.data.courierPhone,20)     
           && orderAfter(id).courier == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['courierPhone']);
-        allow delete: if isAdmin() || (verified() && order(id).by == request.auth.uid && order(id).status in ['open','delivered','cancelled'] && !existsAfter(orderPath(id)));
+        allow delete: if isAdmin() || (restaurant() && order(id).by == request.auth.uid && order(id).status in ['open','delivered','cancelled'] && !existsAfter(orderPath(id)));
       }
 
       // كود التسليم: بس صاحب الطلب بيشوفه (المرسل لازم ياخده من المستلم)
       match /secret/code {
-        allow read: if verified() && order(id).by == request.auth.uid;
-        allow create: if verified() && notBlocked() && orderAfter(id).by == request.auth.uid
+        allow read: if restaurant() && order(id).by == request.auth.uid;
+        allow create: if restaurant() && notBlocked() && orderAfter(id).by == request.auth.uid
          && request.resource.data.keys().hasOnly(['code'])
 && request.resource.data.code is string
 && request.resource.data.code.matches('^[0-9]{4}$');
-        allow delete: if isAdmin() || (verified() && order(id).by == request.auth.uid && order(id).status in ['open','delivered','cancelled'] && !existsAfter(orderPath(id)));
+        allow delete: if isAdmin() || (restaurant() && order(id).by == request.auth.uid && order(id).status in ['open','delivered','cancelled'] && !existsAfter(orderPath(id)));
       }
 
       match /secret/attempts {
@@ -127,7 +130,7 @@ service cloud.firestore {
       // موقع المرسل المباشر: المرسل بيكتب وهو بالطريق، وصاحب الطلب بيشوف
       match /live/{doc} {
         allow read: if verified() && party(id);
-        allow write: if verified() && notBlocked() && order(id).courier == request.auth.uid
+        allow write: if courier() && notBlocked() && order(id).courier == request.auth.uid
           && order(id).status in ['taken', 'picked']
           && request.resource.data.keys().hasOnly(['lat', 'lng', 'at'])
           && geo({'lat': request.resource.data.lat, 'lng': request.resource.data.lng}) && request.resource.data.at is int;
@@ -148,7 +151,7 @@ service cloud.firestore {
     // تقييم المرسلين: بيتحدّث بس مع تقييم حقيقي لطلب انوصل
     match /couriers/{cid} {
       allow read: if signed();
-      allow write: if verified() && notBlocked()
+      allow write: if restaurant() && notBlocked()
         && orderAfter(request.resource.data.lastOrder).status == 'delivered'
         && request.resource.data.keys().hasOnly(['sum', 'count', 'lastOrder'])
         && orderAfter(request.resource.data.lastOrder).courier == cid
@@ -161,7 +164,7 @@ service cloud.firestore {
     // تقييم أصحاب الطلبات (من المرسلين): بيتحدّث بس مع تقييم حقيقي لطلب انوصل
     match /senders/{sid} {
       allow read: if signed();
-      allow write: if verified() && notBlocked()
+      allow write: if courier() && notBlocked()
         && orderAfter(request.resource.data.lastOrder).status == 'delivered'
         && request.resource.data.keys().hasOnly(['sum', 'count', 'lastOrder'])
         && orderAfter(request.resource.data.lastOrder).by == sid
@@ -187,8 +190,10 @@ service cloud.firestore {
     // حسابات المستخدمين: كل واحد بيقرأ ويكتب تبعه بس، والإدارة بتقرأ
     match /users/{uid} {
       allow read: if signed() && (request.auth.uid == uid || isAdmin());
-      allow write: if signed() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['name', 'phone', 'adult', 'createdAt'])
+      allow create, update: if signed() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'phone', 'adult', 'createdAt', 'role'])
+        && request.resource.data.get('role','') in ['rest','drv']
+        && (resource == null || resource.data.get('role','') == '' || request.resource.data.role == resource.data.role)
         && request.resource.data.name is string && request.resource.data.name.size() <= 60
         && request.resource.data.phone is string && request.resource.data.phone.size() <= 20;
     }
@@ -197,7 +202,7 @@ service cloud.firestore {
     match /online/{uid} {
   allow read: if verified();
 
-  allow create, update: if verified()
+  allow create, update: if courier()
     && request.auth.uid == uid
     && request.resource.data.keys().hasOnly(['at', 'available'])
     && request.resource.data.keys().hasAll(['at', 'available'])
@@ -224,6 +229,7 @@ service cloud.firestore {
         && str(request.resource.data.get('token',''),4096)
         && request.resource.data.get('lang','ar') in ['ar','he','en']
         && request.resource.data.get('courier',false) is bool
+        && (courier() || (restaurant() && request.resource.data.get('courier',false) == false && request.resource.data.get('pos',null) == null))
         && geo(request.resource.data.get('pos',null));
     }
   }
