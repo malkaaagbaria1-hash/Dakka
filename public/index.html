@@ -590,6 +590,103 @@ html:not(.dark) .themebtn {
 #splashScreen {
   background: #0B0B0B;
 }
+  /* Dakka - Authentication Redesign */
+
+#acct .card,
+#langPick .card,
+#rolePick .card {
+  border-radius: 24px;
+  padding: 24px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 60px rgba(0,0,0,.25);
+}
+
+#acct .logo,
+#langPick .logo {
+  background: #A3FF12 !important;
+  color: #0B0B0B !important;
+  box-shadow: none;
+}
+
+#acctTitle {
+  font-size: 24px !important;
+  font-weight: 900;
+}
+
+#acct .roles {
+  background: #E8ECE8 !important;
+  border-radius: 14px;
+}
+
+#acct .roles button {
+  color: #454545;
+}
+
+#acct .roles button.on {
+  background: #A3FF12;
+  color: #0B0B0B;
+  box-shadow: none;
+}
+
+#acct .in {
+  border-radius: 12px;
+  padding: 14px;
+  transition: border-color .2s, box-shadow .2s;
+}
+
+#acct .in:focus {
+  border-color: #72AA00;
+  box-shadow: 0 0 0 3px rgba(163,255,18,.2);
+}
+
+#acct .btn.main,
+#langPick .btn.main,
+#rolePick .btn.main {
+  background: #A3FF12;
+  color: #0B0B0B;
+  border-radius: 14px;
+  font-weight: 800;
+}
+
+#acct .btn.main:active {
+  transform: scale(.98);
+}
+
+#acct input[type="checkbox"] {
+  accent-color: #72AA00;
+}
+
+#forgot {
+  text-decoration: underline;
+}
+
+html.dark #acct .roles {
+  background: #242424 !important;
+}
+
+html.dark #acct .roles button {
+  color: #B5B5B5;
+}
+
+html.dark #acct .roles button.on {
+  background: #A3FF12;
+  color: #0B0B0B;
+}
+
+html.dark #acct .in {
+  background: #242424;
+  color: #F7F9F8;
+  border-color: #444444;
+}
+
+html.dark #acct .in:focus {
+  border-color: #A3FF12;
+}
+
+html.dark #forgot {
+  color: #A3FF12;
+}
 </style>
 <link rel="icon" type="image/jpeg" href="dakka-logo.jpg">
 </head>
