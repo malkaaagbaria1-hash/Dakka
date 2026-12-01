@@ -822,6 +822,141 @@ html.dark .st.taken {
     transition: none;
   }
 }
+  /* Dakka - Delivery Cards Redesign */
+
+.order {
+  border-radius: 22px;
+  padding: 20px;
+  margin-bottom: 16px;
+  transition: box-shadow .2s, border-color .2s;
+}
+
+html:not(.dark) .order {
+  background: #FFFFFF;
+  border: 1px solid #DDE2DD;
+  box-shadow: 0 4px 16px rgba(0,0,0,.06);
+}
+
+html.dark .order {
+  background: #171717;
+  border: 1px solid #333333;
+}
+
+.order.new {
+  border: 2px solid #82CC0E;
+}
+
+.orow > div:first-child {
+  min-width: 0;
+}
+
+.rname {
+  font-size: 20px;
+  font-weight: 900;
+  overflow-wrap: anywhere;
+}
+
+.price {
+  font-size: 30px;
+  font-weight: 900;
+  color: #477500;
+}
+
+html.dark .price,
+html.dark .rname {
+  color: #A3FF12;
+}
+
+.route {
+  border-radius: 14px;
+  background: var(--soft);
+  padding: 14px;
+  margin: 16px 0;
+}
+
+.route li {
+  padding: 8px 0;
+  overflow-wrap: anywhere;
+}
+
+.route li i {
+  border-color: #72AA00;
+}
+
+.route li:last-child i {
+  background: #A3FF12;
+  border-color: #72AA00;
+}
+
+.meta {
+  gap: 8px;
+}
+
+.tag {
+  border-radius: 8px;
+  padding: 7px 10px;
+}
+
+html:not(.dark) .tag.time {
+  background: #EAF5D9;
+  color: #355900;
+}
+
+html.dark .tag.time {
+  background: #27351A;
+  color: #A3FF12;
+}
+
+.st {
+  display: inline-block;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.st.taken {
+  background: #EAF5D9;
+  color: #355900;
+}
+
+html.dark .st.taken {
+  background: #27351A;
+  color: #A3FF12;
+}
+
+.order .acts {
+  flex-wrap: wrap;
+}
+
+.order .btn {
+  min-height: 44px;
+  border-radius: 12px;
+}
+
+.order .btn.main,
+.order .btn.ok {
+  background: #A3FF12;
+  color: #0B0B0B;
+  box-shadow: none;
+}
+
+.order .av {
+  background: #A3FF12;
+  color: #0B0B0B;
+}
+
+@media (hover: hover) {
+  .order:hover {
+    border-color: #82CC0E;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .order {
+    animation: none;
+    transition: none;
+  }
+}
 </style>
 <link rel="icon" type="image/jpeg" href="dakka-logo.jpg">
 </head>
