@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Dakka – بدقيقة عندك · תוך דקה אצלך</title>
-<meta name="theme-color" content="#6942E8"><meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0B0B0B"><meta name="color-scheme" content="light dark">
 <script>(function(){var t="auto";try{t=localStorage.getItem("dakka-theme")||"auto"}catch(e){}var d=t==="dark"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);if(d)document.documentElement.classList.add("dark")})()</script>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -13,14 +13,14 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700;800;900&family=Rubik:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"><style>
 :root{
-  --brand:#6942E8;
-  --brand2:#491C8C;
-  --mint:#C4B5FD;
-  --ink:#000000;
-  --muted:#000000;
-  --line:#E5DDF8;
-  --soft:#F2EEFC;
-  --warn:#e5484d;
+  --brand:#A3FF12;
+  --brand2:#82CC0E;
+  --mint:#C4FF80;
+  --ink:#0B0B0B;
+  --muted:#626862;
+  --line:#DDE2DD;
+  --soft:#F7F9F8;
+  --warn:#E5484D;
 }
 
 *{
@@ -476,6 +476,119 @@ html:not(.dark) .avail.on .sw{
     visibility: hidden;
     pointer-events: none;
   }
+}
+  /* Dakka - Black & Neon Green Design */
+
+body {
+  background: #F7F9F8;
+}
+
+.top {
+  background: #0B0B0B;
+  color: #F7F9F8;
+}
+
+.logo {
+  background: #A3FF12;
+  color: #0B0B0B;
+}
+
+.bar h1 {
+  color: #A3FF12;
+}
+
+.bar p,
+#meTxt, #acctBtn, #editMe {
+  color: #F7F9F8;
+}
+
+.lng, .roles {
+  background: #242424;
+}
+
+.lng button,
+.roles button {
+  color: #F7F9F8;
+}
+
+.lng button.on,
+.roles button.on,
+html.dark .lng button.on,
+html.dark .roles button.on {
+  background: #A3FF12;
+  color: #0B0B0B;
+}
+
+html:not(.dark) .card,
+html:not(.dark) .order {
+  border: 1px solid #DDE2DD;
+}
+
+html:not(.dark) .cta,
+html:not(.dark) .btn.main,
+html:not(.dark) .btn.ok,
+html:not(.dark) .chip.on,
+html:not(.dark) .gobtn,
+.cta, .btn.main, .btn.ok,
+.chip.on, #instBtn {
+  background: #A3FF12;
+  color: #0B0B0B;
+  box-shadow: none;
+}
+
+html:not(.dark) .tag,
+html:not(.dark) .notes,
+html:not(.dark) .btn.ghost,
+html:not(.dark) .soundbtn {
+  background: #EAEFE7;
+  color: #0B0B0B;
+}
+
+html.dark {
+  --ink: #F7F9F8;
+  --muted: #B5B5B5;
+  --line: #333333;
+  --soft: #242424;
+}
+
+html.dark body {
+  background: #0B0B0B;
+}
+
+html.dark .card,
+html.dark .order,
+html.dark .banner,
+html.dark .chip,
+html.dark .modal .card {
+  background: #171717;
+}
+
+html.dark .chip.on {
+  background: #A3FF12;
+  color: #0B0B0B;
+}
+
+html.dark .in:focus,
+html.dark .msg {
+  background: #242424;
+}
+
+html.dark .rname {
+  color: #A3FF12;
+}
+
+html.dark .msg.me,
+html:not(.dark) .msg.me {
+  background: #A3FF12;
+  color: #0B0B0B;
+}
+
+html:not(.dark) .themebtn {
+  color: #F7F9F8;
+}
+
+#splashScreen {
+  background: #0B0B0B;
 }
 </style>
 <link rel="icon" type="image/jpeg" href="dakka-logo.jpg">
