@@ -3,6 +3,20 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     function signed() { return request.auth != null; }
+    function verified() { return signed() && request.auth.token.email_verified == true; }
+    function str(v, max) { return v is string && v.size() <= max; }
+    function geo(v) { return v == null || (v is map && v.keys().hasOnly(['lat','lng']) && v.lat is number && v.lng is number && v.lat >= -90 && v.lat <= 90 && v.lng >= -180 && v.lng <= 180); }
+    function validOrder(d) {
+      return d.keys().hasOnly(['rest','from','to','time','day','price','cash','notes','status','by','byName','courier','createdAt','fromGeo','toGeo','km','privacyVersion'])
+        && d.privacyVersion == 2 && str(d.rest,80) && str(d.byName,60)
+        && d.from == '' && d.to == '' && d.notes == '' && d.toGeo == null
+        && d.price is int && d.price >= 1 && d.price <= 10000
+        && d.cash is int && d.cash >= 0 && d.cash <= 100000
+        && d.time is string && d.time.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')
+        && d.day is string && d.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && d.createdAt is int && d.createdAt >= request.time.toMillis()-300000 && d.createdAt <= request.time.toMillis()+300000
+        && geo(d.fromGeo) && (d.km == null || (d.km is number && d.km >= 0 && d.km <= 1000));
+    }
     function orderPath(id)  { return /databases/$(database)/documents/orders/$(id); }
     function order(id)      { return get(orderPath(id)).data; }
     function orderAfter(id) { return getAfter(orderPath(id)).data; }
@@ -14,10 +28,13 @@ service cloud.firestore {
 
     match /orders/{id} {
       // كل المستخدمين بيشوفوا الطلبات (بدون أرقام تلفون وبدون كود التسليم)
-      allow read: if signed();
+      allow read: if isAdmin() || (verified() && (resource.data.by == request.auth.uid || resource.data.courier == request.auth.uid || (resource.data.privacyVersion == 2 && resource.data.status == 'open')));
 
       // صاحب الطلب بينشر طلب جديد باسمه، وحالته "open"
-      allow create: if signed()
+      allow create: if verified()
+        && validOrder(request.resource.data)
+        && existsAfter(/databases/$(database)/documents/orders/$(id)/private/contact)
+        && existsAfter(/databases/$(database)/documents/orders/$(id)/secret/code)
         && request.resource.data.by == request.auth.uid
         && request.resource.data.status == 'open'
         && request.resource.data.courier == null
@@ -26,17 +43,15 @@ service cloud.firestore {
         && !('rating' in request.resource.data)
         && notBlocked();
 
-      allow update: if signed() && notBlocked() && (
-        // المرسل اللي أخذ الطلب: وصّلت (بدون كود، المرسل بيقدر يبلّغ إذا في مشكلة)
-        (resource.data.courier == request.auth.uid
-          && resource.data.status == 'picked' && request.resource.data.status == 'delivered'
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'deliveredAt']))
-        ||
+      allow update: if verified() && notBlocked() && (
         // مرسل بياخد طلب لسا مفتوح (أول واحد بس)
         (resource.data.status == 'open'
           && request.resource.data.status == 'taken'
           && request.resource.data.courier == request.auth.uid
           && resource.data.by != request.auth.uid
+          && resource.data.privacyVersion == 2
+          && str(request.resource.data.courierName,60)
+          && request.resource.data.takenAt is int
           && notBlocked()
           && request.resource.data.diff(resource.data).affectedKeys()
                .hasOnly(['status', 'courier', 'courierName', 'takenAt']))
@@ -44,6 +59,7 @@ service cloud.firestore {
         // المرسل اللي أخذ الطلب: استلمت
         (resource.data.courier == request.auth.uid
           && resource.data.status == 'taken' && request.resource.data.status == 'picked'
+          && request.resource.data.pickedAt is int
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'pickedAt']))
         ||
         
@@ -53,6 +69,7 @@ service cloud.firestore {
           && !('rating' in resource.data)
           && request.resource.data.rating is int
           && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+          && request.resource.data.ratedAt is int
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rating', 'ratedAt']))
         ||
         // المرسل بيقيّم صاحب الطلب مرة وحدة بعد التسليم (1 لـ 5)
@@ -68,32 +85,39 @@ service cloud.firestore {
           && resource.data.status in ['open', 'taken']
           && request.resource.data.status == 'cancelled'
           && request.resource.data.cancelReason is string && request.resource.data.cancelReason.size() <= 200
+          && request.resource.data.cancelledAt is int
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'cancelReason', 'cancelledAt']))
       );
 
       // صاحب الطلب بيحذف طلبه إذا لسا ما انقبل أو بعد ما انوصل
-      allow delete: if isAdmin() || (signed()
+      allow delete: if isAdmin() || (verified()
         && resource.data.by == request.auth.uid
         && resource.data.status in ['open', 'delivered', 'cancelled']);
 
       // أرقام التلفون: بس صاحب الطلب والمرسل اللي أخذ الطلب بيشوفوها
       match /private/{doc} {
-        allow read: if isAdmin() || (signed() && party(id));
-        allow create: if signed() && orderAfter(id).by == request.auth.uid;
-        allow update: if signed() && notBlocked()     
+        allow read: if isAdmin() || (verified() && party(id));
+        allow create: if verified() && notBlocked() && doc == 'contact' && orderAfter(id).by == request.auth.uid
+          && request.resource.data.keys().hasOnly(['phone','courierPhone','from','to','notes','fromGeo','toGeo'])
+          && str(request.resource.data.phone,20) && request.resource.data.courierPhone == ''
+          && str(request.resource.data.from,300) && request.resource.data.from.size() > 0
+          && str(request.resource.data.to,300) && request.resource.data.to.size() > 0
+          && str(request.resource.data.notes,500) && geo(request.resource.data.fromGeo) && geo(request.resource.data.toGeo);
+        allow update: if verified() && notBlocked() && doc == 'contact'
+          && str(request.resource.data.courierPhone,20)     
           && orderAfter(id).courier == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['courierPhone']);
-        allow delete: if isAdmin() || (signed() && order(id).by == request.auth.uid);
+        allow delete: if isAdmin() || (verified() && order(id).by == request.auth.uid && order(id).status in ['open','delivered','cancelled'] && !existsAfter(orderPath(id)));
       }
 
       // كود التسليم: بس صاحب الطلب بيشوفه (المرسل لازم ياخده من المستلم)
       match /secret/code {
-        allow read: if signed() && order(id).by == request.auth.uid;
-        allow create: if signed() && orderAfter(id).by == request.auth.uid
+        allow read: if verified() && order(id).by == request.auth.uid;
+        allow create: if verified() && notBlocked() && orderAfter(id).by == request.auth.uid
          && request.resource.data.keys().hasOnly(['code'])
 && request.resource.data.code is string
 && request.resource.data.code.matches('^[0-9]{4}$');
-        allow delete: if isAdmin() || (signed() && order(id).by == request.auth.uid);
+        allow delete: if isAdmin() || (verified() && order(id).by == request.auth.uid && order(id).status in ['open','delivered','cancelled'] && !existsAfter(orderPath(id)));
       }
 
       match /secret/attempts {
@@ -102,18 +126,19 @@ service cloud.firestore {
 
       // موقع المرسل المباشر: المرسل بيكتب وهو بالطريق، وصاحب الطلب بيشوف
       match /live/{doc} {
-        allow read: if signed() && party(id);
-        allow write: if signed() && notBlocked() && order(id).courier == request.auth.uid
+        allow read: if verified() && party(id);
+        allow write: if verified() && notBlocked() && order(id).courier == request.auth.uid
           && order(id).status in ['taken', 'picked']
           && request.resource.data.keys().hasOnly(['lat', 'lng', 'at'])
-          && request.resource.data.lat is number && request.resource.data.lng is number;
+          && geo({'lat': request.resource.data.lat, 'lng': request.resource.data.lng}) && request.resource.data.at is int;
       }
 
       // شات: بس صاحب الطلب والمرسل
       match /msgs/{m} {
-        allow read: if signed() && party(id);
-        allow create: if signed() && party(id) && notBlocked()
+        allow read: if verified() && party(id);
+        allow create: if verified() && party(id) && notBlocked()
           && request.resource.data.from == request.auth.uid
+          && str(request.resource.data.name,60) && request.resource.data.at is int
           && request.resource.data.text is string
           && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 500
           && request.resource.data.keys().hasOnly(['from', 'name', 'text', 'at']);
@@ -123,7 +148,7 @@ service cloud.firestore {
     // تقييم المرسلين: بيتحدّث بس مع تقييم حقيقي لطلب انوصل
     match /couriers/{cid} {
       allow read: if signed();
-      allow write: if signed() && notBlocked()
+      allow write: if verified() && notBlocked()
         && orderAfter(request.resource.data.lastOrder).status == 'delivered'
         && request.resource.data.keys().hasOnly(['sum', 'count', 'lastOrder'])
         && orderAfter(request.resource.data.lastOrder).courier == cid
@@ -136,7 +161,7 @@ service cloud.firestore {
     // تقييم أصحاب الطلبات (من المرسلين): بيتحدّث بس مع تقييم حقيقي لطلب انوصل
     match /senders/{sid} {
       allow read: if signed();
-      allow write: if signed() && notBlocked()
+      allow write: if verified() && notBlocked()
         && orderAfter(request.resource.data.lastOrder).status == 'delivered'
         && request.resource.data.keys().hasOnly(['sum', 'count', 'lastOrder'])
         && orderAfter(request.resource.data.lastOrder).by == sid
@@ -149,58 +174,15 @@ service cloud.firestore {
     // بلاغات: كل واحد بيقدر يبلّغ، ومحدا بيقرأها غير الإدارة (من الـ Console)
     match /reports/{r} {
       allow read, delete: if isAdmin();
-      allow create: if signed()
+      allow create: if verified() && notBlocked()
         && request.resource.data.by == request.auth.uid
         && request.resource.data.reason is string
         && request.resource.data.reason.size() > 0
         && request.resource.data.reason.size() <= 500;
     }
 
-    // ================= النسخة الأساسية (للجامعة): مجموعة منفصلة basic_orders =================
-    function bPath(id)     { return /databases/$(database)/documents/basic_orders/$(id); }
-    function bOrder(id)    { return get(bPath(id)).data; }
-    function bOrderAfter(id) { return getAfter(bPath(id)).data; }
-
-    match /basic_orders/{id} {
-      allow read: if signed();
-      allow create: if signed() && notBlocked()
-        && request.resource.data.by == request.auth.uid
-        && request.resource.data.status == 'open'
-        && request.resource.data.courier == null
-        && !('phone' in request.resource.data);
-      allow update: if signed() && notBlocked() && (
-        (resource.data.status == 'open'
-          && request.resource.data.status == 'taken'
-          && request.resource.data.courier == request.auth.uid
-          && resource.data.by != request.auth.uid
-          && request.resource.data.diff(resource.data).affectedKeys()
-               .hasOnly(['status', 'courier', 'courierName', 'takenAt']))
-        ||
-        (resource.data.courier == request.auth.uid
-          && ((resource.data.status == 'taken' && request.resource.data.status == 'picked')
-              || (resource.data.status == 'picked' && request.resource.data.status == 'delivered'))
-          && request.resource.data.diff(resource.data).affectedKeys()
-               .hasOnly(['status', 'pickedAt', 'deliveredAt']))
-      );
-      allow delete: if signed()
-        && resource.data.by == request.auth.uid
-        && resource.data.status in ['open', 'delivered'];
-
-      match /private/{doc} {
-        allow read: if signed()
-          && (bOrder(id).by == request.auth.uid || bOrder(id).courier == request.auth.uid);
-        allow create: if signed() && bOrderAfter(id).by == request.auth.uid;
-        allow update: if signed() && notBlocked()
-          && bOrderAfter(id).courier == request.auth.uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['courierPhone']);
-        allow delete: if signed() && bOrder(id).by == request.auth.uid;
-      }
-    }
-
-    match /basic_tokens/{uid} {
-      allow read: if false;
-      allow write: if request.auth != null && request.auth.uid == uid;
-    }
+    match /basic_orders/{doc=**} { allow read, write: if false; }
+    match /basic_tokens/{doc=**} { allow read, write: if false; }
 
     // حسابات المستخدمين: كل واحد بيقرأ ويكتب تبعه بس، والإدارة بتقرأ
     match /users/{uid} {
@@ -213,14 +195,14 @@ service cloud.firestore {
 
     // المرسلين المتاحين هلأ: كل واحد بيكتب وقته بس
     match /online/{uid} {
-  allow read: if signed();
+  allow read: if verified();
 
-  allow create, update: if signed()
+  allow create, update: if verified()
     && request.auth.uid == uid
     && request.resource.data.keys().hasOnly(['at', 'available'])
     && request.resource.data.keys().hasAll(['at', 'available'])
     && request.resource.data.at is int
-    && request.resource.data.at >= 0
+    && request.resource.data.at >= 0 && request.resource.data.at <= request.time.toMillis()+30000
     && request.resource.data.available is bool
     && (notBlocked() ||
         (request.resource.data.at == 0 &&
@@ -236,7 +218,13 @@ service cloud.firestore {
     // توكنات الإشعارات: كل واحد بيكتب تبعه بس، ومحدا بيقرأها (السيرفر بس)
     match /tokens/{uid} {
       allow read: if false;
-      allow write: if request.auth != null && request.auth.uid == uid;
+      allow delete: if signed() && request.auth.uid == uid;
+      allow create, update: if verified() && notBlocked() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['token','lang','updatedAt','courier','pos'])
+        && str(request.resource.data.get('token',''),4096)
+        && request.resource.data.get('lang','ar') in ['ar','he','en']
+        && request.resource.data.get('courier',false) is bool
+        && geo(request.resource.data.get('pos',null));
     }
   }
 }

@@ -6,7 +6,9 @@
     "app:setup": "npx cap add ios && npx cap add android",
     "app:sync": "npx cap sync",
     "app:ios": "npx cap open ios",
-    "app:android": "npx cap open android"
+    "app:android": "npx cap open android",
+    "test": "node tests/check-syntax.cjs",
+    "emulate": "firebase emulators:start --project demo-dakka"
   },
   "devDependencies": {
     "@capacitor/cli": "^6.1.0"

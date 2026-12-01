@@ -8,6 +8,7 @@ export async function connect() {
   const { initializeApp } = await SDK('app');
   const A = await SDK('auth');
   const fs = await SDK('firestore');
+  const F = await SDK('functions');
   const localTest = ['localhost', '127.0.0.1'].includes(location.hostname);
 
 const app = initializeApp(localTest
@@ -15,6 +16,8 @@ const app = initializeApp(localTest
   : firebaseConfig);
 
 const auth = A.getAuth(app);
+const functions = F.getFunctions(app, 'europe-west1');
+if (localTest) F.connectFunctionsEmulator(functions, '127.0.0.1', 5001);
 
 if (localTest) {
   A.connectAuthEmulator(auth, 'http://127.0.0.1:9099');
@@ -56,7 +59,7 @@ await A.setPersistence(auth, A.browserLocalPersistence);
     async signOut() {
   const currentUid = uid();
 
-  await fs.setDoc(
+  if (acct().verified) await fs.setDoc(
     fs.doc(db, 'online', currentUid),
     { at: 0, available: false },
     { merge: true }
@@ -71,11 +74,13 @@ await A.setPersistence(auth, A.browserLocalPersistence);
     saveProfile(p) { return fs.setDoc(fs.doc(db, 'users', uid()), { name: p.name, phone: p.phone, adult: !!p.adult }, { merge: true }); },
     // آخر 100 طلب (للطلبات المفتوحة)
     listen(onData, onErr) {
-      const q = fs.query(col, fs.orderBy('createdAt', 'desc'), fs.limit(100));
+      if (!acct().verified) { onData([]); return () => {}; }
+      const q = fs.query(col, fs.where('privacyVersion','==',2), fs.where('status','==','open'), fs.limit(100));
       return fs.onSnapshot(q, s => onData(docs(s)), onErr);
     },
     // طلباتي أنا: اللي بعتتها، واللي أخذتها كمرسل (للتاريخ والأرباح)
     listenMine(onData, onErr) {
+      if (!acct().verified) { onData([]); return () => {}; }
       let a = [], b = [];
       const push = () => onData([...a, ...b]);
       const u1 = fs.onSnapshot(fs.query(col, fs.where('by', '==', uid()), fs.limit(200)), s => { a = docs(s); push(); }, onErr);
@@ -86,8 +91,12 @@ await A.setPersistence(auth, A.browserLocalPersistence);
     async add(order, contact) {
       const ref = fs.doc(col);
       const b = fs.writeBatch(db);
-      b.set(ref, order);
-      b.set(priv(ref.id), { phone: contact.phone || '', courierPhone: '' });
+      const {from,to,notes,fromGeo,toGeo,...summary} = order;
+      const approx = fromGeo ? {lat: Math.round(fromGeo.lat*100)/100, lng: Math.round(fromGeo.lng*100)/100} : null;
+      b.set(ref, {...summary, from:'',to:'',notes:'',fromGeo:approx,toGeo:null,privacyVersion:2});
+      b.set(priv(ref.id), {phone:contact.phone || '',courierPhone:'',from,to,notes,fromGeo,toGeo});
+      const random = new Uint32Array(1); crypto.getRandomValues(random);
+      b.set(secret(ref.id), {code:String(random[0]%10000).padStart(4,'0')});
       await b.commit();
       return { id: ref.id };
     },
@@ -111,7 +120,9 @@ await A.setPersistence(auth, A.browserLocalPersistence);
     },
     // استلمت / وصّلت. "وصّلت" بتنقبل بس مع كود التسليم الصح (السيرفر بيفحص)
     // استلمت / وصّلت (بدون كود: المرسل بيبلّغ إذا في مشكلة)
-    async step(id, status) {
+    async step(id, status, code) {
+      if (status === 'delivered') return (await F.httpsCallable(functions,'deliverOrder')({id,code})).data;
+      if (status !== 'picked') throw new Error('Invalid status');
       return fs.updateDoc(pub(id), { status, [status + 'At']: Date.now() });
     },
     // صاحب الطلب بيقيّم المرسل مرة وحدة بعد التسليم
@@ -182,14 +193,18 @@ await A.setPersistence(auth, A.browserLocalPersistence);
       return fs.addDoc(fs.collection(db, 'reports'), { by: uid(), orderId, reason: String(reason).slice(0, 500), at: Date.now() });
     },
     // المرسل بيعلن إنه متاح هلأ (كل دقيقة)
-    ping() {
+    async ping(pos) {
+      if (!acct().verified) return;
+      await fs.setDoc(fs.doc(db,'tokens',uid()), {pos:pos||null}, {merge:true}).catch(()=>{});
       return fs.setDoc(fs.doc(db, 'online', uid()), {
        at: Date.now(),
        available: true
   }).catch(() => {});
 },
     // المرسل بيطفّي حالة متاح
-    offline() {
+    async offline() {
+      if (!acct().verified) return;
+      await fs.setDoc(fs.doc(db,'tokens',uid()), {pos:null}, {merge:true}).catch(()=>{});
       return fs.setDoc(fs.doc(db, 'online', uid()), {
         at: 0,
         available: false

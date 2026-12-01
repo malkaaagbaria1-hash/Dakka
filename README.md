@@ -20,7 +20,7 @@ Dakka מחברת בין **מזמין** (מסעדה, חנות או אדם פרט�
 - שיתוף המשלוח בוואטסאפ עם קישור שפותח אותו ישירות.
 - **מעקב חי אחרי השליח על המפה.**
 - קוד מסירה סודי בן 4 ספרות; השליח לא יכול לסגור את המשלוח בלעדיו.
-- ביטול לפני איסוף, צ׳אט עם השליח, דירוג ותשלום ב-Bit.
+- ביטול לפני איסוף, צ׳אט עם השליח, דירוג והעתקת מספר לתשלום ידני ב-Bit.
 - התראה בכל שלב: קבלה, איסוף ומסירה.
 
 **לשליח**
@@ -67,9 +67,9 @@ firebase.json               הגדרות פריסה
 ```bash
 npm install -g firebase-tools
 firebase login
-firebase deploy --only hosting,firestore --project rido-d38ec
+firebase deploy --only hosting,firestore,functions --project rido-d38ec
 ```
-להרצה מקומית: `npx serve public` ואז `http://localhost:3000`.
+להרצה מקומית: ראו `UPGRADE.md` (Firebase Emulators).
 
 ## בפיתוח
 - התראות כשהאפליקציה סגורה ואימות ב-SMS (דורש Blaze).
@@ -79,3 +79,6 @@ firebase deploy --only hosting,firestore --project rido-d38ec
 
 ---
 פיתוח: מוחמד פדוס · Muhammad Fadous
+
+## Security upgrade
+See `UPGRADE.md` for migration, tests and deployment prerequisites.

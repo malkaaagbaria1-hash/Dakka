@@ -1,5 +1,5 @@
 // إشعارات Dakka: بتوصل حتى لو التطبيق مسكّر
-const { onDocumentCreated, onDocumentUpdated } = require('firebase-functions/v2/firestore');
+const { onDocumentCreated, onDocumentUpdated, onDocumentDeleted } = require('firebase-functions/v2/firestore');
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
@@ -54,7 +54,7 @@ exports.notifyCouriers = onDocumentCreated(
   async event => {
     const o = event.data && event.data.data();
 
-    if (!o || o.status !== 'open') return;
+    if (!o || o.status !== 'open' || o.privacyVersion !== 2 || !o.fromGeo) return;
 
     const db = getFirestore();
 
@@ -63,8 +63,13 @@ exports.notifyCouriers = onDocumentCreated(
       .where('courier', '==', true)
       .get();
 
+    const online = await db.collection('online').where('at','>',Date.now()-120000).get();
+    const active = new Set(online.docs.filter(d=>d.get('available')===true && d.get('at')<=Date.now()+30000).map(d=>d.id));
+    const nearby = p => { if (!p || !Number.isFinite(p.lat) || !Number.isFinite(p.lng)) return false;
+      const rad = Math.PI/180, a = Math.sin((p.lat-o.fromGeo.lat)*rad/2)**2 + Math.cos(p.lat*rad)*Math.cos(o.fromGeo.lat*rad)*Math.sin((p.lng-o.fromGeo.lng)*rad/2)**2;
+      return 6371*2*Math.asin(Math.sqrt(Math.min(1,a))) <= 15; };
     const items = snap.docs
-      .filter(d => d.id !== o.by)
+      .filter(d => d.id !== o.by && active.has(d.id) && nearby(d.get('pos')))
       .map(d => ({
         uid: d.id,
         token: d.get('token'),
@@ -81,7 +86,7 @@ exports.notifyCouriers = onDocumentCreated(
       items,
       l => ({
         title: tx(l).newT(o.price),
-        body: `${route(o)} · ${tx(l).at} ${o.time}`
+        body: `${tx(l).at} ${o.time}`
       }),
       `/?role=drv&o=${id}`,
       id
@@ -97,6 +102,7 @@ exports.notifyStatus = onDocumentUpdated({ document: 'orders/{id}', region: REGI
     const t = await tokenOf(db, b.by);
     if (t) await send(db, [t], l => ({ title: tx(l)[b.status], body: route(b) }), `/?o=${id}`, id);
   } else if (b.status === 'cancelled' && a.courier) {
+    await db.collection('orders').doc(id).collection('live').doc('pos').delete();
     const t = await tokenOf(db, a.courier);
     if (t) await send(db, [t], l => ({ title: tx(l).cancelled, body: route(b) + (b.cancelReason ? ' · ' + b.cancelReason : '') }), `/?role=drv`, id);
   }
@@ -104,14 +110,14 @@ exports.notifyStatus = onDocumentUpdated({ document: 'orders/{id}', region: REGI
 
 // التحقق من كود التسليم على السيرفر
 exports.deliverOrder = onCall({ region: REGION }, async (request) => {
-  if (!request.auth) {
+  if (!request.auth || request.auth.token.email_verified !== true) {
     throw new HttpsError('unauthenticated', 'Please sign in.');
   }
 
   const id = request.data?.id;
   const code = String(request.data?.code ?? '');
 
-  if (typeof id !== 'string' || !id || !/^\d{4}$/.test(code)) {
+  if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(id) || !/^\d{4}$/.test(code)) {
     throw new HttpsError('invalid-argument', 'Invalid order or code.');
   }
 
@@ -157,6 +163,7 @@ if (attempts >= 5) {
   return { success: false, reason: 'incorrect-code' };
 }
 
+    t.delete(ref.collection('live').doc('pos'));
     t.update(ref, {
       status: 'delivered',
       deliveredAt: Date.now()
@@ -164,4 +171,11 @@ if (attempts >= 5) {
 
     return { success: true };
   });
+});
+
+// Firestore does not automatically delete subcollections.
+exports.cleanupOrder = onDocumentDeleted({document:'orders/{id}',region:REGION,retry:true}, async event=>{
+  const db=getFirestore(); const ref=db.collection('orders').doc(event.params.id);
+  if ((await ref.get()).exists) return;
+  await db.recursiveDelete(ref);
 });
