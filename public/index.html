@@ -1300,6 +1300,50 @@ html.dark .favorite-item {
 html.dark .notification-item {
   background: #242424;
 }
+/* Dakka - Help and Support */
+
+#supportCenter {
+  margin-top: 18px;
+  margin-bottom: 18px;
+}
+
+#supportToggle {
+  width: 100%;
+  background: #A3FF12;
+  color: #0B0B0B;
+  min-height: 44px;
+}
+
+#supportPanel {
+  padding-top: 16px;
+}
+
+.support-question {
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 10px;
+}
+
+.support-question summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.support-question p {
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--muted);
+  margin-bottom: 0;
+}
+
+#supportContact {
+  margin-top: 16px;
+  width: 100%;
+  box-sizing: border-box;
+}
 </style>
 </head>
 <body>
@@ -1447,6 +1491,30 @@ html.dark .notification-item {
 <div id="histList"></div>
   </section>
   <div class="foot"><a href="terms.html" target="_blank" data-t="terms"></a></div>
+<div class="card" id="supportCenter">
+
+  <button type="button"
+          class="btn main"
+          id="supportToggle"
+          aria-expanded="false"
+          aria-controls="supportPanel">
+    Help & Support
+  </button>
+
+  <div id="supportPanel" hidden>
+
+    <h2 id="supportTitle"></h2>
+
+    <div id="supportFAQ"></div>
+
+    <a class="btn main"
+       id="supportContact"
+       href="mailto:dakka.app@gmail.com">
+      Contact Support
+    </a>
+
+  </div>
+</div>
 </main>
 <div id="toast" class="toast hide"></div>
 <div id="trk" class="modal hide"><div class="card chatbox"><div class="chathd"><b data-t="trkTitle"></b><button id="trkX" type="button">✕</button></div><div id="trkMap" style="height:340px;border-radius:14px;overflow:hidden"></div><div id="trkInfo" class="mini" style="margin-top:10px;text-align:center"></div></div></div>
@@ -3125,6 +3193,164 @@ renderNotifications();$('status').classList.add('hide');if(api.pushReady&&(!api.
   );
 
   updateLanguage();
+})();
+</script>
+<script>
+/* Dakka - Multilingual Support Center */
+
+(function () {
+  const content = {
+    he: {
+      title: '🎧 עזרה ותמיכה',
+      contact: '📧 יצירת קשר עם התמיכה',
+      subject: 'Dakka - דיווח על תקלה',
+      faq: [
+        [
+          'איך יוצרים משלוח?',
+          'היכנס לממשק השולח, מלא את פרטי המשלוח ולחץ על כפתור הפרסום.'
+        ],
+        [
+          'איך מקבלים משלוח?',
+          'היכנס לממשק השליח, בחר משלוח זמין ולחץ על כפתור קבלת המשלוח.'
+        ],
+        [
+          'שכחתי את הסיסמה',
+          'במסך ההתחברות לחץ על שכחתי סיסמה והזן את כתובת הדוא"ל שלך.'
+        ],
+        [
+          'איך משלימים משלוח?',
+          'לאחר המסירה הזן את קוד האימות שקיבלת מהלקוח.'
+        ],
+        [
+          'המפה לא עובדת',
+          'בדוק את החיבור לאינטרנט ואת הרשאות המיקום במכשיר.'
+        ],
+        [
+          'איך מקבלים תשלום?',
+          'התשלום מתבצע באופן ידני בהתאם לסיכום בין השולח לשליח.'
+        ]
+      ]
+    },
+
+    ar: {
+      title: '🎧 المساعدة والدعم',
+      contact: '📧 تواصل مع الدعم',
+      subject: 'Dakka - الإبلاغ عن مشكلة',
+      faq: [
+        [
+          'كيف أنشئ طلب توصيل؟',
+          'أدخل تفاصيل الطلب ثم اضغط على زر الإرسال.'
+        ],
+        [
+          'كيف أقبل طلباً؟',
+          'اختر طلباً متاحاً واضغط على زر قبول الطلب.'
+        ],
+        [
+          'نسيت كلمة المرور',
+          'اضغط على نسيت كلمة المرور وأدخل بريدك الإلكتروني.'
+        ],
+        [
+          'كيف أكمل الطلب؟',
+          'أدخل رمز التسليم الذي حصلت عليه من المستلم.'
+        ],
+        [
+          'الخريطة لا تعمل',
+          'تحقق من اتصال الإنترنت وأذونات الموقع.'
+        ],
+        [
+          'كيف أحصل على الدفع؟',
+          'يتم الدفع يدوياً حسب الاتفاق بين الطرفين.'
+        ]
+      ]
+    },
+
+    en: {
+      title: '🎧 Help & Support',
+      contact: '📧 Contact support',
+      subject: 'Dakka - Report an issue',
+      faq: [
+        [
+          'How do I create a delivery?',
+          'Enter your delivery details and publish the request.'
+        ],
+        [
+          'How do I accept a delivery?',
+          'Choose an available delivery and press Accept.'
+        ],
+        [
+          'I forgot my password',
+          'Select Forgot password and enter your email address.'
+        ],
+        [
+          'How do I complete a delivery?',
+          'Enter the verification code provided by the recipient.'
+        ],
+        [
+          'The map is not working',
+          'Check your internet connection and location permissions.'
+        ],
+        [
+          'How do I receive payment?',
+          'Payment is handled manually as agreed between both parties.'
+        ]
+      ]
+    }
+  };
+
+  const root = document.documentElement;
+  const toggle = document.getElementById('supportToggle');
+  const panel = document.getElementById('supportPanel');
+  const faq = document.getElementById('supportFAQ');
+  const contact = document.getElementById('supportContact');
+
+  function renderSupport() {
+    const t = content[root.lang] || content.en;
+
+    toggle.textContent = t.title;
+
+    document.getElementById('supportTitle')
+      .textContent = t.title;
+
+    contact.textContent = t.contact;
+
+    contact.href =
+      'mailto:dakka.app@gmail.com?subject=' +
+      encodeURIComponent(t.subject);
+
+    faq.replaceChildren();
+
+    t.faq.forEach(([question, answer]) => {
+      const details = document.createElement('details');
+      details.className = 'support-question';
+
+      const summary = document.createElement('summary');
+      summary.textContent = question;
+
+      const paragraph = document.createElement('p');
+      paragraph.textContent = answer;
+
+      details.append(summary, paragraph);
+      faq.appendChild(details);
+    });
+  }
+
+  toggle.addEventListener('click', () => {
+    panel.hidden = !panel.hidden;
+
+    toggle.setAttribute(
+      'aria-expanded',
+      String(!panel.hidden)
+    );
+  });
+
+  new MutationObserver(renderSupport).observe(
+    root, {
+      attributes: true,
+      attributeFilter: ['lang']
+    }
+  );
+
+  renderSupport();
 })();
 </script>
 </body>
