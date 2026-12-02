@@ -1742,5 +1742,46 @@ applyLang();applyRole();
 })();
 })();
 </script>
+<script>
+/* Dakka - Offline Connection Detection */
+
+(function () {
+  const banner = document.createElement('div');
+
+  banner.id = 'offlineNotice';
+  banner.className = 'banner warn';
+  banner.setAttribute('role', 'status');
+  banner.hidden = true;
+
+  document.getElementById('status').before(banner);
+
+  const messages = {
+    he: '⚠️ אין חיבור לאינטרנט. ייתכן שנתוני המשלוחים אינם מעודכנים.',
+
+    ar: '⚠️ لا يوجد اتصال بالإنترنت. قد تكون بيانات الطلبات غير محدّثة.',
+
+    en: '⚠️ No internet connection. Delivery information may be out of date.'
+  };
+
+  function updateConnection() {
+    const lang = document.documentElement.lang;
+
+    banner.textContent = messages[lang] || messages.en;
+    banner.hidden = navigator.onLine;
+  }
+
+  window.addEventListener('offline', updateConnection);
+  window.addEventListener('online', updateConnection);
+
+  new MutationObserver(updateConnection).observe(
+    document.documentElement, {
+      attributes: true,
+      attributeFilter: ['lang']
+    }
+  );
+
+  updateConnection();
+})();
+</script>
 </body>
 </html>
