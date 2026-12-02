@@ -934,6 +934,12 @@ html:not(.dark) .order.focus {
   <option value="default">Default order</option>
 </select>
 
+<select class="in" id="myStatus"
+        aria-label="Filter by status"
+        style="margin-bottom:12px">
+  <option value="all">All deliveries</option>
+</select>
+
 <div id="myList"></div>
   </section>
 
@@ -1253,7 +1259,53 @@ function sortDeliveries(list, mode) {
 
 $('mySort').addEventListener('change', render);
 $('openSort').addEventListener('change', render);
+/* Dakka - Delivery Status Filter */
 
+function deliveryStatus() {
+  const select = $('myStatus');
+
+  const values = [
+    'all',
+    'open',
+    'taken',
+    'picked',
+    'delivered',
+    'cancelled'
+  ];
+
+  const keys = [
+    'all',
+    'stOpen',
+    'stTaken',
+    'stPicked',
+    'stDelivered',
+    'stCancelled'
+  ];
+
+  if (select.dataset.lang !== LANG) {
+    const previous = select.value;
+
+    select.replaceChildren(
+      ...values.map((value, i) =>
+        new Option(T(keys[i]), value))
+    );
+
+    select.value = values.includes(previous)
+      ? previous : 'all';
+
+    select.setAttribute('aria-label', {
+      he: 'סינון לפי סטטוס',
+      ar: 'تصفية حسب الحالة',
+      en: 'Filter by status'
+    }[LANG]);
+
+    select.dataset.lang = LANG;
+  }
+
+  return select.value;
+}
+
+$('myStatus').addEventListener('change', render);
 /* Dakka - Delivery Search */
 
 function renderSearchList(list, inputId, listId, mode, emptyKey) {
@@ -1270,7 +1322,13 @@ function renderSearchList(list, inputId, listId, mode, emptyKey) {
 
   const query = input.value.trim().toLowerCase();
 
-  const filtered = list.filter(o => {
+  const status = mode === 'mine'
+  ? deliveryStatus() : 'all';
+
+const filtered = list.filter(o => {
+  if (status !== 'all' && o.status !== status) {
+    return false;
+  }
     const fields = [o.rest, o.price];
 
     if (!(o.privacyVersion === 2 && (mode === 'open' || !o.from))) {
@@ -1284,7 +1342,7 @@ function renderSearchList(list, inputId, listId, mode, emptyKey) {
   sortDeliveries(filtered, mode);
   $(listId).innerHTML = filtered.length
     ? filtered.map(o => card(o, mode)).join('')
-    : `<div class="empty">${query && list.length ? esc(labels[1]) : T(emptyKey)}</div>`;
+    : `<div class="empty">${(query || status !== 'all') && list.length ? esc(labels[1]) : T(emptyKey)}</div>`;
 }
 
 $('mySearch').addEventListener('input', render);
