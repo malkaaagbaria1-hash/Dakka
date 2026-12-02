@@ -971,7 +971,15 @@ html:not(.dark) .order.focus {
 <div id="openList"></div>
     <div class="card" id="earn" style="margin-top:14px"></div>
     <div class="sec"><span data-t="history" style="font-size:16px;font-weight:800;color:var(--ink)"></span></div>
-    <div id="histList"></div>
+    <button type="button"
+        class="btn main"
+        id="exportCSV"
+        data-t="exportCSV"
+        style="width:100%;margin:12px 0">
+  Download CSV
+</button>
+
+<div id="histList"></div>
   </section>
   <div class="foot"><a href="terms.html" target="_blank" data-t="terms"></a></div>
 </main>
@@ -1368,7 +1376,113 @@ function renderDash(done,open){if(!$('dEarn'))return;const t0=new Date();t0.setH
   const n=open.length,lv=n>=3?3:n>=1?2:1,col=['','#e5484d','#e8a317','#12c79a'][lv];
   $('dDemand').innerHTML=`${T('demand')}: <span style="color:${col}">${T(['','dLow','dMid','dHigh'][lv])}<span class="bars">${[1,2,3].map(i=>`<i class="${i<=lv?'f':''}" style="height:${4+i*4}px"></i>`).join('')}</span></span>`;
   $('goBtn').textContent=avail?T('goOff'):T('goOn');$('goBtn').classList.toggle('on',avail);}
-function renderEarn(done){if(!$('earn'))return;const wk=Date.now()-7*864e5;
+/* Dakka - CSV Export */
+
+Object.assign(L.he, {
+  exportCSV: '📥 הורדת דוח הכנסות (CSV)',
+  exportEmpty: 'אין משלוחים שהושלמו לייצוא'
+});
+
+Object.assign(L.ar, {
+  exportCSV: '📥 تنزيل تقرير الأرباح (CSV)',
+  exportEmpty: 'لا توجد طلبات مكتملة للتصدير'
+});
+
+Object.assign(L.en, {
+  exportCSV: '📥 Download earnings report (CSV)',
+  exportEmpty: 'No completed deliveries to export'
+});
+
+function csvCell(value) {
+  let text = String(value ?? '');
+
+  if (/^[\s\uFEFF]*[=+\-@]|^[\t\r\n]/.test(text)) {
+    text = "'" + text;
+  }
+
+  return '"' + text.replace(/"/g, '""') + '"';
+}
+
+function createDeliveryCSV(orders, userId, lang) {
+  const headers = {
+    he: [
+      'מספר משלוח',
+      'תאריך מסירה (UTC)',
+      'הכנסה (₪)',
+      'מזומן שנגבה (₪)'
+    ],
+    ar: [
+      'رقم الطلب',
+      'تاريخ التسليم (UTC)',
+      'الأجرة (₪)',
+      'النقد المحصّل (₪)'
+    ],
+    en: [
+      'Delivery ID',
+      'Delivered at (UTC)',
+      'Earnings (ILS)',
+      'Cash collected (ILS)'
+    ]
+  };
+
+  const done = userId ? orders.filter(o =>
+    o.courier === userId &&
+    o.status === 'delivered'
+  ) : [];
+
+  if (!done.length) return null;
+
+  const money = v => Number.isFinite(Number(v))
+    ? Number(v) : 0;
+
+  const rows = done.sort((a, b) =>
+    (b.deliveredAt || 0) - (a.deliveredAt || 0)
+  ).map(o => {
+    const date = new Date(Number(o.deliveredAt));
+
+    return [
+      o.id,
+      o.deliveredAt && Number.isFinite(date.getTime())
+        ? date.toISOString() : '',
+      money(o.price),
+      money(o.cash)
+    ];
+  });
+
+  return '\uFEFF' + [
+    headers[lang] || headers.en,
+    ...rows
+  ].map(row => row.map(csvCell).join(',')).join('\r\n');
+}
+
+$('exportCSV').addEventListener('click', () => {
+  if (!me || ROLE !== 'drv') return;
+
+  const csv = createDeliveryCSV(allOrders(), me, LANG);
+
+  if (!csv) {
+    toast(T('exportEmpty'));
+    return;
+  }
+
+  const blob = new Blob([csv], {
+    type: 'text/csv;charset=utf-8;'
+  });
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+
+  link.href = url;
+  link.download = 'Dakka-earnings-' +
+    new Date().toISOString().slice(0, 10) + '.csv';
+
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+  function renderEarn(done){if(!$('earn'))return;const wk=Date.now()-7*864e5;
   const w=done.filter(o=>(o.deliveredAt||0)>=wk),sum=a=>a.reduce((s,o)=>s+(+o.price||0),0);if(me)loadRating(me);
   $('earn').innerHTML=`<h2>${T('earnTitle')}</h2><div class="earn"><div><b>₪${sum(w)}</b><span>${T('week')} · ${w.length} ${T('deliveries')}</span></div><div><b>₪${sum(done)}</b><span>${T('total')} · ${done.length} ${T('deliveries')}</span></div><div><b>${ratings[me]&&ratings[me].count?'⭐ '+ratings[me].avg.toFixed(1):'–'}</b><span>${T('myRating')}</span></div></div>`;}
 function renderNear(){if(!$('near'))return;
