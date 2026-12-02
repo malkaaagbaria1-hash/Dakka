@@ -2600,8 +2600,21 @@ function closeChat(){$('chat').classList.add('hide');if(chatUnsub)chatUnsub();ch
 $('chatX').onclick=closeChat;
 $('chatForm').addEventListener('submit',async e=>{e.preventDefault();const v=$('chatIn').value.trim();if(!v||!chatId)return;$('chatIn').value='';
   try{await api.sendChat(chatId,v,profile.name);}catch(err){console.error(err);toast(T('errSend'));}});
-setInterval(render,30000);
+/* Dakka - Optimize background rendering */
 
+setInterval(() => {
+  if (!document.hidden) {
+    render();
+  }
+}, 30000);
+
+document.addEventListener(
+  'visibilitychange', () => {
+    if (!document.hidden) {
+      render();
+    }
+  }
+);
 document.addEventListener('click',async e=>{
   const tk=e.target.closest('[data-take]');
   if(tk){if(needVerify())return;if(!adultOk())return;tk.disabled=true;try{const r=await api.take(tk.dataset.take,profile);toast(r?T('gotIt'):T('taken'));if(!r)tk.disabled=false;}catch(err){console.error(err);toast(T('taken'));tk.disabled=false;}return;}
@@ -2634,15 +2647,21 @@ document.addEventListener('click',async e=>{
 });
 $('form').addEventListener('submit',async e=>{e.preventDefault();unlock();if(!api||!me)return;if(needVerify())return;
   const v=id=>$(id).value.trim();const b=$('send');b.disabled=true;b.textContent=T('sending');
-  try{saveAddr(v('fFrom'));saveAddr(v('fTo'));try{localStorage.setItem('shlihli-rest',v('fRest'));localStorage.setItem('shlihli-from',v('fFrom'));}catch(_){}
+  try{saveAddr(v('fFrom'));saveAddr(v('fTo'));try{,v('fRest'));localStorage.setItem('shlihli-from',v('fFrom'));}catch(_){}
     const [fg,tg]=await Promise.all([geo(v('fFrom')),geo(v('fTo'))]);
     const r=await api.add({rest:v('fRest'),from:v('fFrom'),to:v('fTo'),time:v('fTime'),day:v('fDay')||today(),price:Math.round(+v('fPrice')),cash:Math.round(+v('fCash')||0),
       notes:v('fNotes'),status:'open',by:me,byName:profile.name,courier:null,createdAt:Date.now(),fromGeo:fg||null,toGeo:tg||null,km:roadKm(fg,tg)},{phone:v('fPhone')||profile.phone});
     ['fTo','fPrice','fCash','fNotes','fPhone'].forEach(id=>$(id).value='');$('hint').classList.add('hide');toast(T('sent'));try{if(api.enablePush&&'Notification'in window&&Notification.permission!=='denied')api.enablePush(false).catch(()=>{});}catch(_){}}
   catch(err){console.error(err);toast(T('errSend'));}
   b.disabled=false;b.textContent=T('send');});
-try{$('fRest').value=localStorage.getItem('shlihli-rest')||'';$('fFrom').value=localStorage.getItem('shlihli-from')||'';}catch(e){}
-(function(){$('fDay').value=today();$('fDay').min=today();})();
+/* Dakka - Remove legacy shared address data */
+
+try {
+  localStorage.removeItem('shlihli-rest');
+  localStorage.removeItem('shlihli-from');
+  localStorage.removeItem('dakka-addrs');
+} catch (e) {}
+  (function(){$('fDay').value=today();$('fDay').min=today();})();
 (function(){const d=new Date(Date.now()+20*60000);$('fTime').value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');})();
 
 /* ---------- phone numbers (private: only sender + courier) ---------- */
