@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dakka – بدقيقة عندك · תוך דקה אצלך</title>
 <meta name="theme-color" content="#0B0B0B"><meta name="color-scheme" content="light dark">
 <script>(function(){var t="auto";try{t=localStorage.getItem("dakka-theme")||"auto"}catch(e){}var d=t==="dark"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);if(d)document.documentElement.classList.add("dark")})()</script>
@@ -962,6 +962,91 @@ html.dark .delivery-cancelled {
   background: #3A1A1C;
   color: #FF8A8A;
 }
+  /* Dakka - Accessibility */
+
+#accessBtn {
+  position: fixed;
+  bottom: 24px;
+  inset-inline-end: 16px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #A3FF12;
+  color: #0B0B0B;
+  font-size: 24px;
+  font-weight: 800;
+  z-index: 1000;
+  box-shadow: 0 4px 16px rgba(0,0,0,.25);
+}
+
+#accessPanel {
+  position: fixed;
+  bottom: 84px;
+  inset-inline-end: 16px;
+  width: min(280px, calc(100vw - 32px));
+  padding: 16px;
+  border-radius: 18px;
+  background: #FFFFFF;
+  color: #0B0B0B;
+  border: 1px solid var(--line);
+  box-shadow: 0 8px 30px rgba(0,0,0,.2);
+  z-index: 1000;
+}
+
+html.dark #accessPanel {
+  background: #171717;
+  color: #F7F9F8;
+}
+
+#accessPanel button {
+  width: 100%;
+  padding: 12px;
+  margin-top: 8px;
+  border-radius: 10px;
+  background: var(--soft);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+#accessPanel button.selected {
+  background: #A3FF12;
+  color: #0B0B0B;
+}
+
+html.font-large .order,
+html.font-large .in,
+html.font-large .btn,
+html.font-large .fl,
+html.font-large .route li,
+html.font-large .notes {
+  font-size: 18px;
+}
+
+html.font-xl .order,
+html.font-xl .in,
+html.font-xl .btn,
+html.font-xl .fl,
+html.font-xl .route li,
+html.font-xl .notes {
+  font-size: 21px;
+}
+
+html.font-large .card h2 {
+  font-size: 22px;
+}
+
+html.font-xl .card h2 {
+  font-size: 25px;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #72AA00;
+  outline-offset: 3px;
+}
 </style>
 </head>
 <body>
@@ -1913,6 +1998,116 @@ applyLang();applyRole();
   );
 
   updateConnection();
+})();
+</script>
+<script>
+/* Dakka - Accessibility Settings */
+
+(function () {
+  const root = document.documentElement;
+
+  const button = document.createElement('button');
+  button.id = 'accessBtn';
+  button.type = 'button';
+  button.textContent = 'Aa';
+  button.setAttribute('aria-expanded', 'false');
+  button.setAttribute('aria-controls', 'accessPanel');
+
+  const panel = document.createElement('div');
+  panel.id = 'accessPanel';
+  panel.hidden = true;
+
+  document.body.append(button, panel);
+
+  const labels = {
+    he: ['נגישות', 'גודל טקסט רגיל',
+         'טקסט גדול', 'טקסט גדול מאוד'],
+    ar: ['إمكانية الوصول', 'حجم النص العادي',
+         'نص كبير', 'نص كبير جداً'],
+    en: ['Accessibility', 'Normal text',
+         'Large text', 'Extra large text']
+  };
+
+  let size = 'normal';
+
+  try {
+    size = localStorage.getItem('dakka-font-size')
+      || 'normal';
+  } catch (e) {}
+
+  const sizes = ['normal', 'large', 'xl'];
+
+  if (!sizes.includes(size)) size = 'normal';
+
+  function applySize(value) {
+    size = value;
+
+    root.classList.remove('font-large', 'font-xl');
+
+    if (value !== 'normal') {
+      root.classList.add('font-' + value);
+    }
+
+    try {
+      localStorage.setItem('dakka-font-size', value);
+    } catch (e) {}
+
+    panel.querySelectorAll('button').forEach(b => {
+      const selected = b.dataset.size === size;
+      b.classList.toggle('selected', selected);
+      b.setAttribute('aria-pressed', String(selected));
+    });
+  }
+
+  function updateLanguage() {
+    const t = labels[root.lang] || labels.en;
+
+    button.setAttribute('aria-label', t[0]);
+
+    const heading = document.createElement('b');
+    heading.textContent = t[0];
+
+    panel.replaceChildren(heading);
+
+    sizes.forEach((value, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.size = value;
+      b.textContent = t[i + 1];
+
+      b.addEventListener('click', () => {
+        applySize(value);
+      });
+
+      panel.appendChild(b);
+    });
+
+    applySize(size);
+  }
+
+  button.addEventListener('click', () => {
+    panel.hidden = !panel.hidden;
+    button.setAttribute(
+      'aria-expanded', String(!panel.hidden)
+    );
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !panel.hidden) {
+      panel.hidden = true;
+      button.setAttribute('aria-expanded', 'false');
+      button.focus();
+    }
+  });
+
+  new MutationObserver(updateLanguage).observe(
+    root, {
+      attributes: true,
+      attributeFilter: ['lang']
+    }
+  );
+
+  updateLanguage();
 })();
 </script>
 </body>
