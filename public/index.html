@@ -1047,6 +1047,92 @@ textarea:focus-visible {
   outline: 3px solid #72AA00;
   outline-offset: 3px;
 }
+/* Dakka - Weekly Earnings Dashboard */
+
+.weekly-total {
+  font-size: 32px;
+  font-weight: 900;
+  color: #477500;
+  margin: 8px 0 16px;
+}
+
+.weekly-chart {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  align-items: end;
+  margin-top: 20px;
+}
+
+.weekly-column {
+  min-width: 0;
+  text-align: center;
+}
+
+.weekly-track {
+  height: 140px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: var(--soft);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.weekly-bar {
+  width: 70%;
+  background: #82CC0E;
+  border-radius: 6px 6px 0 0;
+  transition: height .3s ease;
+}
+
+.weekly-amount {
+  font-size: 11px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+  margin-bottom: 6px;
+}
+
+.weekly-day {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-top: 8px;
+}
+
+.weekly-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.weekly-summary > div {
+  background: var(--soft);
+  padding: 14px 10px;
+  border-radius: 12px;
+  text-align: center;
+}
+
+.weekly-summary b {
+  display: block;
+  font-size: 20px;
+  margin-top: 5px;
+}
+
+html.dark .weekly-total {
+  color: #A3FF12;
+}
+
+html.dark .weekly-bar {
+  background: #A3FF12;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .weekly-bar {
+    transition: none;
+  }
+}
 </style>
 </head>
 <body>
@@ -1140,6 +1226,8 @@ textarea:focus-visible {
 
 <div id="openList"></div>
     <div class="card" id="earn" style="margin-top:14px"></div>
+    <div class="card" id="weeklyEarnings"
+     style="margin-top:14px"></div>
     <div class="sec"><span data-t="history" style="font-size:16px;font-weight:800;color:var(--ink)"></span></div>
     <button type="button"
         class="btn main"
@@ -1580,7 +1668,11 @@ $('openSearch').addEventListener('input', render);
   if(myPos){open=open.map(o=>({o,d:o.fromGeo?distKm(myPos,o.fromGeo):1e9})).filter(x=>!radius||x.d<=radius).sort((a,b)=>a.d-b.d).map(x=>x.o);}
   const jobs=all.filter(o=>o.courier===me&&o.status!=='delivered'&&(o.status!=='cancelled'||Date.now()-(o.cancelledAt||0)<30*60000));
   const done=all.filter(o=>o.courier===me&&o.status==='delivered').sort((a,b)=>(b.deliveredAt||0)-(a.deliveredAt||0));
-  renderEarn(done);renderDash(done,open);renderNear();if(ROLE==='drv')drawMap(open);
+  renderEarn(done);
+renderWeeklyEarnings(done);
+renderDash(done,open);
+renderNear();
+if(ROLE==='drv')drawMap(open);
   renderSearchList(mine, 'mySearch', 'myList', 'mine', 'emptyRest');
   renderSearchList(open, 'openSearch', 'openList', 'open', 'emptyOpen');
   $('jobsWrap').classList.toggle('hide',!jobs.length);$('jobList').innerHTML=jobs.length?jobs.map(o=>card(o,'job')).join(''):`<div class="empty">${T('emptyJobs')}</div>`;
@@ -1699,6 +1791,153 @@ $('exportCSV').addEventListener('click', () => {
 
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
+  /* Dakka - Weekly Earnings Logic */
+
+function renderWeeklyEarnings(done) {
+  const panel = $('weeklyEarnings');
+
+  if (!panel) return;
+
+  if (!me || ROLE !== 'drv') {
+    panel.innerHTML = '';
+    panel.hidden = true;
+    return;
+  }
+
+  panel.hidden = false;
+
+  const labels = {
+    he: [
+      'הכנסות ב-7 הימים האחרונים',
+      'ממוצע יומי',
+      'משלוחים שהושלמו'
+    ],
+    ar: [
+      'أرباح آخر 7 أيام',
+      'المتوسط اليومي',
+      'الطلبات المكتملة'
+    ],
+    en: [
+      'Earnings in the last 7 days',
+      'Daily average',
+      'Completed deliveries'
+    ]
+  }[LANG];
+
+  const locale = {
+    he: 'he-IL',
+    ar: 'ar',
+    en: 'en-GB'
+  }[LANG] || 'en-GB';
+
+  const money = new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency: 'ILS',
+    maximumFractionDigits: 2
+  });
+
+  const number = new Intl.NumberFormat(locale, {
+    maximumFractionDigits: 2
+  });
+
+  const days = [];
+
+  for (let i = 6; i >= 0; i--) {
+    const date = new Date();
+
+    date.setHours(0, 0, 0, 0);
+    date.setDate(date.getDate() - i);
+
+    days.push({
+      date,
+      total: 0,
+      count: 0
+    });
+  }
+
+  const now = Date.now();
+
+  done.forEach(o => {
+    if (o.status !== 'delivered' ||
+        o.courier !== me) return;
+
+    const timestamp = Number(o.deliveredAt);
+
+    if (!Number.isFinite(timestamp) ||
+        timestamp <= 0 || timestamp > now) return;
+
+    const date = new Date(timestamp);
+    date.setHours(0, 0, 0, 0);
+
+    const day = days.find(d =>
+      d.date.getTime() === date.getTime()
+    );
+
+    if (!day) return;
+
+    const price = Number(o.price);
+
+    day.total += Number.isFinite(price)
+      ? Math.max(0, price) : 0;
+
+    day.count++;
+  });
+
+  const total = days.reduce(
+    (sum, d) => sum + d.total, 0
+  );
+
+  const count = days.reduce(
+    (sum, d) => sum + d.count, 0
+  );
+
+  const max = Math.max(
+    1, ...days.map(d => d.total)
+  );
+
+  panel.innerHTML = `
+    <h2>${esc(labels[0])}</h2>
+
+    <div class="weekly-total">
+      ${esc(money.format(total))}
+    </div>
+
+    <div class="weekly-summary">
+      <div>
+        ${esc(labels[1])}
+        <b>${esc(money.format(total / 7))}</b>
+      </div>
+
+      <div>
+        ${esc(labels[2])}
+        <b>${count}</b>
+      </div>
+    </div>
+
+    <div class="weekly-chart">
+      ${days.map(d => `
+        <div class="weekly-column">
+          <div class="weekly-amount">
+            ${esc(number.format(d.total))}
+          </div>
+
+          <div class="weekly-track"
+               aria-hidden="true">
+            <div class="weekly-bar"
+                 style="height:${d.total / max * 100}%">
+            </div>
+          </div>
+
+          <div class="weekly-day">
+            ${esc(d.date.toLocaleDateString(
+              locale, {weekday: 'short'}
+            ))}
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
   function renderEarn(done){if(!$('earn'))return;const wk=Date.now()-7*864e5;
   const w=done.filter(o=>(o.deliveredAt||0)>=wk),sum=a=>a.reduce((s,o)=>s+(+o.price||0),0);if(me)loadRating(me);
   $('earn').innerHTML=`<h2>${T('earnTitle')}</h2><div class="earn"><div><b>₪${sum(w)}</b><span>${T('week')} · ${w.length} ${T('deliveries')}</span></div><div><b>₪${sum(done)}</b><span>${T('total')} · ${done.length} ${T('deliveries')}</span></div><div><b>${ratings[me]&&ratings[me].count?'⭐ '+ratings[me].avg.toFixed(1):'–'}</b><span>${T('myRating')}</span></div></div>`;}
