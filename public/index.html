@@ -1476,9 +1476,8 @@ html.dark .notification-item {
 
 <div id="openList"></div>
     <div class="card" id="earn" style="margin-top:14px"></div>
-    <div class="card" id="weeklyEarnings"
-    <div class="card" id="weeklyEarnings"
-     style="margin-top:14px"></div>
+    <div class="card" id="weeklyEarnings" style="margin-top:14px" hidden></div>
+    <div class="card" id="dailyGoal" style="margin-top:14px" hidden></div>
     <div class="sec"><span data-t="history" style="font-size:16px;font-weight:800;color:var(--ink)"></span></div>
     <button type="button"
         class="btn main"
@@ -2102,8 +2101,7 @@ const filtered = list.filter(o => {
 $('mySearch').addEventListener('input', render);
 $('openSearch').addEventListener('input', render);
 
-  if(!$('myList'))return;
-  function render(){
+function render(){
   renderFavorites();
   if(!$('myList'))return;
   const all=allOrders();
@@ -2647,7 +2645,7 @@ document.addEventListener('click',async e=>{
 });
 $('form').addEventListener('submit',async e=>{e.preventDefault();unlock();if(!api||!me)return;if(needVerify())return;
   const v=id=>$(id).value.trim();const b=$('send');b.disabled=true;b.textContent=T('sending');
-  try{saveAddr(v('fFrom'));saveAddr(v('fTo'));try{,v('fRest'));localStorage.setItem('shlihli-from',v('fFrom'));}catch(_){}
+  try{saveAddr(v('fFrom'));saveAddr(v('fTo'));
     const [fg,tg]=await Promise.all([geo(v('fFrom')),geo(v('fTo'))]);
     const r=await api.add({rest:v('fRest'),from:v('fFrom'),to:v('fTo'),time:v('fTime'),day:v('fDay')||today(),price:Math.round(+v('fPrice')),cash:Math.round(+v('fCash')||0),
       notes:v('fNotes'),status:'open',by:me,byName:profile.name,courier:null,createdAt:Date.now(),fromGeo:fg||null,toGeo:tg||null,km:roadKm(fg,tg)},{phone:v('fPhone')||profile.phone});
