@@ -1133,6 +1133,77 @@ html.dark .weekly-bar {
     transition: none;
   }
 }
+/* Dakka - Daily Earnings Goal */
+
+.goal-ring {
+  width: 170px;
+  height: 170px;
+  margin: 20px auto;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+
+.goal-inner {
+  width: 144px;
+  height: 144px;
+  background: var(--soft);
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.goal-inner b {
+  font-size: 34px;
+  font-weight: 900;
+  color: #477500;
+}
+
+html.dark .goal-inner b {
+  color: #A3FF12;
+}
+
+.goal-inner span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.goal-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.goal-stats > div {
+  background: var(--soft);
+  border-radius: 14px;
+  padding: 14px;
+  text-align: center;
+}
+
+.goal-stats b {
+  display: block;
+  font-size: 24px;
+  margin-top: 5px;
+}
+
+.goal-success {
+  background: #EAF5D9;
+  color: #355900;
+  padding: 12px;
+  border-radius: 12px;
+  margin-top: 12px;
+  font-weight: 800;
+  text-align: center;
+}
+
+html.dark .goal-success {
+  background: #27351A;
+  color: #A3FF12;
+}
 </style>
 </head>
 <body>
@@ -1226,6 +1297,7 @@ html.dark .weekly-bar {
 
 <div id="openList"></div>
     <div class="card" id="earn" style="margin-top:14px"></div>
+    <div class="card" id="weeklyEarnings"
     <div class="card" id="weeklyEarnings"
      style="margin-top:14px"></div>
     <div class="sec"><span data-t="history" style="font-size:16px;font-weight:800;color:var(--ink)"></span></div>
@@ -1670,6 +1742,7 @@ $('openSearch').addEventListener('input', render);
   const done=all.filter(o=>o.courier===me&&o.status==='delivered').sort((a,b)=>(b.deliveredAt||0)-(a.deliveredAt||0));
   renderEarn(done);
 renderWeeklyEarnings(done);
+renderDailyGoal(done);
 renderDash(done,open);
 renderNear();
 if(ROLE==='drv')drawMap(open);
@@ -1793,7 +1866,188 @@ $('exportCSV').addEventListener('click', () => {
 });
   /* Dakka - Weekly Earnings Logic */
 
-function renderWeeklyEarnings(done) {
+/* Dakka - Daily Goal Logic */
+
+function goalStorageKey() {
+  return 'dakka-daily-goal-' + me;
+}
+
+function getDailyGoal() {
+  try {
+    const saved = Number(
+      localStorage.getItem(goalStorageKey())
+    );
+
+    if (saved >= 1 && saved <= 100000) {
+      return saved;
+    }
+  } catch (e) {}
+
+  return 500;
+}
+
+function renderDailyGoal(done) {
+  const panel = $('dailyGoal');
+
+  if (!panel) return;
+
+  if (!me || ROLE !== 'drv') {
+    panel.hidden = true;
+    panel.innerHTML = '';
+    return;
+  }
+
+  panel.hidden = false;
+
+  const labels = {
+    he: [
+      '🎯 היעד היומי שלי',
+      'מהיעד היומי',
+      'הכנסות היום',
+      'נותר ליעד',
+      'הגדרת יעד יומי (₪)',
+      'שמירת יעד',
+      '🎉 הגעת ליעד היומי!'
+    ],
+    ar: [
+      '🎯 هدفي اليومي',
+      'من الهدف اليومي',
+      'أرباح اليوم',
+      'المتبقي للهدف',
+      'تحديد الهدف اليومي (₪)',
+      'حفظ الهدف',
+      '🎉 لقد حققت هدفك اليومي!'
+    ],
+    en: [
+      '🎯 My daily goal',
+      'of daily goal',
+      "Today's earnings",
+      'Remaining',
+      'Set daily goal (ILS)',
+      'Save goal',
+      '🎉 Daily goal achieved!'
+    ]
+  }[LANG];
+
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+
+  const earned = done.filter(o =>
+    o.status === 'delivered' &&
+    o.courier === me &&
+    Number(o.deliveredAt) >= start.getTime() &&
+    Number(o.deliveredAt) <= Date.now()
+  ).reduce((sum, o) => {
+    const price = Number(o.price);
+
+    return sum + (
+      Number.isFinite(price)
+        ? Math.max(0, price) : 0
+    );
+  }, 0);
+
+  const goal = getDailyGoal();
+  const percent = Math.floor(earned / goal * 100);
+  const progress = Math.min(100, percent);
+  const remaining = Math.max(0, goal - earned);
+
+  const money = value =>
+    '₪' + value.toLocaleString(
+      LANG === 'he' ? 'he-IL' :
+      LANG === 'ar' ? 'ar' : 'en-GB',
+      {maximumFractionDigits: 2}
+    );
+
+  const oldInput = $('goalInput');
+  const editing = oldInput &&
+    document.activeElement === oldInput;
+
+  const draft = editing &&
+    panel.dataset.user === String(me)
+      ? oldInput.value : String(goal);
+
+  panel.dataset.user = String(me);
+
+  panel.innerHTML = `
+    <h2>${esc(labels[0])}</h2>
+
+    <div class="goal-ring"
+         style="background:conic-gradient(
+           #A3FF12 ${progress}%,
+           var(--line) 0
+         )">
+      <div class="goal-inner">
+        <b>${percent}%</b>
+        <span>${esc(labels[1])}</span>
+      </div>
+    </div>
+
+    <div class="goal-stats">
+      <div>
+        ${esc(labels[2])}
+        <b>${esc(money(earned))}</b>
+      </div>
+
+      <div>
+        ${esc(labels[3])}
+        <b>${esc(money(remaining))}</b>
+      </div>
+    </div>
+
+    <form id="goalForm">
+      <label class="fl" for="goalInput">
+        ${esc(labels[4])}
+      </label>
+
+      <input class="in"
+             type="number"
+             id="goalInput"
+             min="1"
+             max="100000"
+             step="1"
+             value="${esc(draft)}"
+             required>
+
+      <button type="submit"
+              class="btn main"
+              style="width:100%;margin-top:10px">
+        ${esc(labels[5])}
+      </button>
+    </form>
+
+    ${earned >= goal
+      ? `<div class="goal-success">
+           ${esc(labels[6])}
+         </div>`
+      : ''}
+  `;
+
+  if (editing) $('goalInput').focus();
+
+  $('goalForm').addEventListener('submit', e => {
+    e.preventDefault();
+
+    const value = Number($('goalInput').value);
+
+    if (!Number.isInteger(value) ||
+        value < 1 || value > 100000) return;
+
+    try {
+      localStorage.setItem(
+        goalStorageKey(), String(value)
+      );
+
+      render();
+    } catch (e) {
+      alert({
+        he: 'לא ניתן לשמור את היעד במכשיר',
+        ar: 'تعذّر حفظ الهدف على الجهاز',
+        en: 'Could not save the goal on this device'
+      }[LANG]);
+    }
+  });
+}
+  function renderWeeklyEarnings(done) {
   const panel = $('weeklyEarnings');
 
   if (!panel) return;
