@@ -1248,6 +1248,58 @@ html.dark .goal-success {
 html.dark .favorite-item {
   background: #171717;
 }
+/* Dakka - Notification Center */
+
+#notificationBtn {
+  width: 100%;
+  min-height: 44px;
+  background: #A3FF12;
+  color: #0B0B0B;
+}
+
+#notificationPanel {
+  padding-top: 18px;
+}
+
+#notificationList {
+  max-height: 350px;
+  overflow-y: auto;
+  margin-bottom: 12px;
+}
+
+.notification-item {
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 10px;
+  overflow-wrap: anywhere;
+}
+
+.notification-item.unread {
+  border-inline-start: 4px solid #82CC0E;
+}
+
+.notification-item p {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.notification-item small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+#readNotifications,
+#clearNotifications {
+  width: 100%;
+  margin-top: 8px;
+}
+
+html.dark .notification-item {
+  background: #242424;
+}
 </style>
 </head>
 <body>
@@ -1266,6 +1318,32 @@ html.dark .favorite-item {
   <div class="roles"><button data-role="rest" data-t="roleRest"></button><button data-role="drv" data-t="roleDrv"></button></div>
 </div>
 <main>
+ <div id="notificationCenter" class="card" hidden>
+
+  <button type="button"
+          id="notificationBtn"
+          class="btn main"
+          aria-expanded="false"
+          aria-controls="notificationPanel">
+    🔔 Notifications
+  </button>
+
+  <div id="notificationPanel" hidden>
+
+    <h2 id="notificationTitle"></h2>
+
+    <div id="notificationList"></div>
+
+    <button type="button"
+            class="btn ghost"
+            id="readNotifications"></button>
+
+    <button type="button"
+            class="btn red"
+            id="clearNotifications"></button>
+
+  </div>
+</div> 
   <div id="status" class="banner"><span data-t="loading"></span></div>
   <div id="verifyBar" class="banner warn hide" style="background:#fff8e6;color:#7a5200"><div id="verifyTxt" style="margin-bottom:8px"></div><div class="acts"><button class="btn main" id="vDone" data-t="vDone"></button><button class="btn ghost" id="vResend" data-t="vResend"></button></div></div>
   <div id="installBox" class="card hide" style="display:flex;align-items:center;gap:10px;padding:12px 14px"><img src="icon-192.png" alt="" style="width:44px;height:44px;border-radius:11px"><div style="flex:1;font-size:14px;font-weight:700" data-t="instTxt"></div><button class="btn ok" id="instBtn" data-t="instBtn" style="flex:0 0 auto"></button><button id="instX" aria-label="x" style="background:none;border:0;font-size:18px;color:#999">✕</button></div>
@@ -1530,7 +1608,173 @@ function ring(){if(!sound)return;try{actx=actx||new(window.AudioContext||window.
   try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(e){}}
 function unlock(){sound=true;try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();actx.resume();}catch(e){}
   try{if('Notification'in window&&Notification.permission==='default')Notification.requestPermission();}catch(e){}}
-function alertMe(msg){ring();toast(msg);try{if(document.hidden&&'Notification'in window&&Notification.permission==='granted')new Notification('Dakka',{body:msg,icon:'dakka-logo.jpg',tag:'dakka'});}catch(e){}}$('soundBtn').onclick=()=>{unlock();try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();actx.resume();}catch(e){}$('soundBtn').textContent=T('soundIsOn');ring();};
+/* Dakka - Notification Center Logic */
+
+const notificationCache = new Map();
+
+function getNotifications() {
+  if (!me) return [];
+
+  if (notificationCache.has(me)) {
+    return notificationCache.get(me);
+  }
+
+  let list = [];
+
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem(
+        'dakka-notifications-' + me
+      ) || '[]'
+    );
+
+    if (Array.isArray(saved)) {
+      list = saved.filter(n =>
+        n &&
+        typeof n.message === 'string' &&
+        Number.isFinite(n.time)
+      ).slice(0, 50);
+    }
+  } catch (e) {}
+
+  notificationCache.set(me, list);
+
+  return list;
+}
+
+function saveNotifications(list) {
+  if (!me) return;
+
+  notificationCache.set(me, list);
+
+  try {
+    localStorage.setItem(
+      'dakka-notifications-' + me,
+      JSON.stringify(list)
+    );
+  } catch (e) {}
+}
+
+function addNotification(message) {
+  if (!me) return;
+
+  const list = getNotifications();
+
+  list.unshift({
+    message: String(message),
+    time: Date.now(),
+    read: false
+  });
+
+  saveNotifications(list.slice(0, 50));
+
+  renderNotifications();
+}
+
+function renderNotifications() {
+  const center = $('notificationCenter');
+
+  if (!center) return;
+
+  center.hidden = !me;
+
+  if (!me) return;
+
+  const labels = ({
+    he: [
+      'התראות',
+      'מרכז ההתראות',
+      'סמן הכול כנקרא',
+      'מחק את כל ההתראות',
+      'אין התראות חדשות'
+    ],
+    ar: [
+      'الإشعارات',
+      'مركز الإشعارات',
+      'تحديد الكل كمقروء',
+      'حذف جميع الإشعارات',
+      'لا توجد إشعارات'
+    ],
+    en: [
+      'Notifications',
+      'Notification center',
+      'Mark all as read',
+      'Clear all notifications',
+      'No notifications'
+    ]
+  })[LANG];
+
+  const list = getNotifications();
+
+  const unread = list.filter(n => !n.read).length;
+
+  $('notificationBtn').textContent =
+    '🔔 ' + labels[0] +
+    (unread ? ' (' + unread + ')' : '');
+
+  $('notificationTitle').textContent = labels[1];
+
+  $('readNotifications').textContent = labels[2];
+
+  $('clearNotifications').textContent = labels[3];
+
+  $('notificationList').innerHTML = list.length
+    ? list.map(n => `
+      <div class="notification-item ${
+        n.read ? '' : 'unread'
+      }">
+
+        <p>${esc(n.message)}</p>
+
+        <small>${esc(
+          new Date(n.time).toLocaleString(
+            LANG === 'he' ? 'he-IL' :
+            LANG === 'ar' ? 'ar' : 'en-GB'
+          )
+        )}</small>
+
+      </div>
+    `).join('')
+    : `<div class="empty">${esc(labels[4])}</div>`;
+}
+
+$('notificationBtn').onclick = () => {
+  const panel = $('notificationPanel');
+
+  panel.hidden = !panel.hidden;
+
+  $('notificationBtn').setAttribute(
+    'aria-expanded', String(!panel.hidden)
+  );
+
+  renderNotifications();
+};
+
+$('readNotifications').onclick = () => {
+  saveNotifications(
+    getNotifications().map(n => ({
+      ...n,
+      read: true
+    }))
+  );
+
+  renderNotifications();
+};
+
+$('clearNotifications').onclick = () => {
+  saveNotifications([]);
+  renderNotifications();
+};
+
+new MutationObserver(renderNotifications).observe(
+  document.documentElement, {
+    attributes: true,
+    attributeFilter: ['lang']
+  }
+);
+  function alertMe(msg){
+  addNotification(msg);
+  ring();toast(msg);try{if(document.hidden&&'Notification'in window&&Notification.permission==='granted')new Notification('Dakka',{body:msg,icon:'dakka-logo.jpg',tag:'dakka'});}catch(e){}}$('soundBtn').onclick=()=>{unlock();try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();actx.resume();}catch(e){}$('soundBtn').textContent=T('soundIsOn');ring();};
 function ago(ts){const m=Math.floor((Date.now()-ts)/60000);if(m<1)return T('now');if(m<60)return T('posted')+' '+m+' '+T('min');const h=Math.floor(m/60);if(h<24)return T('posted')+' '+h+' '+T('hr');return T('posted')+' '+Math.floor(h/24)+' '+T('day');}
 const gmaps=o=>'https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent(o.from)+'&destination='+encodeURIComponent(o.to)+'&travelmode=driving';
 const waze=o=>'https://waze.com/ul?q='+encodeURIComponent(o.from)+'&navigate=yes';
@@ -2696,7 +2940,8 @@ applyLang();applyRole();
   else needP();
   try{api=window.__mockApi||await (await import('./db.js')).connect();}
   catch(err){console.error(err);$('status').className='banner warn';$('status').textContent=String(err&&err.message||'').includes('CONFIG')?T('noConfig'):T('noDb');return;}
-  me=api.uid;$('status').classList.add('hide');if(api.pushReady&&(!api.account||api.account.verified))$('pushBtn').classList.remove('hide');
+  me=api.uid;
+renderNotifications();$('status').classList.add('hide');if(api.pushReady&&(!api.account||api.account.verified))$('pushBtn').classList.remove('hide');
   if(api.account){$('editMe').classList.add('hide');
     if(api.account.isAnon){$('profile').classList.add('hide');if(langSaved)openAcct();}
     else{$('acctBtn').classList.remove('hide');try{const p=await api.loadProfile();if(p){profile={...profile,name:p.name,phone:p.phone,age:true,adult:profile.adult||p.adult};try{localStorage.setItem('shlihli-profile',JSON.stringify(profile));}catch(_){}}}catch(_){}
