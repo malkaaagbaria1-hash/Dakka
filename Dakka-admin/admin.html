@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dakka – لوحة الإدارة</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#2a1a6b">
+<meta name="theme-color" content="#0B0B0B">
 <link rel="icon" href="icon.svg">
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700;800;900&family=Rubik:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -51,6 +51,230 @@ h2{margin:0 0 12px;font-size:17px}
 .bars div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--muted)}
 .bars i{display:block;width:100%;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,#8f6bff,#4b2ee0);min-height:3px}
 .two{display:grid;grid-template-columns:2fr 1fr;gap:16px}@media(max-width:800px){.two{grid-template-columns:1fr}}
+/* Dakka - Admin Dashboard Redesign */
+
+:root {
+  --brand: #A3FF12;
+  --mint: #A3FF12;
+  --ink: #F7F9F8;
+  --muted: #B5B5B5;
+  --line: #343434;
+  --soft: #242424;
+  --warn: #FF8A8A;
+  --amber: #FFCA55;
+}
+
+body {
+  background: #0B0B0B;
+  color: var(--ink);
+  color-scheme: dark;
+}
+
+.top {
+  background: #0B0B0B;
+  border-bottom: 1px solid var(--line);
+  padding: 22px 18px;
+}
+
+.logo {
+  background: #A3FF12;
+  color: #0B0B0B;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  font-size: 26px;
+}
+
+.bar h1 {
+  color: #A3FF12;
+}
+
+.bar p {
+  color: var(--muted);
+}
+
+.card,
+.stat {
+  background: #171717;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: none;
+}
+
+.stat {
+  padding: 20px 16px;
+  transition: border-color .2s ease;
+}
+
+.stat:hover {
+  border-color: #A3FF12;
+}
+
+.stat b {
+  color: #F7F9F8;
+  font-size: 30px;
+}
+
+.stat.mint b {
+  color: #A3FF12;
+}
+
+.stat.amber b {
+  color: #FFCA55;
+}
+
+.stat.red b {
+  color: #FF8A8A;
+}
+
+.chip {
+  background: #242424;
+  color: #F7F9F8;
+  padding: 10px 16px;
+}
+
+.chip.on {
+  background: #A3FF12;
+  color: #0B0B0B;
+  border-color: #A3FF12;
+}
+
+.search {
+  background: #242424;
+  color: #F7F9F8;
+  min-height: 46px;
+}
+
+.search::placeholder {
+  color: #B5B5B5;
+}
+
+.search:focus {
+  border-color: #A3FF12;
+}
+
+.tbl th {
+  background: #242424;
+  color: #A3FF12;
+  padding: 12px 8px;
+}
+
+.tbl td {
+  padding: 14px 8px;
+}
+
+.tbl tr:hover td {
+  background: #20251A;
+}
+
+.st.open {
+  background: #3B3018;
+  color: #FFCA55;
+}
+
+.st.taken,
+.st.picked {
+  background: #193447;
+  color: #8BD5FF;
+}
+
+.st.delivered {
+  background: #27351A;
+  color: #A3FF12;
+}
+
+.st.cancelled {
+  background: #3B2020;
+  color: #FF8A8A;
+}
+
+.btn {
+  background: #292929;
+  color: #F7F9F8;
+  min-height: 40px;
+  border: 1px solid var(--line);
+}
+
+.btn:hover {
+  border-color: #A3FF12;
+}
+
+.btn.ink,
+.login .btn {
+  background: #A3FF12;
+  color: #0B0B0B;
+  border-color: #A3FF12;
+}
+
+.btn.red {
+  background: #3B2020;
+  color: #FF8A8A;
+  border-color: #663333;
+}
+
+.banner {
+  background: #3B2020;
+  color: #FF8A8A;
+}
+
+.toast {
+  background: #A3FF12;
+  color: #0B0B0B;
+  font-weight: 800;
+}
+
+.bars i {
+  background: linear-gradient(
+    180deg, #A3FF12, #477500
+  );
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid #A3FF12;
+  outline-offset: 3px;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+@media (max-width: 600px) {
+  main {
+    padding: 12px;
+  }
+
+  .bar {
+    flex-wrap: wrap;
+  }
+
+  .who {
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .stats {
+    grid-template-columns: repeat(
+      2, minmax(0, 1fr)
+    );
+  }
+
+  .card {
+    padding: 14px;
+    min-width: 0;
+  }
+
+  .tbl {
+    min-width: 650px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stat {
+    transition: none;
+  }
+}
 </style>
 </head>
 <body>

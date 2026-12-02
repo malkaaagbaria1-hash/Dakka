@@ -1,11 +1,11 @@
 {
-  "name": "Dakka - Every Minute Counts",
+  "name": "Dakka - Smart Delivery",
   "short_name": "Dakka",
-  "description": "Every Minute Counts",
+  "description": "Smart Delivery",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#6942E8",
-  "theme_color": "#6942E8",
+  "background_color": "#0B0B0B",
+  "theme_color": "#0B0B0B",
   "dir": "rtl",
   "lang": "ar",
   "icons": [

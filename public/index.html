@@ -2,9 +2,9 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dakka – بدقيقة عندك · תוך דקה אצלך</title>
-<meta name="theme-color" content="#6942E8"><meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0B0B0B"><meta name="color-scheme" content="light dark">
 <script>(function(){var t="auto";try{t=localStorage.getItem("dakka-theme")||"auto"}catch(e){}var d=t==="dark"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);if(d)document.documentElement.classList.add("dark")})()</script>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -13,14 +13,14 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700;800;900&family=Rubik:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"><style>
 :root{
-  --brand:#6942E8;
-  --brand2:#491C8C;
-  --mint:#C4B5FD;
-  --ink:#000000;
-  --muted:#000000;
-  --line:#E5DDF8;
-  --soft:#F2EEFC;
-  --warn:#e5484d;
+  --brand:#A3FF12;
+  --brand2:#82CC0E;
+  --mint:#C4FF80;
+  --ink:#0B0B0B;
+  --muted:#626862;
+  --line:#DDE2DD;
+  --soft:#F7F9F8;
+  --warn:#E5484D;
 }
 
 *{
@@ -477,12 +477,880 @@ html:not(.dark) .avail.on .sw{
     pointer-events: none;
   }
 }
+  /* Dakka - Black & Neon Green Design */
+
+body {
+  background: #F7F9F8;
+}
+
+.top {
+  background: #0B0B0B;
+  color: #F7F9F8;
+}
+
+.logo {
+  background: #A3FF12;
+  color: #0B0B0B;
+}
+
+.bar h1 {
+  color: #A3FF12;
+}
+
+.bar p,
+#meTxt, #acctBtn, #editMe {
+  color: #F7F9F8;
+}
+
+.lng, .roles {
+  background: #242424;
+}
+
+.lng button,
+.roles button {
+  color: #F7F9F8;
+}
+
+.lng button.on,
+.roles button.on,
+html.dark .lng button.on,
+html.dark .roles button.on {
+  background: #A3FF12;
+  color: #0B0B0B;
+}
+
+html:not(.dark) .card,
+html:not(.dark) .order {
+  border: 1px solid #DDE2DD;
+}
+
+html:not(.dark) .cta,
+html:not(.dark) .btn.main,
+html:not(.dark) .btn.ok,
+html:not(.dark) .chip.on,
+html:not(.dark) .gobtn,
+.cta, .btn.main, .btn.ok,
+.chip.on, #instBtn {
+  background: #A3FF12;
+  color: #0B0B0B;
+  box-shadow: none;
+}
+
+html:not(.dark) .tag,
+html:not(.dark) .notes,
+html:not(.dark) .btn.ghost,
+html:not(.dark) .soundbtn {
+  background: #EAEFE7;
+  color: #0B0B0B;
+}
+
+html.dark {
+  --ink: #F7F9F8;
+  --muted: #B5B5B5;
+  --line: #333333;
+  --soft: #242424;
+}
+
+html.dark body {
+  background: #0B0B0B;
+}
+
+html.dark .card,
+html.dark .order,
+html.dark .banner,
+html.dark .chip,
+html.dark .modal .card {
+  background: #171717;
+}
+
+html.dark .chip.on {
+  background: #A3FF12;
+  color: #0B0B0B;
+}
+
+html.dark .in:focus,
+html.dark .msg {
+  background: #242424;
+}
+
+html.dark .rname {
+  color: #A3FF12;
+}
+
+html.dark .msg.me,
+html:not(.dark) .msg.me {
+  background: #A3FF12;
+  color: #0B0B0B;
+}
+
+html:not(.dark) .themebtn {
+  color: #F7F9F8;
+}
+
+#splashScreen {
+  background: #0B0B0B;
+}
+  /* Dakka - Authentication Redesign */
+
+#acct .card,
+#langPick .card,
+#rolePick .card {
+  border-radius: 24px;
+  padding: 24px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 60px rgba(0,0,0,.25);
+}
+
+#acct .logo,
+#langPick .logo {
+  background: #A3FF12 !important;
+  color: #0B0B0B !important;
+  box-shadow: none;
+}
+
+#acctTitle {
+  font-size: 24px !important;
+  font-weight: 900;
+}
+
+#acct .roles {
+  background: #E8ECE8 !important;
+  border-radius: 14px;
+}
+
+#acct .roles button {
+  color: #454545;
+}
+
+#acct .roles button.on {
+  background: #A3FF12;
+  color: #0B0B0B;
+  box-shadow: none;
+}
+
+#acct .in {
+  border-radius: 12px;
+  padding: 14px;
+  transition: border-color .2s, box-shadow .2s;
+}
+
+#acct .in:focus {
+  border-color: #72AA00;
+  box-shadow: 0 0 0 3px rgba(163,255,18,.2);
+}
+
+#acct .btn.main,
+#langPick .btn.main,
+#rolePick .btn.main {
+  background: #A3FF12;
+  color: #0B0B0B;
+  border-radius: 14px;
+  font-weight: 800;
+}
+
+#acct .btn.main:active {
+  transform: scale(.98);
+}
+
+#acct input[type="checkbox"] {
+  accent-color: #72AA00;
+}
+
+#forgot {
+  text-decoration: underline;
+}
+
+html.dark #acct .roles {
+  background: #242424 !important;
+}
+
+html.dark #acct .roles button {
+  color: #B5B5B5;
+}
+
+html.dark #acct .roles button.on {
+  background: #A3FF12;
+  color: #0B0B0B;
+}
+
+html.dark #acct .in {
+  background: #242424;
+  color: #F7F9F8;
+  border-color: #444444;
+}
+
+html.dark #acct .in:focus {
+  border-color: #A3FF12;
+}
+
+html.dark #forgot {
+  color: #A3FF12;
+}
+  /* Dakka - Delivery Cards Redesign */
+
+.order {
+  border-radius: 22px;
+  padding: 20px;
+  margin-bottom: 16px;
+  transition: box-shadow .2s, border-color .2s;
+}
+
+html:not(.dark) .order {
+  background: #FFFFFF;
+  border: 1px solid #DDE2DD;
+  box-shadow: 0 4px 16px rgba(0,0,0,.06);
+}
+
+html.dark .order {
+  background: #171717;
+  border: 1px solid #333333;
+}
+  /* Dakka - Complete Delivery Design */
+
+.order.new {
+  border: 2px solid #82CC0E;
+}
+
+.orow > div:first-child {
+  min-width: 0;
+}
+
+.rname {
+  font-size: 20px;
+  font-weight: 900;
+  overflow-wrap: anywhere;
+}
+
+.price {
+  font-size: 30px;
+  font-weight: 900;
+  color: #477500;
+}
+
+html.dark .price,
+html.dark .rname {
+  color: #A3FF12;
+}
+
+.route {
+  border-radius: 14px;
+  background: var(--soft);
+  padding: 14px;
+  margin: 16px 0;
+}
+
+.route li {
+  padding: 8px 0;
+  overflow-wrap: anywhere;
+}
+
+.route li i {
+  border-color: #72AA00;
+}
+
+.route li:last-child i {
+  background: #A3FF12;
+  border-color: #72AA00;
+}
+
+.meta {
+  gap: 8px;
+}
+
+.tag {
+  border-radius: 8px;
+  padding: 7px 10px;
+}
+
+html:not(.dark) .tag.time,
+html:not(.dark) .st.taken {
+  background: #EAF5D9;
+  color: #355900;
+}
+
+html.dark .tag.time,
+html.dark .st.taken {
+  background: #27351A;
+  color: #A3FF12;
+}
+
+.st {
+  display: inline-block;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.order .acts {
+  flex-wrap: wrap;
+}
+
+.order .btn {
+  min-height: 44px;
+  border-radius: 12px;
+}
+
+.order .btn.main,
+.order .btn.ok {
+  background: #A3FF12;
+  color: #0B0B0B;
+  box-shadow: none;
+}
+
+html:not(.dark) .order .av,
+html.dark .order .av {
+  background: #A3FF12;
+  color: #0B0B0B;
+}
+
+html.dark .soundbtn {
+  background: #242424;
+  color: #A3FF12;
+}
+
+html:not(.dark) .st.open {
+  background: #FFF2E0;
+  color: #B45D00;
+}
+
+html:not(.dark) .st.picked {
+  background: #E4F0FF;
+  color: #1F5FD1;
+}
+
+.gobtn {
+  background: #A3FF12;
+  color: #0B0B0B;
+  box-shadow: none;
+}
+
+html.dark .gobtn.on {
+  background: #333333;
+  color: #F7F9F8;
+}
+
+html:not(.dark) .me button {
+  color: #F7F9F8;
+}
+
+html:not(.dark) .btn.bit,
+html:not(.dark) .btn.wa,
+html:not(.dark) .hint {
+  background: #EAEFE7;
+  color: #0B0B0B;
+}
+
+html:not(.dark) .hint button {
+  background: #A3FF12;
+  color: #0B0B0B;
+}
+
+html:not(.dark) .codebox {
+  background: #EAF5D9;
+  border-color: #82CC0E;
+}
+
+html:not(.dark) .order.focus {
+  outline-color: #82CC0E;
+}
+
+@keyframes pulse {
+  50% {
+    box-shadow: 0 0 0 8px rgba(163,255,18,.15);
+  }
+}
+
+@media (hover: hover) {
+  .order:hover {
+    border-color: #82CC0E;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .order {
+    animation: none;
+    transition: none;
+  }
+
+  .live:before {
+    animation: none;
+  }
+}
+  /* Dakka - Delivery Progress Tracker */
+
+.delivery-progress {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 18px 0;
+  padding: 16px 8px;
+  background: var(--soft);
+  border-radius: 14px;
+}
+
+.progress-step {
+  position: relative;
+  text-align: center;
+  min-width: 0;
+}
+
+.progress-step:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 15px;
+  inset-inline-start: calc(50% + 15px);
+  width: calc(100% - 30px);
+  height: 3px;
+  background: var(--line);
+}
+
+.progress-step.done::after {
+  background: #82CC0E;
+}
+
+.progress-dot {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  margin: 0 auto 8px;
+  background: var(--line);
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.progress-step.done .progress-dot,
+.progress-step.current .progress-dot {
+  background: #A3FF12;
+  color: #0B0B0B;
+}
+
+.progress-step.current .progress-dot {
+  box-shadow: 0 0 0 4px rgba(130,204,14,.25);
+}
+
+.progress-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+}
+
+.progress-step.done .progress-label,
+.progress-step.current .progress-label {
+  color: #477500;
+}
+
+html.dark .progress-step.done .progress-label,
+html.dark .progress-step.current .progress-label {
+  color: #A3FF12;
+}
+
+.delivery-cancelled {
+  background: #FEE2E2;
+  color: #991B1B;
+  padding: 12px;
+  margin: 14px 0;
+  border-radius: 12px;
+  text-align: center;
+  font-weight: 700;
+}
+
+html.dark .delivery-cancelled {
+  background: #3A1A1C;
+  color: #FF8A8A;
+}
+  /* Dakka - Accessibility */
+
+#accessBtn {
+  position: fixed;
+  bottom: 24px;
+  inset-inline-end: 16px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #A3FF12;
+  color: #0B0B0B;
+  font-size: 24px;
+  font-weight: 800;
+  z-index: 1000;
+  box-shadow: 0 4px 16px rgba(0,0,0,.25);
+}
+
+#accessPanel {
+  position: fixed;
+  bottom: 84px;
+  inset-inline-end: 16px;
+  width: min(280px, calc(100vw - 32px));
+  padding: 16px;
+  border-radius: 18px;
+  background: #FFFFFF;
+  color: #0B0B0B;
+  border: 1px solid var(--line);
+  box-shadow: 0 8px 30px rgba(0,0,0,.2);
+  z-index: 1000;
+}
+
+html.dark #accessPanel {
+  background: #171717;
+  color: #F7F9F8;
+}
+
+#accessPanel button {
+  width: 100%;
+  padding: 12px;
+  margin-top: 8px;
+  border-radius: 10px;
+  background: var(--soft);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+#accessPanel button.selected {
+  background: #A3FF12;
+  color: #0B0B0B;
+}
+
+html.font-large .order,
+html.font-large .in,
+html.font-large .btn,
+html.font-large .fl,
+html.font-large .route li,
+html.font-large .notes {
+  font-size: 18px;
+}
+
+html.font-xl .order,
+html.font-xl .in,
+html.font-xl .btn,
+html.font-xl .fl,
+html.font-xl .route li,
+html.font-xl .notes {
+  font-size: 21px;
+}
+
+html.font-large .card h2 {
+  font-size: 22px;
+}
+
+html.font-xl .card h2 {
+  font-size: 25px;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #72AA00;
+  outline-offset: 3px;
+}
+/* Dakka - Weekly Earnings Dashboard */
+
+.weekly-total {
+  font-size: 32px;
+  font-weight: 900;
+  color: #477500;
+  margin: 8px 0 16px;
+}
+
+.weekly-chart {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  align-items: end;
+  margin-top: 20px;
+}
+
+.weekly-column {
+  min-width: 0;
+  text-align: center;
+}
+
+.weekly-track {
+  height: 140px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: var(--soft);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.weekly-bar {
+  width: 70%;
+  background: #82CC0E;
+  border-radius: 6px 6px 0 0;
+  transition: height .3s ease;
+}
+
+.weekly-amount {
+  font-size: 11px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+  margin-bottom: 6px;
+}
+
+.weekly-day {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-top: 8px;
+}
+
+.weekly-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.weekly-summary > div {
+  background: var(--soft);
+  padding: 14px 10px;
+  border-radius: 12px;
+  text-align: center;
+}
+
+.weekly-summary b {
+  display: block;
+  font-size: 20px;
+  margin-top: 5px;
+}
+
+html.dark .weekly-total {
+  color: #A3FF12;
+}
+
+html.dark .weekly-bar {
+  background: #A3FF12;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .weekly-bar {
+    transition: none;
+  }
+}
+/* Dakka - Daily Earnings Goal */
+
+.goal-ring {
+  width: 170px;
+  height: 170px;
+  margin: 20px auto;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+
+.goal-inner {
+  width: 144px;
+  height: 144px;
+  background: var(--soft);
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.goal-inner b {
+  font-size: 34px;
+  font-weight: 900;
+  color: #477500;
+}
+
+html.dark .goal-inner b {
+  color: #A3FF12;
+}
+
+.goal-inner span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.goal-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.goal-stats > div {
+  background: var(--soft);
+  border-radius: 14px;
+  padding: 14px;
+  text-align: center;
+}
+
+.goal-stats b {
+  display: block;
+  font-size: 24px;
+  margin-top: 5px;
+}
+
+.goal-success {
+  background: #EAF5D9;
+  color: #355900;
+  padding: 12px;
+  border-radius: 12px;
+  margin-top: 12px;
+  font-weight: 800;
+  text-align: center;
+}
+
+html.dark .goal-success {
+  background: #27351A;
+  color: #A3FF12;
+}
+/* Dakka - Favorite Addresses */
+
+.favorites-panel {
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px;
+  margin: 14px 0;
+}
+
+.favorites-panel h3 {
+  font-size: 16px;
+  margin: 0 0 12px;
+}
+
+.favorite-item {
+  border: 1px solid var(--line);
+  background: #FFFFFF;
+  border-radius: 12px;
+  padding: 12px;
+  margin-top: 10px;
+}
+
+.favorite-item b {
+  display: block;
+  overflow-wrap: anywhere;
+  margin-bottom: 8px;
+}
+
+.favorite-item .btn {
+  font-size: 12px;
+  min-height: 44px;
+}
+
+#savePickup,
+#saveDropoff {
+  background: #A3FF12;
+  color: #0B0B0B;
+  font-size: 12px;
+}
+
+html.dark .favorite-item {
+  background: #171717;
+}
+/* Dakka - Notification Center */
+
+#notificationBtn {
+  width: 100%;
+  min-height: 44px;
+  background: #A3FF12;
+  color: #0B0B0B;
+}
+
+#notificationPanel {
+  padding-top: 18px;
+}
+
+#notificationList {
+  max-height: 350px;
+  overflow-y: auto;
+  margin-bottom: 12px;
+}
+
+.notification-item {
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 10px;
+  overflow-wrap: anywhere;
+}
+
+.notification-item.unread {
+  border-inline-start: 4px solid #82CC0E;
+}
+
+.notification-item p {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.notification-item small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+#readNotifications,
+#clearNotifications {
+  width: 100%;
+  margin-top: 8px;
+}
+
+html.dark .notification-item {
+  background: #242424;
+}
+/* Dakka - Help and Support */
+
+#supportCenter {
+  margin-top: 18px;
+  margin-bottom: 18px;
+}
+
+#supportToggle {
+  width: 100%;
+  background: #A3FF12;
+  color: #0B0B0B;
+  min-height: 44px;
+}
+
+#supportPanel {
+  padding-top: 16px;
+}
+
+.support-question {
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 10px;
+}
+
+.support-question summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.support-question p {
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--muted);
+  margin-bottom: 0;
+}
+
+#supportContact {
+  margin-top: 16px;
+  width: 100%;
+  box-sizing: border-box;
+}
 </style>
-<link rel="icon" type="image/jpeg" href="dakka-logo.jpg">
 </head>
 <body>
   <div id="splashScreen">
-  <img src="dakka-logo.jpg" alt="Dakka - Every Minute Counts">
+  <img src="dakka-logo.svg"
+     alt="Dakka - Smart Delivery"
+     style="width:min(88vw,560px);height:auto;">
 </div>
 <div class="top">
   <div class="bar">
@@ -494,6 +1362,32 @@ html:not(.dark) .avail.on .sw{
   <div class="roles"><button data-role="rest" data-t="roleRest"></button><button data-role="drv" data-t="roleDrv"></button></div>
 </div>
 <main>
+ <div id="notificationCenter" class="card" hidden>
+
+  <button type="button"
+          id="notificationBtn"
+          class="btn main"
+          aria-expanded="false"
+          aria-controls="notificationPanel">
+    🔔 Notifications
+  </button>
+
+  <div id="notificationPanel" hidden>
+
+    <h2 id="notificationTitle"></h2>
+
+    <div id="notificationList"></div>
+
+    <button type="button"
+            class="btn ghost"
+            id="readNotifications"></button>
+
+    <button type="button"
+            class="btn red"
+            id="clearNotifications"></button>
+
+  </div>
+</div> 
   <div id="status" class="banner"><span data-t="loading"></span></div>
   <div id="verifyBar" class="banner warn hide" style="background:#fff8e6;color:#7a5200"><div id="verifyTxt" style="margin-bottom:8px"></div><div class="acts"><button class="btn main" id="vDone" data-t="vDone"></button><button class="btn ghost" id="vResend" data-t="vResend"></button></div></div>
   <div id="installBox" class="card hide" style="display:flex;align-items:center;gap:10px;padding:12px 14px"><img src="icon-192.png" alt="" style="width:44px;height:44px;border-radius:11px"><div style="flex:1;font-size:14px;font-weight:700" data-t="instTxt"></div><button class="btn ok" id="instBtn" data-t="instBtn" style="flex:0 0 auto"></button><button id="instX" aria-label="x" style="background:none;border:0;font-size:18px;color:#999">✕</button></div>
@@ -513,6 +1407,19 @@ html:not(.dark) .avail.on .sw{
       </div>
       <label class="fl" data-t="fPrice"></label><input class="in" id="fPrice" type="number" min="1" max="2000" inputmode="numeric" required>
       <div id="hint" class="hint hide"></div>
+      <div id="favoritesPanel" class="favorites-panel" hidden>
+  <h3 id="favoritesTitle"></h3>
+
+  <div class="two">
+    <button type="button" class="btn ghost"
+            id="savePickup"></button>
+
+    <button type="button" class="btn ghost"
+            id="saveDropoff"></button>
+  </div>
+
+  <div id="favoritesList"></div>
+</div>
       <div class="two">
         <div><label class="fl" data-t="fPhone"></label><input class="in" id="fPhone" inputmode="tel" dir="ltr" maxlength="20"></div>
         <div><label class="fl" data-t="fCash"></label><input class="in" id="fCash" type="number" min="0" max="5000" inputmode="numeric"></div>
@@ -521,7 +1428,25 @@ html:not(.dark) .avail.on .sw{
       <button class="cta" id="send" type="submit" data-t="send"></button>
     </form>
     <div class="sec"><span data-t="myOrders" style="font-size:16px;font-weight:800;color:var(--ink)"></span><span class="live" data-t="liveTxt"></span></div>
-    <div id="myList"></div>
+    <input class="in" type="search"
+       id="mySearch"
+       placeholder="Search deliveries..."
+       aria-label="Search deliveries"
+       style="margin-bottom:12px">
+
+<select class="in" id="mySort"
+        aria-label="Sort deliveries"
+        style="margin-bottom:12px">
+  <option value="default">Default order</option>
+</select>
+
+<select class="in" id="myStatus"
+        aria-label="Filter by status"
+        style="margin-bottom:12px">
+  <option value="all">All deliveries</option>
+</select>
+
+<div id="myList"></div>
   </section>
 
   <section id="drvView" class="hide">
@@ -537,12 +1462,58 @@ html:not(.dark) .avail.on .sw{
     <div id="jobsWrap"><div class="sec"><span data-t="myJobs" style="font-size:16px;font-weight:800;color:var(--ink)"></span></div>
     <div id="jobList"></div></div>
     <div class="sec"><span data-t="openOrders" style="font-size:16px;font-weight:800;color:var(--ink)"></span><span class="live" data-t="liveTxt"></span></div>
-    <div id="openList"></div>
+    <input class="in" type="search"
+       id="openSearch"
+       placeholder="Search deliveries..."
+       aria-label="Search deliveries"
+       style="margin-bottom:12px">
+
+<select class="in" id="openSort"
+        aria-label="Sort deliveries"
+        style="margin-bottom:12px">
+  <option value="default">Default order</option>
+</select>
+
+<div id="openList"></div>
     <div class="card" id="earn" style="margin-top:14px"></div>
+    <div class="card" id="weeklyEarnings" style="margin-top:14px" hidden></div>
+    <div class="card" id="dailyGoal" style="margin-top:14px" hidden></div>
     <div class="sec"><span data-t="history" style="font-size:16px;font-weight:800;color:var(--ink)"></span></div>
-    <div id="histList"></div>
+    <button type="button"
+        class="btn main"
+        id="exportCSV"
+        data-t="exportCSV"
+        style="width:100%;margin:12px 0">
+  Download CSV
+</button>
+
+<div id="histList"></div>
   </section>
   <div class="foot"><a href="terms.html" target="_blank" data-t="terms"></a></div>
+<div class="card" id="supportCenter">
+
+  <button type="button"
+          class="btn main"
+          id="supportToggle"
+          aria-expanded="false"
+          aria-controls="supportPanel">
+    Help & Support
+  </button>
+
+  <div id="supportPanel" hidden>
+
+    <h2 id="supportTitle"></h2>
+
+    <div id="supportFAQ"></div>
+
+    <a class="btn main"
+       id="supportContact"
+       href="mailto:dakka.app@gmail.com">
+      Contact Support
+    </a>
+
+  </div>
+</div>
 </main>
 <div id="toast" class="toast hide"></div>
 <div id="trk" class="modal hide"><div class="card chatbox"><div class="chathd"><b data-t="trkTitle"></b><button id="trkX" type="button">✕</button></div><div id="trkMap" style="height:340px;border-radius:14px;overflow:hidden"></div><div id="trkInfo" class="mini" style="margin-top:10px;text-align:center"></div></div></div>
@@ -704,7 +1675,173 @@ function ring(){if(!sound)return;try{actx=actx||new(window.AudioContext||window.
   try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(e){}}
 function unlock(){sound=true;try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();actx.resume();}catch(e){}
   try{if('Notification'in window&&Notification.permission==='default')Notification.requestPermission();}catch(e){}}
-function alertMe(msg){ring();toast(msg);try{if(document.hidden&&'Notification'in window&&Notification.permission==='granted')new Notification('Dakka',{body:msg,icon:'dakka-logo.jpg',tag:'dakka'});}catch(e){}}$('soundBtn').onclick=()=>{unlock();try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();actx.resume();}catch(e){}$('soundBtn').textContent=T('soundIsOn');ring();};
+/* Dakka - Notification Center Logic */
+
+const notificationCache = new Map();
+
+function getNotifications() {
+  if (!me) return [];
+
+  if (notificationCache.has(me)) {
+    return notificationCache.get(me);
+  }
+
+  let list = [];
+
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem(
+        'dakka-notifications-' + me
+      ) || '[]'
+    );
+
+    if (Array.isArray(saved)) {
+      list = saved.filter(n =>
+        n &&
+        typeof n.message === 'string' &&
+        Number.isFinite(n.time)
+      ).slice(0, 50);
+    }
+  } catch (e) {}
+
+  notificationCache.set(me, list);
+
+  return list;
+}
+
+function saveNotifications(list) {
+  if (!me) return;
+
+  notificationCache.set(me, list);
+
+  try {
+    localStorage.setItem(
+      'dakka-notifications-' + me,
+      JSON.stringify(list)
+    );
+  } catch (e) {}
+}
+
+function addNotification(message) {
+  if (!me) return;
+
+  const list = getNotifications();
+
+  list.unshift({
+    message: String(message),
+    time: Date.now(),
+    read: false
+  });
+
+  saveNotifications(list.slice(0, 50));
+
+  renderNotifications();
+}
+
+function renderNotifications() {
+  const center = $('notificationCenter');
+
+  if (!center) return;
+
+  center.hidden = !me;
+
+  if (!me) return;
+
+  const labels = ({
+    he: [
+      'התראות',
+      'מרכז ההתראות',
+      'סמן הכול כנקרא',
+      'מחק את כל ההתראות',
+      'אין התראות חדשות'
+    ],
+    ar: [
+      'الإشعارات',
+      'مركز الإشعارات',
+      'تحديد الكل كمقروء',
+      'حذف جميع الإشعارات',
+      'لا توجد إشعارات'
+    ],
+    en: [
+      'Notifications',
+      'Notification center',
+      'Mark all as read',
+      'Clear all notifications',
+      'No notifications'
+    ]
+  })[LANG];
+
+  const list = getNotifications();
+
+  const unread = list.filter(n => !n.read).length;
+
+  $('notificationBtn').textContent =
+    '🔔 ' + labels[0] +
+    (unread ? ' (' + unread + ')' : '');
+
+  $('notificationTitle').textContent = labels[1];
+
+  $('readNotifications').textContent = labels[2];
+
+  $('clearNotifications').textContent = labels[3];
+
+  $('notificationList').innerHTML = list.length
+    ? list.map(n => `
+      <div class="notification-item ${
+        n.read ? '' : 'unread'
+      }">
+
+        <p>${esc(n.message)}</p>
+
+        <small>${esc(
+          new Date(n.time).toLocaleString(
+            LANG === 'he' ? 'he-IL' :
+            LANG === 'ar' ? 'ar' : 'en-GB'
+          )
+        )}</small>
+
+      </div>
+    `).join('')
+    : `<div class="empty">${esc(labels[4])}</div>`;
+}
+
+$('notificationBtn').onclick = () => {
+  const panel = $('notificationPanel');
+
+  panel.hidden = !panel.hidden;
+
+  $('notificationBtn').setAttribute(
+    'aria-expanded', String(!panel.hidden)
+  );
+
+  renderNotifications();
+};
+
+$('readNotifications').onclick = () => {
+  saveNotifications(
+    getNotifications().map(n => ({
+      ...n,
+      read: true
+    }))
+  );
+
+  renderNotifications();
+};
+
+$('clearNotifications').onclick = () => {
+  saveNotifications([]);
+  renderNotifications();
+};
+
+new MutationObserver(renderNotifications).observe(
+  document.documentElement, {
+    attributes: true,
+    attributeFilter: ['lang']
+  }
+);
+  function alertMe(msg){
+  addNotification(msg);
+  ring();toast(msg);try{if(document.hidden&&'Notification'in window&&Notification.permission==='granted')new Notification('Dakka',{body:msg,icon:'dakka-logo.jpg',tag:'dakka'});}catch(e){}}$('soundBtn').onclick=()=>{unlock();try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();actx.resume();}catch(e){}$('soundBtn').textContent=T('soundIsOn');ring();};
 function ago(ts){const m=Math.floor((Date.now()-ts)/60000);if(m<1)return T('now');if(m<60)return T('posted')+' '+m+' '+T('min');const h=Math.floor(m/60);if(h<24)return T('posted')+' '+h+' '+T('hr');return T('posted')+' '+Math.floor(h/24)+' '+T('day');}
 const gmaps=o=>'https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent(o.from)+'&destination='+encodeURIComponent(o.to)+'&travelmode=driving';
 const waze=o=>'https://waze.com/ul?q='+encodeURIComponent(o.from)+'&navigate=yes';
@@ -715,7 +1852,53 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 function dayTxt(day){if(!day||day===today())return '';const t=new Date(today());const d=new Date(day);const diff=Math.round((d-t)/864e5);
   if(diff===1)return T('tomorrow');if(diff<0)return '';return d.toLocaleDateString(LANG==='he'?'he-IL':LANG==='en'?'en-GB':'ar',{weekday:'long',day:'numeric',month:'numeric'});}
 const sRatings={};function loadSRating(uid){if(!api||!api.senderRating||!uid||sRatings[uid])return;sRatings[uid]={avg:0,count:0};api.senderRating(uid).then(r=>{sRatings[uid]=r;render();}).catch(()=>{});}
-function card(o,mode){
+/* Dakka - Delivery Progress Logic */
+
+function deliveryProgress(status) {
+  const steps = [
+    'open',
+    'taken',
+    'picked',
+    'delivered'
+  ];
+
+  const translations = {
+    he: ['הוזמן', 'התקבל', 'נאסף', 'נמסר'],
+    ar: ['تم الطلب', 'تم القبول', 'تم الاستلام', 'تم التسليم'],
+    en: ['Ordered', 'Accepted', 'Picked up', 'Delivered']
+  };
+
+  const labels = translations[LANG] || translations.en;
+
+  if (status === 'cancelled') {
+    return `<div class="delivery-cancelled">
+      ❌ ${T('stCancelled')}
+    </div>`;
+  }
+
+  const current = steps.indexOf(status);
+
+  if (current === -1) return '';
+
+  return `<div class="delivery-progress">
+    ${steps.map((step, i) => `
+      <div class="progress-step ${
+        i < current || status === 'delivered'
+          ? 'done'
+          : i === current ? 'current' : ''
+      }" ${i === current ? 'aria-current="step"' : ''}>
+        <div class="progress-dot">
+          ${i < current || status === 'delivered'
+            ? '✓' : i + 1}
+        </div>
+        <span class="progress-label">
+          ${esc(labels[i])}
+        </span>
+      </div>
+    `).join('')}
+  </div>`;
+}
+  function card(o,mode){
   const privateHidden = o.privacyVersion===2 && !o.from;
   const hiddenLabel = {ar:'العنوان بعد قبول الطلب',he:'הכתובת לאחר קבלת המשלוח',en:'Address after acceptance'}[LANG];
   const st=`<span class="st ${esc(o.status)}">${T(stTxt[o.status]||'stOpen')}</span>`;
@@ -747,11 +1930,179 @@ function card(o,mode){
   }
   return `<div id="ord-${esc(o.id)}" class="order ${mode==='open'&&!seen.has(o.id)&&!first?'new':''}">
     <div class="orow"><div><div class="rname">${esc(o.rest)}</div><div style="margin-top:4px">${st}</div></div><div class="price">₪${esc(o.price)}<small>${T('forDrv')}</small></div></div>
-    <ul class="route"><li><i></i><div>${esc(privateHidden?hiddenLabel:o.from)}</div></li><li><i></i><div>${esc(privateHidden?hiddenLabel:o.to)}</div></li></ul>
+        ${deliveryProgress(o.status)}
+        <ul class="route"><li><i></i><div>${esc(privateHidden?hiddenLabel:o.from)}</div></li><li><i></i><div>${esc(privateHidden?hiddenLabel:o.to)}</div></li></ul>
     <div class="meta">${dayTxt(o.day)?`<span class="tag cash">📅 ${esc(dayTxt(o.day))}</span>`:''}<span class="tag time">⏰ ${T('ready')} ${esc(o.time)}</span>${+o.cash?`<span class="tag cash">💵 ${T('collect')} ₪${esc(o.cash)}</span>`:''}${C(o).phone&&mode!=='open'?`<a class="tag" href="tel:${esc(C(o).phone)}" dir="ltr">📞 ${esc(C(o).phone)}</a>`:''}${o.km?`<span class="tag">🛣️ ${T('trip')} ${T('about')} ${esc(o.km)} ${T('km')}</span>`:''}${mode==='open'&&myPos&&o.fromGeo?`<span class="tag time">📍 ${Math.round(distKm(myPos,o.fromGeo)*10)/10} ${T('km')} ${T('far')}</span>`:''}<span class="tag">🕒 ${ago(o.createdAt)}</span></div>
     ${o.notes?`<div class="notes">📝 ${esc(o.notes)}</div>`:''}${acts}</div>`;
 }
+/* Dakka - Delivery Sorting */
+
+function sortDeliveries(list, mode) {
+  const select = $(mode === 'mine' ? 'mySort' : 'openSort');
+
+  const labels = {
+    he: [
+      'מיון משלוחים',
+      'סדר רגיל',
+      'החדשים ביותר',
+      'מחיר גבוה לנמוך',
+      'מחיר נמוך לגבוה',
+      'מסלול קצר ביותר'
+    ],
+    ar: [
+      'ترتيب الطلبات',
+      'الترتيب الافتراضي',
+      'الأحدث أولاً',
+      'السعر من الأعلى للأقل',
+      'السعر من الأقل للأعلى',
+      'أقصر مسار'
+    ],
+    en: [
+      'Sort deliveries',
+      'Default order',
+      'Newest first',
+      'Price: high to low',
+      'Price: low to high',
+      'Shortest route'
+    ]
+  }[LANG] || [];
+
+  if (select.dataset.lang !== LANG) {
+    const selected = select.value;
+    const values = [
+      'default', 'newest', 'high', 'low', 'distance'
+    ];
+
+    select.replaceChildren(
+      ...values.map((v, i) => new Option(labels[i + 1], v))
+    );
+
+    select.value = values.includes(selected)
+      ? selected : 'default';
+
+    select.setAttribute('aria-label', labels[0]);
+    select.dataset.lang = LANG;
+  }
+
+  const distance = o =>
+    Number(o.km) > 0 && Number.isFinite(Number(o.km))
+      ? Number(o.km) : Infinity;
+
+  switch (select.value) {
+    case 'newest':
+      list.sort((a, b) =>
+        (b.createdAt || 0) - (a.createdAt || 0));
+      break;
+
+    case 'high':
+      list.sort((a, b) =>
+        Number(b.price || 0) - Number(a.price || 0));
+      break;
+
+    case 'low':
+      list.sort((a, b) =>
+        Number(a.price || 0) - Number(b.price || 0));
+      break;
+
+    case 'distance':
+      list.sort((a, b) => distance(a) - distance(b));
+      break;
+  }
+}
+
+$('mySort').addEventListener('change', render);
+$('openSort').addEventListener('change', render);
+/* Dakka - Delivery Status Filter */
+
+function deliveryStatus() {
+  const select = $('myStatus');
+
+  const values = [
+    'all',
+    'open',
+    'taken',
+    'picked',
+    'delivered',
+    'cancelled'
+  ];
+
+  const keys = [
+    'all',
+    'stOpen',
+    'stTaken',
+    'stPicked',
+    'stDelivered',
+    'stCancelled'
+  ];
+
+  if (select.dataset.lang !== LANG) {
+    const previous = select.value;
+
+    select.replaceChildren(
+      ...values.map((value, i) =>
+        new Option(T(keys[i]), value))
+    );
+
+    select.value = values.includes(previous)
+      ? previous : 'all';
+
+    select.setAttribute('aria-label', {
+      he: 'סינון לפי סטטוס',
+      ar: 'تصفية حسب الحالة',
+      en: 'Filter by status'
+    }[LANG]);
+
+    select.dataset.lang = LANG;
+  }
+
+  return select.value;
+}
+
+$('myStatus').addEventListener('change', render);
+/* Dakka - Delivery Search */
+
+function renderSearchList(list, inputId, listId, mode, emptyKey) {
+  const input = $(inputId);
+
+  const labels = {
+    he: ['חיפוש משלוחים...', 'לא נמצאו משלוחים'],
+    ar: ['البحث عن الطلبات...', 'لم يتم العثور على طلبات'],
+    en: ['Search deliveries...', 'No matching deliveries']
+  }[LANG];
+
+  input.placeholder = labels[0];
+  input.setAttribute('aria-label', labels[0]);
+
+  const query = input.value.trim().toLowerCase();
+
+  const status = mode === 'mine'
+  ? deliveryStatus() : 'all';
+
+const filtered = list.filter(o => {
+  if (status !== 'all' && o.status !== status) {
+    return false;
+  }
+    const fields = [o.rest, o.price];
+
+    if (!(o.privacyVersion === 2 && (mode === 'open' || !o.from))) {
+      fields.push(o.from, o.to);
+    }
+
+    return fields.some(v =>
+      String(v ?? '').toLowerCase().includes(query)
+    );
+  });
+  sortDeliveries(filtered, mode);
+  $(listId).innerHTML = filtered.length
+    ? filtered.map(o => card(o, mode)).join('')
+    : `<div class="empty">${(query || status !== 'all') && list.length ? esc(labels[1]) : T(emptyKey)}</div>`;
+}
+
+$('mySearch').addEventListener('input', render);
+$('openSearch').addEventListener('input', render);
+
 function render(){
+  renderFavorites();
   if(!$('myList'))return;
   const all=allOrders();
   const mine=all.filter(o=>o.by===me);
@@ -759,9 +2110,14 @@ function render(){
   if(myPos){open=open.map(o=>({o,d:o.fromGeo?distKm(myPos,o.fromGeo):1e9})).filter(x=>!radius||x.d<=radius).sort((a,b)=>a.d-b.d).map(x=>x.o);}
   const jobs=all.filter(o=>o.courier===me&&o.status!=='delivered'&&(o.status!=='cancelled'||Date.now()-(o.cancelledAt||0)<30*60000));
   const done=all.filter(o=>o.courier===me&&o.status==='delivered').sort((a,b)=>(b.deliveredAt||0)-(a.deliveredAt||0));
-  renderEarn(done);renderDash(done,open);renderNear();if(ROLE==='drv')drawMap(open);
-  $('myList').innerHTML=mine.length?mine.map(o=>card(o,'mine')).join(''):`<div class="empty">${T('emptyRest')}</div>`;
-  $('openList').innerHTML=open.length?open.map(o=>card(o,'open')).join(''):`<div class="empty">${T('emptyOpen')}</div>`;
+  renderEarn(done);
+renderWeeklyEarnings(done);
+renderDailyGoal(done);
+renderDash(done,open);
+renderNear();
+if(ROLE==='drv')drawMap(open);
+  renderSearchList(mine, 'mySearch', 'myList', 'mine', 'emptyRest');
+  renderSearchList(open, 'openSearch', 'openList', 'open', 'emptyOpen');
   $('jobsWrap').classList.toggle('hide',!jobs.length);$('jobList').innerHTML=jobs.length?jobs.map(o=>card(o,'job')).join(''):`<div class="empty">${T('emptyJobs')}</div>`;
   $('histList').innerHTML=done.length?done.slice(0,15).map(o=>card(o,'hist')).join(''):`<div class="empty">${T('emptyHist')}</div>`;
   open.forEach(o=>seen.add(o.id));
@@ -772,7 +2128,441 @@ function renderDash(done,open){if(!$('dEarn'))return;const t0=new Date();t0.setH
   const n=open.length,lv=n>=3?3:n>=1?2:1,col=['','#e5484d','#e8a317','#12c79a'][lv];
   $('dDemand').innerHTML=`${T('demand')}: <span style="color:${col}">${T(['','dLow','dMid','dHigh'][lv])}<span class="bars">${[1,2,3].map(i=>`<i class="${i<=lv?'f':''}" style="height:${4+i*4}px"></i>`).join('')}</span></span>`;
   $('goBtn').textContent=avail?T('goOff'):T('goOn');$('goBtn').classList.toggle('on',avail);}
-function renderEarn(done){if(!$('earn'))return;const wk=Date.now()-7*864e5;
+/* Dakka - CSV Export */
+
+Object.assign(L.he, {
+  exportCSV: '📥 הורדת דוח הכנסות (CSV)',
+  exportEmpty: 'אין משלוחים שהושלמו לייצוא'
+});
+
+Object.assign(L.ar, {
+  exportCSV: '📥 تنزيل تقرير الأرباح (CSV)',
+  exportEmpty: 'لا توجد طلبات مكتملة للتصدير'
+});
+
+Object.assign(L.en, {
+  exportCSV: '📥 Download earnings report (CSV)',
+  exportEmpty: 'No completed deliveries to export'
+});
+
+function csvCell(value) {
+  let text = String(value ?? '');
+
+  if (/^[\s\uFEFF]*[=+\-@]|^[\t\r\n]/.test(text)) {
+    text = "'" + text;
+  }
+
+  return '"' + text.replace(/"/g, '""') + '"';
+}
+
+function createDeliveryCSV(orders, userId, lang) {
+  const headers = {
+    he: [
+      'מספר משלוח',
+      'תאריך מסירה (UTC)',
+      'הכנסה (₪)',
+      'מזומן שנגבה (₪)'
+    ],
+    ar: [
+      'رقم الطلب',
+      'تاريخ التسليم (UTC)',
+      'الأجرة (₪)',
+      'النقد المحصّل (₪)'
+    ],
+    en: [
+      'Delivery ID',
+      'Delivered at (UTC)',
+      'Earnings (ILS)',
+      'Cash collected (ILS)'
+    ]
+  };
+
+  const done = userId ? orders.filter(o =>
+    o.courier === userId &&
+    o.status === 'delivered'
+  ) : [];
+
+  if (!done.length) return null;
+
+  const money = v => Number.isFinite(Number(v))
+    ? Number(v) : 0;
+
+  const rows = done.sort((a, b) =>
+    (b.deliveredAt || 0) - (a.deliveredAt || 0)
+  ).map(o => {
+    const date = new Date(Number(o.deliveredAt));
+
+    return [
+      o.id,
+      o.deliveredAt && Number.isFinite(date.getTime())
+        ? date.toISOString() : '',
+      money(o.price),
+      money(o.cash)
+    ];
+  });
+
+  return '\uFEFF' + [
+    headers[lang] || headers.en,
+    ...rows
+  ].map(row => row.map(csvCell).join(',')).join('\r\n');
+}
+
+$('exportCSV').addEventListener('click', () => {
+  if (!me || ROLE !== 'drv') return;
+
+  const csv = createDeliveryCSV(allOrders(), me, LANG);
+
+  if (!csv) {
+    toast(T('exportEmpty'));
+    return;
+  }
+
+  const blob = new Blob([csv], {
+    type: 'text/csv;charset=utf-8;'
+  });
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+
+  link.href = url;
+  link.download = 'Dakka-earnings-' +
+    new Date().toISOString().slice(0, 10) + '.csv';
+
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+  /* Dakka - Weekly Earnings Logic */
+
+/* Dakka - Daily Goal Logic */
+
+function goalStorageKey() {
+  return 'dakka-daily-goal-' + me;
+}
+
+function getDailyGoal() {
+  try {
+    const saved = Number(
+      localStorage.getItem(goalStorageKey())
+    );
+
+    if (saved >= 1 && saved <= 100000) {
+      return saved;
+    }
+  } catch (e) {}
+
+  return 500;
+}
+
+function renderDailyGoal(done) {
+  const panel = $('dailyGoal');
+
+  if (!panel) return;
+
+  if (!me || ROLE !== 'drv') {
+    panel.hidden = true;
+    panel.innerHTML = '';
+    return;
+  }
+
+  panel.hidden = false;
+
+  const labels = {
+    he: [
+      '🎯 היעד היומי שלי',
+      'מהיעד היומי',
+      'הכנסות היום',
+      'נותר ליעד',
+      'הגדרת יעד יומי (₪)',
+      'שמירת יעד',
+      '🎉 הגעת ליעד היומי!'
+    ],
+    ar: [
+      '🎯 هدفي اليومي',
+      'من الهدف اليومي',
+      'أرباح اليوم',
+      'المتبقي للهدف',
+      'تحديد الهدف اليومي (₪)',
+      'حفظ الهدف',
+      '🎉 لقد حققت هدفك اليومي!'
+    ],
+    en: [
+      '🎯 My daily goal',
+      'of daily goal',
+      "Today's earnings",
+      'Remaining',
+      'Set daily goal (ILS)',
+      'Save goal',
+      '🎉 Daily goal achieved!'
+    ]
+  }[LANG];
+
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+
+  const earned = done.filter(o =>
+    o.status === 'delivered' &&
+    o.courier === me &&
+    Number(o.deliveredAt) >= start.getTime() &&
+    Number(o.deliveredAt) <= Date.now()
+  ).reduce((sum, o) => {
+    const price = Number(o.price);
+
+    return sum + (
+      Number.isFinite(price)
+        ? Math.max(0, price) : 0
+    );
+  }, 0);
+
+  const goal = getDailyGoal();
+  const percent = Math.floor(earned / goal * 100);
+  const progress = Math.min(100, percent);
+  const remaining = Math.max(0, goal - earned);
+
+  const money = value =>
+    '₪' + value.toLocaleString(
+      LANG === 'he' ? 'he-IL' :
+      LANG === 'ar' ? 'ar' : 'en-GB',
+      {maximumFractionDigits: 2}
+    );
+
+  const oldInput = $('goalInput');
+  const editing = oldInput &&
+    document.activeElement === oldInput;
+
+  const draft = editing &&
+    panel.dataset.user === String(me)
+      ? oldInput.value : String(goal);
+
+  panel.dataset.user = String(me);
+
+  panel.innerHTML = `
+    <h2>${esc(labels[0])}</h2>
+
+    <div class="goal-ring"
+         style="background:conic-gradient(
+           #A3FF12 ${progress}%,
+           var(--line) 0
+         )">
+      <div class="goal-inner">
+        <b>${percent}%</b>
+        <span>${esc(labels[1])}</span>
+      </div>
+    </div>
+
+    <div class="goal-stats">
+      <div>
+        ${esc(labels[2])}
+        <b>${esc(money(earned))}</b>
+      </div>
+
+      <div>
+        ${esc(labels[3])}
+        <b>${esc(money(remaining))}</b>
+      </div>
+    </div>
+
+    <form id="goalForm">
+      <label class="fl" for="goalInput">
+        ${esc(labels[4])}
+      </label>
+
+      <input class="in"
+             type="number"
+             id="goalInput"
+             min="1"
+             max="100000"
+             step="1"
+             value="${esc(draft)}"
+             required>
+
+      <button type="submit"
+              class="btn main"
+              style="width:100%;margin-top:10px">
+        ${esc(labels[5])}
+      </button>
+    </form>
+
+    ${earned >= goal
+      ? `<div class="goal-success">
+           ${esc(labels[6])}
+         </div>`
+      : ''}
+  `;
+
+  if (editing) $('goalInput').focus();
+
+  $('goalForm').addEventListener('submit', e => {
+    e.preventDefault();
+
+    const value = Number($('goalInput').value);
+
+    if (!Number.isInteger(value) ||
+        value < 1 || value > 100000) return;
+
+    try {
+      localStorage.setItem(
+        goalStorageKey(), String(value)
+      );
+
+      render();
+    } catch (e) {
+      alert({
+        he: 'לא ניתן לשמור את היעד במכשיר',
+        ar: 'تعذّر حفظ الهدف على الجهاز',
+        en: 'Could not save the goal on this device'
+      }[LANG]);
+    }
+  });
+}
+  function renderWeeklyEarnings(done) {
+  const panel = $('weeklyEarnings');
+
+  if (!panel) return;
+
+  if (!me || ROLE !== 'drv') {
+    panel.innerHTML = '';
+    panel.hidden = true;
+    return;
+  }
+
+  panel.hidden = false;
+
+  const labels = {
+    he: [
+      'הכנסות ב-7 הימים האחרונים',
+      'ממוצע יומי',
+      'משלוחים שהושלמו'
+    ],
+    ar: [
+      'أرباح آخر 7 أيام',
+      'المتوسط اليومي',
+      'الطلبات المكتملة'
+    ],
+    en: [
+      'Earnings in the last 7 days',
+      'Daily average',
+      'Completed deliveries'
+    ]
+  }[LANG];
+
+  const locale = {
+    he: 'he-IL',
+    ar: 'ar',
+    en: 'en-GB'
+  }[LANG] || 'en-GB';
+
+  const money = new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency: 'ILS',
+    maximumFractionDigits: 2
+  });
+
+  const number = new Intl.NumberFormat(locale, {
+    maximumFractionDigits: 2
+  });
+
+  const days = [];
+
+  for (let i = 6; i >= 0; i--) {
+    const date = new Date();
+
+    date.setHours(0, 0, 0, 0);
+    date.setDate(date.getDate() - i);
+
+    days.push({
+      date,
+      total: 0,
+      count: 0
+    });
+  }
+
+  const now = Date.now();
+
+  done.forEach(o => {
+    if (o.status !== 'delivered' ||
+        o.courier !== me) return;
+
+    const timestamp = Number(o.deliveredAt);
+
+    if (!Number.isFinite(timestamp) ||
+        timestamp <= 0 || timestamp > now) return;
+
+    const date = new Date(timestamp);
+    date.setHours(0, 0, 0, 0);
+
+    const day = days.find(d =>
+      d.date.getTime() === date.getTime()
+    );
+
+    if (!day) return;
+
+    const price = Number(o.price);
+
+    day.total += Number.isFinite(price)
+      ? Math.max(0, price) : 0;
+
+    day.count++;
+  });
+
+  const total = days.reduce(
+    (sum, d) => sum + d.total, 0
+  );
+
+  const count = days.reduce(
+    (sum, d) => sum + d.count, 0
+  );
+
+  const max = Math.max(
+    1, ...days.map(d => d.total)
+  );
+
+  panel.innerHTML = `
+    <h2>${esc(labels[0])}</h2>
+
+    <div class="weekly-total">
+      ${esc(money.format(total))}
+    </div>
+
+    <div class="weekly-summary">
+      <div>
+        ${esc(labels[1])}
+        <b>${esc(money.format(total / 7))}</b>
+      </div>
+
+      <div>
+        ${esc(labels[2])}
+        <b>${count}</b>
+      </div>
+    </div>
+
+    <div class="weekly-chart">
+      ${days.map(d => `
+        <div class="weekly-column">
+          <div class="weekly-amount">
+            ${esc(number.format(d.total))}
+          </div>
+
+          <div class="weekly-track"
+               aria-hidden="true">
+            <div class="weekly-bar"
+                 style="height:${d.total / max * 100}%">
+            </div>
+          </div>
+
+          <div class="weekly-day">
+            ${esc(d.date.toLocaleDateString(
+              locale, {weekday: 'short'}
+            ))}
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+  function renderEarn(done){if(!$('earn'))return;const wk=Date.now()-7*864e5;
   const w=done.filter(o=>(o.deliveredAt||0)>=wk),sum=a=>a.reduce((s,o)=>s+(+o.price||0),0);if(me)loadRating(me);
   $('earn').innerHTML=`<h2>${T('earnTitle')}</h2><div class="earn"><div><b>₪${sum(w)}</b><span>${T('week')} · ${w.length} ${T('deliveries')}</span></div><div><b>₪${sum(done)}</b><span>${T('total')} · ${done.length} ${T('deliveries')}</span></div><div><b>${ratings[me]&&ratings[me].count?'⭐ '+ratings[me].avg.toFixed(1):'–'}</b><span>${T('myRating')}</span></div></div>`;}
 function renderNear(){if(!$('near'))return;
@@ -808,8 +2598,21 @@ function closeChat(){$('chat').classList.add('hide');if(chatUnsub)chatUnsub();ch
 $('chatX').onclick=closeChat;
 $('chatForm').addEventListener('submit',async e=>{e.preventDefault();const v=$('chatIn').value.trim();if(!v||!chatId)return;$('chatIn').value='';
   try{await api.sendChat(chatId,v,profile.name);}catch(err){console.error(err);toast(T('errSend'));}});
-setInterval(render,30000);
+/* Dakka - Optimize background rendering */
 
+setInterval(() => {
+  if (!document.hidden) {
+    render();
+  }
+}, 30000);
+
+document.addEventListener(
+  'visibilitychange', () => {
+    if (!document.hidden) {
+      render();
+    }
+  }
+);
 document.addEventListener('click',async e=>{
   const tk=e.target.closest('[data-take]');
   if(tk){if(needVerify())return;if(!adultOk())return;tk.disabled=true;try{const r=await api.take(tk.dataset.take,profile);toast(r?T('gotIt'):T('taken'));if(!r)tk.disabled=false;}catch(err){console.error(err);toast(T('taken'));tk.disabled=false;}return;}
@@ -842,15 +2645,21 @@ document.addEventListener('click',async e=>{
 });
 $('form').addEventListener('submit',async e=>{e.preventDefault();unlock();if(!api||!me)return;if(needVerify())return;
   const v=id=>$(id).value.trim();const b=$('send');b.disabled=true;b.textContent=T('sending');
-  try{saveAddr(v('fFrom'));saveAddr(v('fTo'));try{localStorage.setItem('shlihli-rest',v('fRest'));localStorage.setItem('shlihli-from',v('fFrom'));}catch(_){}
+  try{saveAddr(v('fFrom'));saveAddr(v('fTo'));
     const [fg,tg]=await Promise.all([geo(v('fFrom')),geo(v('fTo'))]);
     const r=await api.add({rest:v('fRest'),from:v('fFrom'),to:v('fTo'),time:v('fTime'),day:v('fDay')||today(),price:Math.round(+v('fPrice')),cash:Math.round(+v('fCash')||0),
       notes:v('fNotes'),status:'open',by:me,byName:profile.name,courier:null,createdAt:Date.now(),fromGeo:fg||null,toGeo:tg||null,km:roadKm(fg,tg)},{phone:v('fPhone')||profile.phone});
     ['fTo','fPrice','fCash','fNotes','fPhone'].forEach(id=>$(id).value='');$('hint').classList.add('hide');toast(T('sent'));try{if(api.enablePush&&'Notification'in window&&Notification.permission!=='denied')api.enablePush(false).catch(()=>{});}catch(_){}}
   catch(err){console.error(err);toast(T('errSend'));}
   b.disabled=false;b.textContent=T('send');});
-try{$('fRest').value=localStorage.getItem('shlihli-rest')||'';$('fFrom').value=localStorage.getItem('shlihli-from')||'';}catch(e){}
-(function(){$('fDay').value=today();$('fDay').min=today();})();
+/* Dakka - Remove legacy shared address data */
+
+try {
+  localStorage.removeItem('shlihli-rest');
+  localStorage.removeItem('shlihli-from');
+  localStorage.removeItem('dakka-addrs');
+} catch (e) {}
+  (function(){$('fDay').value=today();$('fDay').min=today();})();
 (function(){const d=new Date(Date.now()+20*60000);$('fTime').value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');})();
 
 /* ---------- phone numbers (private: only sender + courier) ---------- */
@@ -880,10 +2689,229 @@ let avail=false; // Explicit opt-in for each new session.
 ['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,()=>{if(!sound){sound=true;try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();actx.resume();}catch(e){}}},{once:true}));
 function showAvail(){const a=$('avail');a.classList.toggle('on',avail);a.setAttribute('aria-checked',avail);$('availTxt').textContent=avail?T('availOn'):T('availOff');}
 $('avail').onclick=()=>{avail=!avail;try{localStorage.setItem('dakka-avail',avail?'1':'0');}catch(e){}showAvail();if(avail){startPos();pingMe();}else{stopPos();if(api&&api.offline)Promise.resolve(api.offline()).catch(()=>{});}};
-let addrs=[];try{addrs=JSON.parse(localStorage.getItem('dakka-addrs'))||[];}catch(e){}
-function fillAddrs(){$('dlAddr').innerHTML=addrs.map(a=>`<option value="${esc(a)}"></option>`).join('');}
-function saveAddr(a){a=(a||'').trim();if(!a)return;addrs=[a,...addrs.filter(x=>x!==a)].slice(0,15);try{localStorage.setItem('dakka-addrs',JSON.stringify(addrs));}catch(e){}fillAddrs();}
-fillAddrs();
+/* Dakka - Favorite Addresses Logic */
+
+function addressKey(type) {
+  return 'dakka-' + type + '-' + me;
+}
+
+function readAddresses(type) {
+  if (!me) return [];
+
+  try {
+    const data = JSON.parse(
+      localStorage.getItem(addressKey(type)) || '[]'
+    );
+
+    return Array.isArray(data)
+      ? data.filter(a => typeof a === 'string')
+      : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function writeAddresses(type, addresses) {
+  if (!me) return false;
+
+  try {
+    localStorage.setItem(
+      addressKey(type),
+      JSON.stringify(addresses)
+    );
+
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function fillAddrs() {
+  const addresses = [...new Set([
+    ...readAddresses('favorites'),
+    ...readAddresses('recent')
+  ])];
+
+  $('dlAddr').innerHTML = addresses.map(a =>
+    `<option value="${esc(a)}"></option>`
+  ).join('');
+}
+
+function saveAddr(address) {
+  const a = String(address || '').trim();
+
+  if (!me || !a || a.length > 80) return;
+
+  const recent = readAddresses('recent');
+
+  writeAddresses('recent', [
+    a, ...recent.filter(x => x !== a)
+  ].slice(0, 15));
+
+  fillAddrs();
+}
+
+function favoriteLabels() {
+  return ({
+    he: [
+      '⭐ כתובות מועדפות',
+      'שמירת כתובת איסוף',
+      'שמירת כתובת מסירה',
+      'איסוף',
+      'מסירה',
+      'הסר',
+      'אין כתובות מועדפות',
+      'הכתובת נשמרה',
+      'יש להזין כתובת תקינה',
+      'לא ניתן לשמור את השינוי'
+    ],
+    ar: [
+      '⭐ العناوين المفضلة',
+      'حفظ عنوان الاستلام',
+      'حفظ عنوان التسليم',
+      'استلام',
+      'تسليم',
+      'حذف',
+      'لا توجد عناوين مفضلة',
+      'تم حفظ العنوان',
+      'أدخل عنواناً صالحاً',
+      'تعذّر حفظ التغيير'
+    ],
+    en: [
+      '⭐ Favorite addresses',
+      'Save pickup address',
+      'Save drop-off address',
+      'Pickup',
+      'Drop-off',
+      'Remove',
+      'No favorite addresses',
+      'Address saved',
+      'Enter a valid address',
+      'Could not save the change'
+    ]
+  }[LANG]);
+}
+
+function renderFavorites() {
+  const panel = $('favoritesPanel');
+
+  panel.hidden = !me || ROLE !== 'rest';
+
+  if (panel.hidden) {
+    $('favoritesList').innerHTML = '';
+    $('dlAddr').innerHTML = '';
+    return;
+  }
+
+  const t = favoriteLabels();
+  const addresses = readAddresses('favorites');
+
+  $('favoritesTitle').textContent = t[0];
+  $('savePickup').textContent = t[1];
+  $('saveDropoff').textContent = t[2];
+
+  $('favoritesList').innerHTML = addresses.length
+    ? addresses.map((a, i) => `
+      <div class="favorite-item">
+        <b>📍 ${esc(a)}</b>
+
+        <div class="acts">
+          <button type="button" class="btn main"
+                  data-fav-pick="${i}">
+            ${esc(t[3])}
+          </button>
+
+          <button type="button" class="btn ghost"
+                  data-fav-drop="${i}">
+            ${esc(t[4])}
+          </button>
+
+          <button type="button" class="btn red"
+                  data-fav-remove="${i}">
+            ${esc(t[5])}
+          </button>
+        </div>
+      </div>
+    `).join('')
+    : `<div class="empty">${esc(t[6])}</div>`;
+
+  fillAddrs();
+}
+
+function addFavorite(inputId) {
+  if (!me || ROLE !== 'rest') return;
+
+  const t = favoriteLabels();
+  const address = $(inputId).value.trim();
+
+  if (!address || address.length > 80) {
+    toast(t[8]);
+    return;
+  }
+
+  const current = readAddresses('favorites');
+
+  const saved = writeAddresses('favorites', [
+    address,
+    ...current.filter(a => a !== address)
+  ].slice(0, 20));
+
+  if (!saved) {
+    toast(t[9]);
+    return;
+  }
+
+  renderFavorites();
+  toast(t[7]);
+}
+
+$('savePickup').onclick = () =>
+  addFavorite('fFrom');
+
+$('saveDropoff').onclick = () =>
+  addFavorite('fTo');
+
+$('favoritesList').addEventListener('click', e => {
+  if (!me || ROLE !== 'rest') return;
+
+  const b = e.target.closest('button');
+
+  if (!b) return;
+
+  const addresses = readAddresses('favorites');
+
+  if (b.dataset.favRemove !== undefined) {
+    const i = Number(b.dataset.favRemove);
+
+    const saved = writeAddresses(
+      'favorites',
+      addresses.filter((a, index) => index !== i)
+    );
+
+    if (!saved) {
+      toast(favoriteLabels()[9]);
+      return;
+    }
+
+    renderFavorites();
+    return;
+  }
+
+  const pickup = b.dataset.favPick !== undefined;
+
+  const index = Number(
+    pickup ? b.dataset.favPick : b.dataset.favDrop
+  );
+
+  if (!addresses[index]) return;
+
+  const input = $(pickup ? 'fFrom' : 'fTo');
+
+  input.value = addresses[index];
+  input.dispatchEvent(new Event('change', {
+    bubbles: true
+  }));
+});
 function reorder(o){$('fRest').value=o.rest||'';$('fFrom').value=o.from||'';$('fTo').value=o.to||'';$('fPrice').value=o.price||'';$('fCash').value=o.cash||'';$('fNotes').value=o.notes||'';
   $('fDay').value=today();const d=new Date(Date.now()+20*60000);$('fTime').value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
   $('form').scrollIntoView({behavior:'smooth',block:'start'});toast(T('reorderOk'));}
@@ -997,7 +3025,8 @@ applyLang();applyRole();
   else needP();
   try{api=window.__mockApi||await (await import('./db.js')).connect();}
   catch(err){console.error(err);$('status').className='banner warn';$('status').textContent=String(err&&err.message||'').includes('CONFIG')?T('noConfig'):T('noDb');return;}
-  me=api.uid;$('status').classList.add('hide');if(api.pushReady&&(!api.account||api.account.verified))$('pushBtn').classList.remove('hide');
+  me=api.uid;
+renderNotifications();$('status').classList.add('hide');if(api.pushReady&&(!api.account||api.account.verified))$('pushBtn').classList.remove('hide');
   if(api.account){$('editMe').classList.add('hide');
     if(api.account.isAnon){$('profile').classList.add('hide');if(langSaved)openAcct();}
     else{$('acctBtn').classList.remove('hide');try{const p=await api.loadProfile();if(p){profile={...profile,name:p.name,phone:p.phone,age:true,adult:profile.adult||p.adult};try{localStorage.setItem('shlihli-profile',JSON.stringify(profile));}catch(_){}}}catch(_){}
@@ -1030,6 +3059,315 @@ applyLang();applyRole();
     firstMine=false;myOrders=list;setTimeout(syncLive,0);render();loadContacts();},err=>console.error(err));
   if(api.isBlocked)api.isBlocked().then(b=>{if(!b)return;canWrite=false;$('send').disabled=true;$('status').className='banner warn';$('status').textContent=T('blockedMsg');$('status').classList.remove('hide');render();}).catch(()=>{});
 })();
+})();
+</script>
+<script>
+/* Dakka - Offline Connection Detection */
+
+(function () {
+  const banner = document.createElement('div');
+
+  banner.id = 'offlineNotice';
+  banner.className = 'banner warn';
+  banner.setAttribute('role', 'status');
+  banner.hidden = true;
+
+  document.getElementById('status').before(banner);
+
+  const messages = {
+    he: '⚠️ אין חיבור לאינטרנט. ייתכן שנתוני המשלוחים אינם מעודכנים.',
+
+    ar: '⚠️ لا يوجد اتصال بالإنترنت. قد تكون بيانات الطلبات غير محدّثة.',
+
+    en: '⚠️ No internet connection. Delivery information may be out of date.'
+  };
+
+  function updateConnection() {
+    const lang = document.documentElement.lang;
+
+    banner.textContent = messages[lang] || messages.en;
+    banner.hidden = navigator.onLine;
+  }
+
+  window.addEventListener('offline', updateConnection);
+  window.addEventListener('online', updateConnection);
+
+  new MutationObserver(updateConnection).observe(
+    document.documentElement, {
+      attributes: true,
+      attributeFilter: ['lang']
+    }
+  );
+
+  updateConnection();
+})();
+</script>
+<script>
+/* Dakka - Accessibility Settings */
+
+(function () {
+  const root = document.documentElement;
+
+  const button = document.createElement('button');
+  button.id = 'accessBtn';
+  button.type = 'button';
+  button.textContent = 'Aa';
+  button.setAttribute('aria-expanded', 'false');
+  button.setAttribute('aria-controls', 'accessPanel');
+
+  const panel = document.createElement('div');
+  panel.id = 'accessPanel';
+  panel.hidden = true;
+
+  document.body.append(button, panel);
+
+  const labels = {
+    he: ['נגישות', 'גודל טקסט רגיל',
+         'טקסט גדול', 'טקסט גדול מאוד'],
+    ar: ['إمكانية الوصول', 'حجم النص العادي',
+         'نص كبير', 'نص كبير جداً'],
+    en: ['Accessibility', 'Normal text',
+         'Large text', 'Extra large text']
+  };
+
+  let size = 'normal';
+
+  try {
+    size = localStorage.getItem('dakka-font-size')
+      || 'normal';
+  } catch (e) {}
+
+  const sizes = ['normal', 'large', 'xl'];
+
+  if (!sizes.includes(size)) size = 'normal';
+
+  function applySize(value) {
+    size = value;
+
+    root.classList.remove('font-large', 'font-xl');
+
+    if (value !== 'normal') {
+      root.classList.add('font-' + value);
+    }
+
+    try {
+      localStorage.setItem('dakka-font-size', value);
+    } catch (e) {}
+
+    panel.querySelectorAll('button').forEach(b => {
+      const selected = b.dataset.size === size;
+      b.classList.toggle('selected', selected);
+      b.setAttribute('aria-pressed', String(selected));
+    });
+  }
+
+  function updateLanguage() {
+    const t = labels[root.lang] || labels.en;
+
+    button.setAttribute('aria-label', t[0]);
+
+    const heading = document.createElement('b');
+    heading.textContent = t[0];
+
+    panel.replaceChildren(heading);
+
+    sizes.forEach((value, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.size = value;
+      b.textContent = t[i + 1];
+
+      b.addEventListener('click', () => {
+        applySize(value);
+      });
+
+      panel.appendChild(b);
+    });
+
+    applySize(size);
+  }
+
+  button.addEventListener('click', () => {
+    panel.hidden = !panel.hidden;
+    button.setAttribute(
+      'aria-expanded', String(!panel.hidden)
+    );
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !panel.hidden) {
+      panel.hidden = true;
+      button.setAttribute('aria-expanded', 'false');
+      button.focus();
+    }
+  });
+
+  new MutationObserver(updateLanguage).observe(
+    root, {
+      attributes: true,
+      attributeFilter: ['lang']
+    }
+  );
+
+  updateLanguage();
+})();
+</script>
+<script>
+/* Dakka - Multilingual Support Center */
+
+(function () {
+  const content = {
+    he: {
+      title: '🎧 עזרה ותמיכה',
+      contact: '📧 יצירת קשר עם התמיכה',
+      subject: 'Dakka - דיווח על תקלה',
+      faq: [
+        [
+          'איך יוצרים משלוח?',
+          'היכנס לממשק השולח, מלא את פרטי המשלוח ולחץ על כפתור הפרסום.'
+        ],
+        [
+          'איך מקבלים משלוח?',
+          'היכנס לממשק השליח, בחר משלוח זמין ולחץ על כפתור קבלת המשלוח.'
+        ],
+        [
+          'שכחתי את הסיסמה',
+          'במסך ההתחברות לחץ על שכחתי סיסמה והזן את כתובת הדוא"ל שלך.'
+        ],
+        [
+          'איך משלימים משלוח?',
+          'לאחר המסירה הזן את קוד האימות שקיבלת מהלקוח.'
+        ],
+        [
+          'המפה לא עובדת',
+          'בדוק את החיבור לאינטרנט ואת הרשאות המיקום במכשיר.'
+        ],
+        [
+          'איך מקבלים תשלום?',
+          'התשלום מתבצע באופן ידני בהתאם לסיכום בין השולח לשליח.'
+        ]
+      ]
+    },
+
+    ar: {
+      title: '🎧 المساعدة والدعم',
+      contact: '📧 تواصل مع الدعم',
+      subject: 'Dakka - الإبلاغ عن مشكلة',
+      faq: [
+        [
+          'كيف أنشئ طلب توصيل؟',
+          'أدخل تفاصيل الطلب ثم اضغط على زر الإرسال.'
+        ],
+        [
+          'كيف أقبل طلباً؟',
+          'اختر طلباً متاحاً واضغط على زر قبول الطلب.'
+        ],
+        [
+          'نسيت كلمة المرور',
+          'اضغط على نسيت كلمة المرور وأدخل بريدك الإلكتروني.'
+        ],
+        [
+          'كيف أكمل الطلب؟',
+          'أدخل رمز التسليم الذي حصلت عليه من المستلم.'
+        ],
+        [
+          'الخريطة لا تعمل',
+          'تحقق من اتصال الإنترنت وأذونات الموقع.'
+        ],
+        [
+          'كيف أحصل على الدفع؟',
+          'يتم الدفع يدوياً حسب الاتفاق بين الطرفين.'
+        ]
+      ]
+    },
+
+    en: {
+      title: '🎧 Help & Support',
+      contact: '📧 Contact support',
+      subject: 'Dakka - Report an issue',
+      faq: [
+        [
+          'How do I create a delivery?',
+          'Enter your delivery details and publish the request.'
+        ],
+        [
+          'How do I accept a delivery?',
+          'Choose an available delivery and press Accept.'
+        ],
+        [
+          'I forgot my password',
+          'Select Forgot password and enter your email address.'
+        ],
+        [
+          'How do I complete a delivery?',
+          'Enter the verification code provided by the recipient.'
+        ],
+        [
+          'The map is not working',
+          'Check your internet connection and location permissions.'
+        ],
+        [
+          'How do I receive payment?',
+          'Payment is handled manually as agreed between both parties.'
+        ]
+      ]
+    }
+  };
+
+  const root = document.documentElement;
+  const toggle = document.getElementById('supportToggle');
+  const panel = document.getElementById('supportPanel');
+  const faq = document.getElementById('supportFAQ');
+  const contact = document.getElementById('supportContact');
+
+  function renderSupport() {
+    const t = content[root.lang] || content.en;
+
+    toggle.textContent = t.title;
+
+    document.getElementById('supportTitle')
+      .textContent = t.title;
+
+    contact.textContent = t.contact;
+
+    contact.href =
+      'mailto:dakka.app@gmail.com?subject=' +
+      encodeURIComponent(t.subject);
+
+    faq.replaceChildren();
+
+    t.faq.forEach(([question, answer]) => {
+      const details = document.createElement('details');
+      details.className = 'support-question';
+
+      const summary = document.createElement('summary');
+      summary.textContent = question;
+
+      const paragraph = document.createElement('p');
+      paragraph.textContent = answer;
+
+      details.append(summary, paragraph);
+      faq.appendChild(details);
+    });
+  }
+
+  toggle.addEventListener('click', () => {
+    panel.hidden = !panel.hidden;
+
+    toggle.setAttribute(
+      'aria-expanded',
+      String(!panel.hidden)
+    );
+  });
+
+  new MutationObserver(renderSupport).observe(
+    root, {
+      attributes: true,
+      attributeFilter: ['lang']
+    }
+  );
+
+  renderSupport();
 })();
 </script>
 </body>
