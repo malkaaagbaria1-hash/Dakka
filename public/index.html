@@ -922,7 +922,13 @@ html:not(.dark) .order.focus {
       <button class="cta" id="send" type="submit" data-t="send"></button>
     </form>
     <div class="sec"><span data-t="myOrders" style="font-size:16px;font-weight:800;color:var(--ink)"></span><span class="live" data-t="liveTxt"></span></div>
-    <div id="myList"></div>
+    <input class="in" type="search"
+       id="mySearch"
+       placeholder="Search deliveries..."
+       aria-label="Search deliveries"
+       style="margin-bottom:12px">
+
+<div id="myList"></div>
   </section>
 
   <section id="drvView" class="hide">
@@ -938,7 +944,13 @@ html:not(.dark) .order.focus {
     <div id="jobsWrap"><div class="sec"><span data-t="myJobs" style="font-size:16px;font-weight:800;color:var(--ink)"></span></div>
     <div id="jobList"></div></div>
     <div class="sec"><span data-t="openOrders" style="font-size:16px;font-weight:800;color:var(--ink)"></span><span class="live" data-t="liveTxt"></span></div>
-    <div id="openList"></div>
+    <input class="in" type="search"
+       id="openSearch"
+       placeholder="Search deliveries..."
+       aria-label="Search deliveries"
+       style="margin-bottom:12px">
+
+<div id="openList"></div>
     <div class="card" id="earn" style="margin-top:14px"></div>
     <div class="sec"><span data-t="history" style="font-size:16px;font-weight:800;color:var(--ink)"></span></div>
     <div id="histList"></div>
@@ -1152,7 +1164,42 @@ function card(o,mode){
     <div class="meta">${dayTxt(o.day)?`<span class="tag cash">📅 ${esc(dayTxt(o.day))}</span>`:''}<span class="tag time">⏰ ${T('ready')} ${esc(o.time)}</span>${+o.cash?`<span class="tag cash">💵 ${T('collect')} ₪${esc(o.cash)}</span>`:''}${C(o).phone&&mode!=='open'?`<a class="tag" href="tel:${esc(C(o).phone)}" dir="ltr">📞 ${esc(C(o).phone)}</a>`:''}${o.km?`<span class="tag">🛣️ ${T('trip')} ${T('about')} ${esc(o.km)} ${T('km')}</span>`:''}${mode==='open'&&myPos&&o.fromGeo?`<span class="tag time">📍 ${Math.round(distKm(myPos,o.fromGeo)*10)/10} ${T('km')} ${T('far')}</span>`:''}<span class="tag">🕒 ${ago(o.createdAt)}</span></div>
     ${o.notes?`<div class="notes">📝 ${esc(o.notes)}</div>`:''}${acts}</div>`;
 }
-function render(){
+/* Dakka - Delivery Search */
+
+function renderSearchList(list, inputId, listId, mode, emptyKey) {
+  const input = $(inputId);
+
+  const labels = {
+    he: ['חיפוש משלוחים...', 'לא נמצאו משלוחים'],
+    ar: ['البحث عن الطلبات...', 'لم يتم العثور على طلبات'],
+    en: ['Search deliveries...', 'No matching deliveries']
+  }[LANG];
+
+  input.placeholder = labels[0];
+  input.setAttribute('aria-label', labels[0]);
+
+  const query = input.value.trim().toLowerCase();
+
+  const filtered = list.filter(o => {
+    const fields = [o.rest, o.price];
+
+    if (!(o.privacyVersion === 2 && (mode === 'open' || !o.from))) {
+      fields.push(o.from, o.to);
+    }
+
+    return fields.some(v =>
+      String(v ?? '').toLowerCase().includes(query)
+    );
+  });
+
+  $(listId).innerHTML = filtered.length
+    ? filtered.map(o => card(o, mode)).join('')
+    : `<div class="empty">${query && list.length ? esc(labels[1]) : T(emptyKey)}</div>`;
+}
+
+$('mySearch').addEventListener('input', render);
+$('openSearch').addEventListener('input', render);
+
   if(!$('myList'))return;
   const all=allOrders();
   const mine=all.filter(o=>o.by===me);
@@ -1161,8 +1208,8 @@ function render(){
   const jobs=all.filter(o=>o.courier===me&&o.status!=='delivered'&&(o.status!=='cancelled'||Date.now()-(o.cancelledAt||0)<30*60000));
   const done=all.filter(o=>o.courier===me&&o.status==='delivered').sort((a,b)=>(b.deliveredAt||0)-(a.deliveredAt||0));
   renderEarn(done);renderDash(done,open);renderNear();if(ROLE==='drv')drawMap(open);
-  $('myList').innerHTML=mine.length?mine.map(o=>card(o,'mine')).join(''):`<div class="empty">${T('emptyRest')}</div>`;
-  $('openList').innerHTML=open.length?open.map(o=>card(o,'open')).join(''):`<div class="empty">${T('emptyOpen')}</div>`;
+  renderSearchList(mine, 'mySearch', 'myList', 'mine', 'emptyRest');
+  renderSearchList(open, 'openSearch', 'openList', 'open', 'emptyOpen');
   $('jobsWrap').classList.toggle('hide',!jobs.length);$('jobList').innerHTML=jobs.length?jobs.map(o=>card(o,'job')).join(''):`<div class="empty">${T('emptyJobs')}</div>`;
   $('histList').innerHTML=done.length?done.slice(0,15).map(o=>card(o,'hist')).join(''):`<div class="empty">${T('emptyHist')}</div>`;
   open.forEach(o=>seen.add(o.id));
