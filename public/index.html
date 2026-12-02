@@ -877,6 +877,91 @@ html:not(.dark) .order.focus {
     animation: none;
   }
 }
+  /* Dakka - Delivery Progress Tracker */
+
+.delivery-progress {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 18px 0;
+  padding: 16px 8px;
+  background: var(--soft);
+  border-radius: 14px;
+}
+
+.progress-step {
+  position: relative;
+  text-align: center;
+  min-width: 0;
+}
+
+.progress-step:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 15px;
+  inset-inline-start: calc(50% + 15px);
+  width: calc(100% - 30px);
+  height: 3px;
+  background: var(--line);
+}
+
+.progress-step.done::after {
+  background: #82CC0E;
+}
+
+.progress-dot {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  margin: 0 auto 8px;
+  background: var(--line);
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.progress-step.done .progress-dot,
+.progress-step.current .progress-dot {
+  background: #A3FF12;
+  color: #0B0B0B;
+}
+
+.progress-step.current .progress-dot {
+  box-shadow: 0 0 0 4px rgba(130,204,14,.25);
+}
+
+.progress-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+}
+
+.progress-step.done .progress-label,
+.progress-step.current .progress-label {
+  color: #477500;
+}
+
+html.dark .progress-step.done .progress-label,
+html.dark .progress-step.current .progress-label {
+  color: #A3FF12;
+}
+
+.delivery-cancelled {
+  background: #FEE2E2;
+  color: #991B1B;
+  padding: 12px;
+  margin: 14px 0;
+  border-radius: 12px;
+  text-align: center;
+  font-weight: 700;
+}
+
+html.dark .delivery-cancelled {
+  background: #3A1A1C;
+  color: #FF8A8A;
+}
 </style>
 </head>
 <body>
@@ -1154,7 +1239,53 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 function dayTxt(day){if(!day||day===today())return '';const t=new Date(today());const d=new Date(day);const diff=Math.round((d-t)/864e5);
   if(diff===1)return T('tomorrow');if(diff<0)return '';return d.toLocaleDateString(LANG==='he'?'he-IL':LANG==='en'?'en-GB':'ar',{weekday:'long',day:'numeric',month:'numeric'});}
 const sRatings={};function loadSRating(uid){if(!api||!api.senderRating||!uid||sRatings[uid])return;sRatings[uid]={avg:0,count:0};api.senderRating(uid).then(r=>{sRatings[uid]=r;render();}).catch(()=>{});}
-function card(o,mode){
+/* Dakka - Delivery Progress Logic */
+
+function deliveryProgress(status) {
+  const steps = [
+    'open',
+    'taken',
+    'picked',
+    'delivered'
+  ];
+
+  const translations = {
+    he: ['הוזמן', 'התקבל', 'נאסף', 'נמסר'],
+    ar: ['تم الطلب', 'تم القبول', 'تم الاستلام', 'تم التسليم'],
+    en: ['Ordered', 'Accepted', 'Picked up', 'Delivered']
+  };
+
+  const labels = translations[LANG] || translations.en;
+
+  if (status === 'cancelled') {
+    return `<div class="delivery-cancelled">
+      ❌ ${T('stCancelled')}
+    </div>`;
+  }
+
+  const current = steps.indexOf(status);
+
+  if (current === -1) return '';
+
+  return `<div class="delivery-progress">
+    ${steps.map((step, i) => `
+      <div class="progress-step ${
+        i < current || status === 'delivered'
+          ? 'done'
+          : i === current ? 'current' : ''
+      }" ${i === current ? 'aria-current="step"' : ''}>
+        <div class="progress-dot">
+          ${i < current || status === 'delivered'
+            ? '✓' : i + 1}
+        </div>
+        <span class="progress-label">
+          ${esc(labels[i])}
+        </span>
+      </div>
+    `).join('')}
+  </div>`;
+}
+  function card(o,mode){
   const privateHidden = o.privacyVersion===2 && !o.from;
   const hiddenLabel = {ar:'العنوان بعد قبول الطلب',he:'הכתובת לאחר קבלת המשלוח',en:'Address after acceptance'}[LANG];
   const st=`<span class="st ${esc(o.status)}">${T(stTxt[o.status]||'stOpen')}</span>`;
@@ -1186,7 +1317,8 @@ function card(o,mode){
   }
   return `<div id="ord-${esc(o.id)}" class="order ${mode==='open'&&!seen.has(o.id)&&!first?'new':''}">
     <div class="orow"><div><div class="rname">${esc(o.rest)}</div><div style="margin-top:4px">${st}</div></div><div class="price">₪${esc(o.price)}<small>${T('forDrv')}</small></div></div>
-    <ul class="route"><li><i></i><div>${esc(privateHidden?hiddenLabel:o.from)}</div></li><li><i></i><div>${esc(privateHidden?hiddenLabel:o.to)}</div></li></ul>
+        ${deliveryProgress(o.status)}
+        <ul class="route"><li><i></i><div>${esc(privateHidden?hiddenLabel:o.from)}</div></li><li><i></i><div>${esc(privateHidden?hiddenLabel:o.to)}</div></li></ul>
     <div class="meta">${dayTxt(o.day)?`<span class="tag cash">📅 ${esc(dayTxt(o.day))}</span>`:''}<span class="tag time">⏰ ${T('ready')} ${esc(o.time)}</span>${+o.cash?`<span class="tag cash">💵 ${T('collect')} ₪${esc(o.cash)}</span>`:''}${C(o).phone&&mode!=='open'?`<a class="tag" href="tel:${esc(C(o).phone)}" dir="ltr">📞 ${esc(C(o).phone)}</a>`:''}${o.km?`<span class="tag">🛣️ ${T('trip')} ${T('about')} ${esc(o.km)} ${T('km')}</span>`:''}${mode==='open'&&myPos&&o.fromGeo?`<span class="tag time">📍 ${Math.round(distKm(myPos,o.fromGeo)*10)/10} ${T('km')} ${T('far')}</span>`:''}<span class="tag">🕒 ${ago(o.createdAt)}</span></div>
     ${o.notes?`<div class="notes">📝 ${esc(o.notes)}</div>`:''}${acts}</div>`;
 }
