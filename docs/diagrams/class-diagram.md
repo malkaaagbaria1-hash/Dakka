@@ -17,6 +17,7 @@ classDiagram
 
     class Sender {
         +publishDelivery()
+        +selectDeliveryConfirmationMethod()
         +cancelDelivery()
         +trackDelivery()
         +rateCourier()
@@ -29,6 +30,7 @@ classDiagram
         +acceptDelivery()
         +updateStatus()
         +verifyDeliveryCode()
+        +confirmDeliveryWithoutCode()
         +viewEarnings()
         +rateSender()
     }
@@ -50,6 +52,8 @@ classDiagram
         +Float price
         +String pickupTime
         +String status
+        +String confirmationMethod
+        +DateTime deliveredAt
         +create()
         +accept()
         +updateStatus()
@@ -65,12 +69,17 @@ classDiagram
         +checkAccess()
     }
 
-    class DeliveryVerification {
-        -String deliveryCode
-        -Integer failedAttempts
-        +verifyCode()
-        +checkAttempts()
-    }
+   class DeliveryVerification {
+    -String deliveryCode
+    -Integer failedAttempts
+    -Integer maxAttempts = 5
+    +verifyCode()
+    +checkAttempts()
+    +checkConfirmationMethod()
+    +checkCourierAuthorization()
+    +checkDeliveryStatus()
+    +confirmWithoutCode()
+}
 
     class Message {
         +String messageId
@@ -167,9 +176,15 @@ classDiagram
 
 ישות PrivateDeliveryDetails מכילה כתובות מדויקות, שם איש קשר, מספר טלפון והערות פרטיות.
 
-הגישה למידע הפרטי תוגבל באמצעות הרשאות Firebase לשולח שיצר את המשלוח ולשליח ששויך אליו.
+הגישה למידע הפרטי מוגבלת באמצעות הרשאות Firebase לשולח שיצר את המשלוח, לשליח ששויך אליו ולמנהל מערכת מורשה, בהתאם להרשאות הנדרשות
 
-ישות DeliveryVerification אחראית על אימות קוד המסירה והגבלת מספר הניסיונות השגויים בצד השרת.
+ישות DeliveryVerification אחראית על בדיקת שיטת אישור המסירה, הרשאות השליח ומצב המשלוח בצד השרת.
+
+כאשר נבחרה מסירה עם קוד, המערכת נדרשת לאמת את הקוד ולהגביל את מספר הניסיונות השגויים לחמישה.
+
+כאשר נבחרה מסירה ללא קוד, המערכת נדרשת לבדוק שהאפשרות אכן נבחרה על ידי השולח ולמנוע השלמת מסירה בלתי מורשית.
+
+שיטת אישור המסירה נשמרת בישות Deliveryואינה ניתנת לשינוי לאחר פרסום המשלוח.
 
 ### תקשורת ודירוגים
 
@@ -180,7 +195,7 @@ classDiagram
 ### שירותים נוספים
 
 - Location – עדכון מיקום השליח.
-- PricingService – מנגנון המלצת מחיר הנמצא בפיתוח.
+- PricingService – מנגנון המלצת מחיר שפותח ונדרשות בדיקות נוספות לאימות תקינותו.
 - NotificationService – שירות התראות.
 - Report – דיווחים על משתמשים וטיפול בהם.
 
@@ -188,4 +203,6 @@ classDiagram
 
 התרשים מייצג מודל לוגי ותכנוני של המערכת ולא בהכרח מחלקות JavaScript הקיימות בפועל בקוד המקור.
 
-הפרדת הנתונים הפרטיים, מנגנון המלצת המחיר והשלמת שירות ההתראות הם חלק מתכנון המערכת והמשך הפיתוח.
+בוצעו שינויי אבטחה, פרטיות, תמחור והתראות בענפי הפיתוח השונים. נדרשות בדיקות נוספות ואינטגרציה בין השינויים.
+
+התרשים כולל את התכנון לתמיכה בשתי שיטות אישור המסירה, עם קוד אימות או ללא קוד. התמיכה המלאה בשתי השיטות טרם אומתה מול הגרסה העדכנית של המערכת.
