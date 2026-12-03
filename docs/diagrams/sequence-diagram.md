@@ -14,9 +14,14 @@ sequenceDiagram
     Note over S,R: Delivery creation and publication
 
     S->>UI: Enter delivery details
+    S->>UI: Select confirmation method (default: with code)
     UI->>UI: Validate delivery details
-    UI->>DB: Create public delivery document
+    UI->>DB: Create delivery with selected confirmation method
     UI->>DB: Save private delivery details
+    opt Confirmation with code selected
+        UI->>CF: Request secure code generation
+        CF->>DB: Store protected delivery code
+    end
     DB-->>UI: Delivery created successfully
     UI-->>S: Show delivery status Open
 
@@ -64,15 +69,34 @@ sequenceDiagram
         DB-->>UI: Location update
         UI-->>S: Display courier location
 
-        R->>C: Provide delivery code
-        C->>UI: Enter four-digit code
-        UI->>CF: Request delivery verification
-        CF->>DB: Read protected verification data
-        CF->>CF: Validate identity, status, code and attempts
+               alt Confirmation with code selected
+            R->>C: Provide delivery code
+            C->>UI: Enter four-digit code
+            UI->>CF: Request delivery verification with code
+        else Confirmation without code selected
+            C->>UI: Confirm delivery without code
+            UI->>CF: Request delivery confirmation without code
+        end
 
-        alt Valid code and authorized courier
-            CF->>DB: Set status Delivered in transaction
-            CF-->>UI: Delivery verified successfully
+        CF->>DB: Read protected verification data
+        CF->>CF: Validate identity, assignment, status and confirmation method
+
+        alt Unauthorized or invalid delivery status or method
+            CF-->>UI: Reject confirmation request
+            UI-->>C: Display authorization error
+
+        else Attempt limit reached for code verification
+            CF-->>UI: Reject verification request
+            UI-->>C: Display attempt limit message
+
+        else Incorrect required code
+            CF->>DB: Increment failed attempts atomically
+            CF-->>UI: Verification rejected
+            UI-->>C: Display error or attempt limit
+
+        else All required checks passed
+            CF->>DB: Set status Delivered and save delivery time in transaction
+            CF-->>UI: Delivery confirmed successfully
             UI-->>C: Delivery completed
             DB-->>UI: Real-time status update
             UI-->>S: Delivery completed
@@ -80,17 +104,8 @@ sequenceDiagram
             S->>UI: Rate courier
             UI->>DB: Save courier rating
 
-            C->>UI: Rate sender
+                       C->>UI: Rate sender
             UI->>DB: Save sender rating
-
-        else Incorrect code
-            CF->>DB: Increment failed attempts
-            CF-->>UI: Verification rejected
-            UI-->>C: Display error or attempt limit
-
-        else Unauthorized or invalid delivery status
-            CF-->>UI: Reject verification request
-            UI-->>C: Display authorization error
         end
     end
 ```
@@ -102,6 +117,7 @@ sequenceDiagram
 ### שלב 1 – פרסום משלוח
 
 השולח מזין את פרטי המשלוח באמצעות ממשק האפליקציה. המערכת בודקת את תקינות הנתונים ושומרת את המשלוח בבסיס הנתונים במצב Open.
+בעת פרסום המשלוח, השולח בוחר את שיטת אישור המסירה: עם קוד אימות או ללא קוד. ברירת המחדל המתוכננת היא מסירה עם קוד אימות. שיטת המסירה נשמרת במערכת ואינה ניתנת לשינוי לאחר פרסום המשלוח.
 
 ### שלב 2 – הצגת משלוחים זמינים
 
@@ -129,17 +145,33 @@ sequenceDiagram
 
 המערכת מאפשרת לשולח לקבל עדכוני סטטוס ולעקוב אחר מיקום השליח בהתאם להרשאות.
 
-### שלב 6 – אימות מסירה
+### שלב 6 – אישור מסירה
 
-מקבל המשלוח מוסר לשליח קוד בן ארבע ספרות.
+בהתאם לתכנון המעודכן, המערכת תומכת בשתי שיטות מתוכננות לאישור המסירה.
 
-השליח מזין את הקוד באפליקציה, והמערכת שולחת בקשת אימות ל-Cloud Functions.
+**מסירה עם קוד אימות:**
 
-האימות מתבצע בצד השרת וכולל בדיקת זהות המשתמש, שיוכו למשלוח, מצב המשלוח, תקינות הקוד ומספר הניסיונות השגויים.
+- מקבל המשלוח מוסר לשליח קוד בן ארבע ספרות.
+- השליח מזין את הקוד באפליקציה.
+- המערכת שולחת בקשת אימות ל-Cloud Functions.
+- השרת בודק את תקינות הקוד ואת מספר הניסיונות השגויים.
+- לאחר חמישה ניסיונות שגויים, ניסיונות אימות נוספים נחסמים.
 
-לאחר אימות מוצלח, מצב המשלוח משתנה ל-Delivered.
+**מסירה ללא קוד אימות:**
 
-במקרה של קוד שגוי, המערכת דוחה את הבקשה ומגבילה את מספר ניסיונות האימות לחמישה.
+- השליח מאשר את השלמת המסירה באמצעות ממשק האפליקציה.
+- השרת בודק שהשולח בחר מראש באפשרות מסירה ללא קוד.
+- השליח אינו יכול לעקוף את דרישת הקוד כאשר הוא נדרש.
+
+**בדיקות משותפות לשתי שיטות המסירה:**
+
+- אימות זהות המשתמש והרשאותיו.
+- בדיקת שיוך השליח למשלוח.
+- בדיקה שהמשתמש אינו חסום.
+- בדיקה שמצב המשלוח הוא Picked.
+- בדיקת התאמה לשיטת המסירה שנבחרה.
+
+רק לאחר השלמת כל הבדיקות הנדרשות, מצב המשלוח משתנה ל-Delivered באמצעות Transaction בצד השרת, וזמן השלמת המסירה נשמר במערכת.
 
 ### שלב 7 – דירוג
 
@@ -156,11 +188,18 @@ sequenceDiagram
 | השליח מזין קוד מסירה שגוי | המסירה אינה מאושרת ומספר הניסיונות מתעדכן |
 | המשתמש חורג ממספר ניסיונות האימות | ניסיונות נוספים נחסמים |
 | משתמש שאינו מורשה מנסה לאשר מסירה | בקשת האימות נדחית |
+| השליח מנסה לאשר מסירה ללא קוד כאשר נדרש קוד | בקשת אישור המסירה נדחית |
+| השליח מנסה לשנות את שיטת המסירה שנבחרה | הפעולה נדחית |
+| השליח מנסה להשלים מסירה לפני איסוף המשלוח | בקשת אישור המסירה נדחית |
+| משתמש חסום מנסה להשלים מסירה | הפעולה נדחית בהתאם להרשאות |
+| נבחרה מסירה ללא קוד וכל בדיקות ההרשאה הצליחו | המסירה מאושרת בהתאם לתכנון המערכת |
 
 ## הערת תכנון
 
 התרשים מתאר את התהליך המתוכנן במערכת, לרבות רכיבים קיימים ורכיבים הנמצאים בתהליך שיפור ופיתוח.
 
-הפרדת המידע הציבורי והפרטי נמצאת בתהליך פיתוח.
+בוצעו שינויי אבטחה ופרטיות והפרדה בין מידע ציבורי למידע פרטי בענפי הפיתוח השונים. נדרשות בדיקות נוספות ואינטגרציה בין השינויים.
 
-נדרשות בדיקות נוספות של הרשאות, מעקב מיקום, פעולות מקביליות ופריסת שירותי השרת בסביבת הייצור.
+התרשים כולל שתי שיטות מתוכננות לאישור המסירה: עם קוד אימות או ללא קוד. התמיכה המלאה בשתי השיטות טרם אומתה מול הגרסה העדכנית בענף main.
+
+נדרשות בדיקות נוספות של אימות מסירה, הרשאות, מעקב מיקום, פעולות מקביליות, התראות ופריסת שירותי השרת בסביבת הייצור.
