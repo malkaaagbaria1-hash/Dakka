@@ -1,84 +1,72 @@
-# Dakka – פלטפורמת משלוחים
+# Dakka | דקה | دقّة
 
-> **Dakka** (דקה): כותבים את המשלוח פעם אחת, ותוך דקות יש שליח.
->
-> 🌐 **האפליקציה:** https://dakka-app.web.app
+A multilingual delivery platform connecting restaurants and independent couriers.
 
-**English:** Dakka is a delivery platform that connects senders (restaurants, shops and individuals) with independent couriers. A sender posts a delivery, every courier is alerted instantly, and the first one to accept takes it. Built as a PWA with Firebase (Firestore, Auth, Hosting, Cloud Functions), in Arabic, Hebrew and English.
+![Dakka logo](public/dakka-logo.svg)
 
----
+**Status:** development / pre-release. [Live site](https://dakka-app.web.app/) (older deployed version); this repository contains an unreleased green redesign and security upgrade.
 
-## הרעיון
-Dakka מחברת בין **מזמין** (מסעדה, חנות או אדם פרטי) לבין **שליחים עצמאיים**. המזמין מפרסם משלוח, הוא מגיע לכל השליחים, והשליח הראשון שמאשר מקבל אותו. במקום לחפש שליח בקבוצות וואטסאפ, הכול במקום אחד.
+## Product
+Restaurants create delivery requests; couriers discover nearby jobs and accept one; both parties can track progress and communicate. The PWA supports Arabic, Hebrew and English.
 
-## פיצ׳רים
+| Role | Capabilities implemented in the candidate |
+|---|---|
+| Restaurant | Create and manage own deliveries, tracking, chat, delivery code, rating |
+| Courier | Discover eligible jobs, accept, navigate, update status, earnings history |
+| Admin | Dashboard, reports and account blocking |
 
-**למזמין**
-- יצירת משלוח: כתובת איסוף ומסירה, יום ושעה (משלוח מתוזמן), מחיר, סכום לגבייה והערות.
-- מחיר מוצע לפי מרחק, זכירת כתובות וכפתור «הזמן שוב».
-- מספר השליחים הזמינים עכשיו.
-- שיתוף המשלוח בוואטסאפ עם קישור שפותח אותו ישירות.
-- **מעקב חי אחרי השליח על המפה.**
-- קוד מסירה סודי בן 4 ספרות; השליח לא יכול לסגור את המשלוח בלעדיו.
-- ביטול לפני איסוף, צ׳אט עם השליח, דירוג והעתקת מספר לתשלום ידני ב-Bit.
-- התראה בכל שלב: קבלה, איסוף ומסירה.
+Payments are manual via Bit; there is no integrated payment gateway. Push notifications and server-side delivery confirmation depend on Cloud Functions. Account roles are self-selected, not verified business identities.
 
-**לשליח**
-- מסך עבודה בסגנון Wolt: מפה, רווחים היום, מזומן שנגבה, רמת ביקוש באזור וכפתור «להתחיל לעבוד».
-- משלוחים לפי קרבה, עם צליל ורטט לכל משלוח חדש.
-- ניווט ב-Waze או Google Maps, היסטוריית רווחים ודירוג המזמין.
-
-**כללי**
-- חשבונות עם אימייל וסיסמה, אימות מייל ושחזור סיסמה.
-- ערבית, עברית ואנגלית (בחירת שפה בפתיחה הראשונה).
-- מצב יום, לילה ואוטומטי; התקנה למסך הבית (PWA).
-- דף תנאי שימוש ופרטיות.
-- **ממשק ניהול** (בנפרד): סטטיסטיקות, גרף של 7 ימים, שליחים פעילים, דיווחים וחסימת משתמשים.
-
-## אבטחה (Firestore Security Rules)
-- מספרי טלפון וקוד המסירה שמורים במסמכים נפרדים שרק הצדדים במשלוח רואים.
-- קבלת משלוח מתבצעת ב-Transaction, כך ששני שליחים לא יכולים לקחת אותו משלוח.
-- אי אפשר לסגור משלוח בלי קוד מסירה נכון (נבדק בשרת).
-- דירוג פעם אחת בלבד, מוגן מפני זיוף.
-- משתמש חסום לא יכול לפרסם, לקבל משלוחים או לשלוח הודעות.
-- ממשק הניהול נעול לחשבון Google אחד.
-
-## טכנולוגיות
-- **Frontend:** HTML + JavaScript (קובץ אחד, ללא framework), PWA.
-- **Backend:** Firebase: Firestore (realtime), Authentication, Hosting, Cloud Functions (התראות).
-- **מפות:** Leaflet + OpenStreetMap; המרת כתובות דרך Nominatim.
-- **מובייל:** מוכן להמרה ל-Android / iOS עם Capacitor.
-
-## מבנה הפרויקט
-```
-public/
-  index.html                האפליקציה (ממשק, לוגיקה ותרגומים)
-  db.js                     כל התקשורת עם Firebase
-  terms.html                תנאי שימוש ופרטיות
-  firebase-config.js        הגדרות הפרויקט
-  firebase-messaging-sw.js  קבלת התראות ברקע
-  manifest.json, icon-*     התקנה לטלפון
-functions/index.js          שליחת התראות (דורש תוכנית Blaze)
-firestore.rules             כללי אבטחה
-firebase.json               הגדרות פריסה
+## Architecture
+```mermaid
+flowchart TD
+  R[Restaurant PWA] --> D[Firebase client adapter]
+  C[Courier PWA] --> D
+  D --> A[Firebase Authentication]
+  D --> F[Cloud Firestore]
+  F --- S[Security rules]
+  D --> B[Cloud Functions]
+  B --> F
+  B --> N[Firebase Cloud Messaging]
 ```
 
-## הרצה ופריסה
-```bash
-npm install -g firebase-tools
-firebase login
-firebase deploy --only hosting,firestore,functions --project rido-d38ec
+## Repository layout
+```text
+public/        PWA, admin UI, Firebase adapter, assets
+functions/     Server functions and migration script
+tests/         Syntax and role-isolation tests
+docs/          Proposal, requirements and design
+.github/       Continuous integration
+firestore.rules  Database access policy
+firebase.json    Hosting and emulator configuration
+UPGRADE.md       Migration and release requirements
 ```
-להרצה מקומית: ראו `UPGRADE.md` (Firebase Emulators).
 
-## בפיתוח
-- התראות כשהאפליקציה סגורה ואימות ב-SMS (דורש Blaze).
-- תשלום בכרטיס אשראי באפליקציה.
-- פרסום ב-Google Play וב-App Store.
-- דומיין ייעודי.
+## Local development (no billing required)
+Use Node.js 20, Java and Firebase CLI. From the repository root:
+```sh
+npm install
+npm test
+firebase emulators:start --only hosting,auth,firestore --project demo-dakka
+```
+Open http://127.0.0.1:5000. Emulator UI: http://127.0.0.1:4000. Use test accounts only. This configuration does not start Functions; server-side confirmation and push are not validated. Do not use the standalone admin page for local testing because it can connect to the configured real project.
 
----
-פיתוח: מוחמד פדוס · Muhammad Fadous
+## Testing
+```sh
+npm install --save-dev @firebase/rules-unit-testing@3 firebase@10
+firebase emulators:exec --only firestore --project demo-dakka "node tests/roles.cjs"
+```
+Syntax checks and role isolation passed on the developer's local machine on December 4, 2026. Full delivery integration, device notifications and production migration remain unverified. Dependency audit warnings require review; do not force major upgrades blindly.
 
-## Security upgrade
-See `UPGRADE.md` for migration, tests and deployment prerequisites.
+## Deployment policy
+Do not deploy this candidate to production as-is or deploy only its HTML. The upgraded client, rules and Functions are coupled. Production Functions require billing; the current project uses Spark. See [UPGRADE.md](UPGRADE.md) for backup, migration and release checks. A Spark-compatible version or a design-only port onto a verified production baseline is separate work.
+
+## Documentation
+- [Proposal](docs/01-proposal.md)
+- [Requirements](docs/03-requirements.md)
+- [System design](docs/04-design.md)
+- [Original Hebrew overview](docs/README-he.md)
+- [Release checklist](docs/RELEASE-CHECKLIST.md)
+
+## Team
+Developed collaboratively by the Dakka project team. Repository is private; no license or public redistribution permission is assumed.
