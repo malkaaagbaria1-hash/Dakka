@@ -11,11 +11,11 @@ Restaurants create delivery requests; couriers discover nearby jobs and accept o
 
 | Role | Capabilities implemented in the candidate |
 |---|---|
-| Restaurant | Create and manage own deliveries, tracking, chat, delivery code, rating |
+| Restaurant | Create and manage own deliveries, tracking, chat, manual delivery confirmation, rating |
 | Courier | Discover eligible jobs, accept, navigate, update status, earnings history |
 | Admin | Dashboard, reports and account blocking |
 
-Payments are manual via Bit; there is no integrated payment gateway. Push notifications and server-side delivery confirmation depend on Cloud Functions. Account roles are self-selected, not verified business identities.
+Payments are manual via Bit; there is no integrated payment gateway. Spark edition: foreground notifications only; courier requests completion and the owning sender verifies delivery manually. Background push and hard deletion are disabled. Account roles are self-selected, not verified business identities.
 
 ## Architecture
 ```mermaid
@@ -70,3 +70,5 @@ Do not deploy this candidate to production as-is or deploy only its HTML. The up
 
 ## Team
 Developed collaboratively by the Dakka project team. Repository is private; no license or public redistribution permission is assumed.
+
+See [Spark deployment notes](docs/SPARK.md) before any production deployment.

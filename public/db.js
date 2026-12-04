@@ -8,7 +8,6 @@ export async function connect() {
   const { initializeApp } = await SDK('app');
   const A = await SDK('auth');
   const fs = await SDK('firestore');
-  const F = await SDK('functions');
   const localTest = ['localhost', '127.0.0.1'].includes(location.hostname);
 
 const app = initializeApp(localTest
@@ -16,8 +15,6 @@ const app = initializeApp(localTest
   : firebaseConfig);
 
 const auth = A.getAuth(app);
-const functions = F.getFunctions(app, 'europe-west1');
-if (localTest) F.connectFunctionsEmulator(functions, '127.0.0.1', 5001);
 
 if (localTest) {
   A.connectAuthEmulator(auth, 'http://127.0.0.1:9099');
@@ -45,7 +42,7 @@ await A.setPersistence(auth, A.browserLocalPersistence);
     get uid() { return uid(); },
     get account() { return acct(); },
     get role() { return role; },
-    pushReady: !!(vapidKey && !vapidKey.startsWith('PASTE')),
+    pushReady: false,
     // إنشاء حساب: بنربط الهوية المؤقتة بإيميل وكلمة سر (نفس الـ uid، فالطلبات القديمة بتضل)
     async signUp(email, pass, profile) {
       const cred = A.EmailAuthProvider.credential(email, pass);
@@ -124,7 +121,8 @@ await A.setPersistence(auth, A.browserLocalPersistence);
     // استلمت / وصّلت. "وصّلت" بتنقبل بس مع كود التسليم الصح (السيرفر بيفحص)
     // استلمت / وصّلت (بدون كود: المرسل بيبلّغ إذا في مشكلة)
     async step(id, status, code) {
-      if (status === 'delivered') return (await F.httpsCallable(functions,'deliverOrder')({id,code})).data;
+      if (status === 'requestDelivery') return fs.updateDoc(pub(id), { deliveryRequestedAt: Date.now() });
+      if (status === 'delivered') return fs.updateDoc(pub(id), { status: 'delivered', deliveredAt: Date.now() });
       if (status !== 'picked') throw new Error('Invalid status');
       return fs.updateDoc(pub(id), { status, [status + 'At']: Date.now() });
     },
@@ -225,53 +223,8 @@ await A.setPersistence(auth, A.browserLocalPersistence);
     async isBlocked() {
       try { const s = await fs.getDoc(fs.doc(db, 'blocked', uid())); return s.exists(); } catch (e) { return false; }
     },
-    async del(id) {
-      const b = fs.writeBatch(db);
-      b.delete(priv(id));
-      b.delete(secret(id));
-      b.delete(pub(id));
-      await b.commit();
-    },
-    // إشعارات للمرسل حتى لو التطبيق مسكّر
-async enablePush(asCourier) {
-  if (!('Notification' in window) || !('serviceWorker' in navigator)) return 'unsupported';
-
-  const { getMessaging, getToken, isSupported, onMessage } = await SDK('messaging');
-
-  if (!(await isSupported())) return 'unsupported';
-  if (!vapidKey || vapidKey.startsWith('PASTE')) return 'noKey';
-
-  const perm = await Notification.requestPermission();
-  if (perm !== 'granted') return 'denied';
-
-  const reg = await navigator.serviceWorker.register(
-    'firebase-messaging-sw.js?c=' + encodeURIComponent(JSON.stringify(firebaseConfig))
-  );
-
-  const messaging = getMessaging(app);
-const token = await getToken(messaging, {
-  vapidKey,
-  serviceWorkerRegistration: reg
-});
-  let lang = 'ar';
-  try {
-    lang = localStorage.getItem('shlihli-lang') || 'ar';
-  } catch (e) {}
-
-  const data = {
-    token,
-    lang,
-    updatedAt: Date.now()
-  };
-
-  data.courier = role === 'drv' && !!asCourier;
-  if (role !== 'drv') data.pos = null;
-
-  await fs.setDoc(fs.doc(db, 'tokens', uid()), data, { merge: true });
-
-  onMessage(messaging, () => {});
-  return 'ok';
-},
+    async del() { throw new Error('Deletion requires controlled maintenance'); },
+    async enablePush() { return 'unsupported'; },
     async disablePush() {
       await fs.deleteDoc(fs.doc(db, 'tokens', uid()));
     }

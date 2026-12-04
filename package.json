@@ -2,20 +2,22 @@
   "name": "dakka",
   "private": true,
   "scripts": {
-    "deploy": "firebase deploy",
+    "deploy": "firebase deploy --only firestore:rules,hosting",
     "app:setup": "npx cap add ios && npx cap add android",
     "app:sync": "npx cap sync",
     "app:ios": "npx cap open ios",
     "app:android": "npx cap open android",
     "test": "node tests/check-syntax.cjs",
-    "emulate": "firebase emulators:start --project demo-dakka"
+    "emulate": "firebase emulators:start --only auth,firestore,hosting --project demo-dakka"
   },
   "devDependencies": {
-    "@capacitor/cli": "^6.1.0"
+    "@capacitor/cli": "^6.1.0",
+    "@firebase/rules-unit-testing": "^3.0.4",
+    "firebase": "^10.14.1"
   },
   "dependencies": {
+    "@capacitor/android": "^6.1.0",
     "@capacitor/core": "^6.1.0",
-    "@capacitor/ios": "^6.1.0",
-    "@capacitor/android": "^6.1.0"
+    "@capacitor/ios": "^6.1.0"
   }
 }

@@ -332,7 +332,9 @@ async function connect() {
   const V = '10.12.2', SDK = n => import(`https://www.gstatic.com/firebasejs/${V}/firebase-${n}.js`);
   const { initializeApp } = await SDK('app');
   const A = await SDK('auth'); const fs = await SDK('firestore');
-  const app = initializeApp(firebaseConfig); const auth = A.getAuth(app); const db = fs.getFirestore(app);
+  const localTest = ['localhost','127.0.0.1'].includes(location.hostname);
+  const app = initializeApp(localTest ? {...firebaseConfig,projectId:'demo-dakka',apiKey:'demo-key'} : firebaseConfig); const auth = A.getAuth(app); const db = fs.getFirestore(app);
+  if(localTest){A.connectAuthEmulator(auth,'http://127.0.0.1:9099');fs.connectFirestoreEmulator(db,'127.0.0.1',8080);}
   const docs = s => s.docs.map(d => ({ id: d.id, ...d.data() }));
   return {
     onUser: cb => A.onAuthStateChanged(auth, cb),
@@ -395,7 +397,7 @@ function render() {
     <td class="mini">${ago(o.createdAt)}</td>
     <td><div class="act">
       <button class="btn" data-phone="${esc(o.id)}">📞</button>
-      <button class="btn red" data-del="${esc(o.id)}">محي</button>
+      
       ${isBlocked(o.by) ? '' : `<button class="btn ink" data-block="${esc(o.by)}" data-name="${esc(o.byName)}">حظر صاحب الطلب</button>`}
       ${o.courier && !isBlocked(o.courier) ? `<button class="btn ink" data-block="${esc(o.courier)}" data-name="${esc(o.courierName)}">حظر المرسل</button>` : ''}
     </div></td></tr>`).join('') : `<tr><td colspan="7" class="empty">ما في طلبات</td></tr>`;
@@ -403,7 +405,7 @@ function render() {
   $('reports').innerHTML = reports.length ? reports.map(r => { const o = orders.find(x => x.id === r.orderId);
     return `<div style="padding:10px 0;border-bottom:1px solid var(--line)"><b>${esc(r.reason)}</b>
       <div class="mini">${ago(r.at)} · طلب: ${o ? esc(o.rest) + ' (' + esc(o.from) + ' ← ' + esc(o.to) + ')' : 'انمحى'}</div>
-      <div class="act" style="margin-top:6px">${o ? `<button class="btn red" data-del="${esc(o.id)}">محي الطلب</button>` : ''}<button class="btn" data-delrep="${esc(r.id)}">تم ✓</button></div></div>`; }).join('') : '<div class="empty">ما في بلاغات 👍</div>';
+      <div class="act" style="margin-top:6px">${o ? `` : ''}<button class="btn" data-delrep="${esc(r.id)}">تم ✓</button></div></div>`; }).join('') : '<div class="empty">ما في بلاغات 👍</div>';
 
   $('blocked').innerHTML = blocked.length ? blocked.map(b => `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)"><span><b>${esc(b.name || b.id.slice(0, 8))}</b><div class="mini">${esc(b.reason)}</div></span><button class="btn" data-unblock="${esc(b.id)}">فك الحظر</button></div>`).join('') : '<div class="empty">محدا محظور</div>';
 }

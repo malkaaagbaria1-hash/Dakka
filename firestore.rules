@@ -66,6 +66,22 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'pickedAt']))
         ||
         
+        // Spark: courier requests completion; only the owning restaurant confirms.
+        (courier() && resource.data.privacyVersion == 2 && resource.data.courier == request.auth.uid
+          && resource.data.status == 'picked' && !('deliveryRequestedAt' in resource.data)
+          && request.resource.data.deliveryRequestedAt is int
+          && request.resource.data.deliveryRequestedAt >= request.time.toMillis()-300000
+          && request.resource.data.deliveryRequestedAt <= request.time.toMillis()+300000
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deliveryRequestedAt']))
+        ||
+        (restaurant() && resource.data.privacyVersion == 2 && resource.data.by == request.auth.uid
+          && resource.data.status == 'picked' && resource.data.deliveryRequestedAt is int
+          && request.resource.data.status == 'delivered'
+          && request.resource.data.deliveredAt is int
+          && request.resource.data.deliveredAt >= request.time.toMillis()-300000
+          && request.resource.data.deliveredAt <= request.time.toMillis()+300000
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','deliveredAt']))
+        ||
         // صاحب الطلب بيقيّم المرسل مرة وحدة بعد التسليم (1 لـ 5)
         (restaurant() && resource.data.by == request.auth.uid
           && resource.data.status == 'delivered'
@@ -93,9 +109,7 @@ service cloud.firestore {
       );
 
       // صاحب الطلب بيحذف طلبه إذا لسا ما انقبل أو بعد ما انوصل
-      allow delete: if isAdmin() || (restaurant()
-        && resource.data.by == request.auth.uid
-        && resource.data.status in ['open', 'delivered', 'cancelled']);
+      allow delete: if false;
 
       // أرقام التلفون: بس صاحب الطلب والمرسل اللي أخذ الطلب بيشوفوها
       match /private/{doc} {
@@ -110,7 +124,7 @@ service cloud.firestore {
           && str(request.resource.data.courierPhone,20)     
           && orderAfter(id).courier == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['courierPhone']);
-        allow delete: if isAdmin() || (restaurant() && order(id).by == request.auth.uid && order(id).status in ['open','delivered','cancelled'] && !existsAfter(orderPath(id)));
+        allow delete: if false;
       }
 
       // كود التسليم: بس صاحب الطلب بيشوفه (المرسل لازم ياخده من المستلم)
@@ -120,7 +134,7 @@ service cloud.firestore {
          && request.resource.data.keys().hasOnly(['code'])
 && request.resource.data.code is string
 && request.resource.data.code.matches('^[0-9]{4}$');
-        allow delete: if isAdmin() || (restaurant() && order(id).by == request.auth.uid && order(id).status in ['open','delivered','cancelled'] && !existsAfter(orderPath(id)));
+        allow delete: if false;
       }
 
       match /secret/attempts {
@@ -129,7 +143,7 @@ service cloud.firestore {
 
       // موقع المرسل المباشر: المرسل بيكتب وهو بالطريق، وصاحب الطلب بيشوف
       match /live/{doc} {
-        allow read: if verified() && party(id);
+        allow read: if verified() && party(id) && order(id).status in ['taken','picked'];
         allow write: if courier() && notBlocked() && order(id).courier == request.auth.uid
           && order(id).status in ['taken', 'picked']
           && request.resource.data.keys().hasOnly(['lat', 'lng', 'at'])

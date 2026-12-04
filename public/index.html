@@ -1898,6 +1898,7 @@ function deliveryProgress(status) {
     `).join('')}
   </div>`;
 }
+  function sparkText(key){return ({ar:{waiting:'بانتظار تأكيد المطعم',request:'طلب تأكيد التسليم',confirm:'تأكيد التسليم بعد التحقق',question:'هل تحققت من التسليم الفعلي؟'},he:{waiting:'ממתין לאישור השולח',request:'בקשת אישור מסירה',confirm:'אישור מסירה לאחר בדיקה',question:'האם וידאת שהמשלוח נמסר?'},en:{waiting:'Waiting for sender confirmation',request:'Request delivery confirmation',confirm:'Confirm verified delivery',question:'Have you verified actual delivery?'}}[LANG]||{})[key]||key;}
   function card(o,mode){
   const privateHidden = o.privacyVersion===2 && !o.from;
   const hiddenLabel = {ar:'العنوان بعد قبول الطلب',he:'הכתובת לאחר קבלת המשלוח',en:'Address after acceptance'}[LANG];
@@ -1909,14 +1910,14 @@ function deliveryProgress(status) {
   else if(mode==='job'){
     acts=`<div class="acts"><a class="btn ghost" href="${o.status==='taken'?waze(o):'https://waze.com/ul?q='+encodeURIComponent(o.to)+'&navigate=yes'}" target="_blank" rel="noopener">🧭 ${T('waze')}</a><a class="btn ghost" href="${gmaps(o)}" target="_blank" rel="noopener">${T('map')}</a></div>`;
     if(o.status==='taken')acts+=`<div class="acts"><button class="btn main" data-step="picked" data-id="${esc(o.id)}">${T('picked')}</button></div>`;
-    else if(o.status==='picked')acts+=`<div class="acts"><button class="btn ok" data-step="delivered" data-id="${esc(o.id)}">${T('delivered')}</button></div>`;
+    else if(o.status==='picked')acts+=o.deliveryRequestedAt?`<div class="notes">${sparkText('waiting')}</div>`:`<div class="acts"><button class="btn ok" data-step="requestDelivery" data-id="${esc(o.id)}">${sparkText('request')}</button></div>`;
     acts+=`<div class="acts"><button class="btn ghost" data-chat="${esc(o.id)}">${T('chat')}</button></div><button class="rep" data-report="${esc(o.id)}">${T('report')}</button>`;
   } else if(mode==='hist'){
     if(o.courierRating)acts=`<div class="rate">${T('ratedS')} <span class="stars">${'⭐'.repeat(o.courierRating)}</span></div>`;
     else acts=`<div class="rate">${T('rateS')} <span>${[1,2,3,4,5].map(n=>`<button data-srate="${n}" data-id="${esc(o.id)}" aria-label="${n}">☆</button>`).join('')}</span></div>`;
   } else if(mode==='mine'){
     if(o.courier)loadRating(o.courier);
-    if(codes[o.id] && !['delivered','cancelled'].includes(o.status))acts+=`<div class="notes">${T('codeLbl')}: <b dir="ltr">${esc(codes[o.id])}</b><br>${T('codeHint')}</div>`;
+    if(o.status==='picked' && o.deliveryRequestedAt)acts+=`<div class="acts"><button class="btn ok" data-step="delivered" data-id="${esc(o.id)}">${sparkText('confirm')}</button></div>`;
     if(o.status==='open')acts+=`<div class="acts"><a class="btn wa" href="${waShare(o)}" target="_blank" rel="noopener">${T('waShare')}</a></div>`;
     if(o.courier)acts+=`<div class="who"><div class="av">${esc(nameOf(o.courier)[0])}</div><span>${T('by')} <b>${esc(nameOf(o.courier))}</b> ${starTxt(ratings[o.courier])}</span>${C(o).courierPhone?`<a class="tag" href="tel:${esc(C(o).courierPhone)}" dir="ltr" style="margin-inline-start:auto">📞 ${esc(C(o).courierPhone)}</a>`:''}</div>`;
     if(o.courier&&['taken','picked'].includes(o.status))acts+=`<div class="acts"><button class="btn ghost" data-track="${esc(o.id)}">${T('trkBtn')}</button><button class="btn ghost" data-chat="${esc(o.id)}">${T('chat')}</button></div>`;
@@ -1924,8 +1925,8 @@ function deliveryProgress(status) {
     if(o.courier&&C(o).courierPhone&&o.status!=='cancelled')acts+=`<div class="acts"><button class="btn bit" data-bit="${esc(o.id)}">${T('bitBtn')}</button></div>`;
     if(o.status==='cancelled')acts+=`<div class="notes">❌ ${T('youCancelled')}${o.cancelReason?': '+esc(o.cancelReason):''}</div>`;
     if(o.status==='taken')acts+=`<div class="acts"><button class="btn red" data-cancel="${esc(o.id)}">${T('cancelBtn')}</button></div>`;
-    if(o.status==='delivered'||o.status==='cancelled')acts+=`<div class="acts"><button class="btn ghost" data-again="${esc(o.id)}">${T('reorder')}</button><button class="btn red" data-del="${esc(o.id)}">${T('del')}</button></div>`;
-    else if(o.status==='open')acts+=`<div class="acts"><button class="btn red" data-del="${esc(o.id)}">${T('del')}</button></div>`;
+    if(o.status==='delivered'||o.status==='cancelled')acts+=`<div class="acts"><button class="btn ghost" data-again="${esc(o.id)}">${T('reorder')}</button></div>`;
+    else if(o.status==='open')acts+=`<div class="acts"><button class="btn red" data-cancel="${esc(o.id)}">${T('cancelBtn')}</button></div>`;
     if(o.courier)acts+=`<button class="rep" data-report="${esc(o.id)}">${o.status==='delivered'?T('problem'):T('report')}</button>`;
   }
   return `<div id="ord-${esc(o.id)}" class="order ${mode==='open'&&!seen.has(o.id)&&!first?'new':''}">
@@ -2617,7 +2618,7 @@ document.addEventListener('click',async e=>{
   const tk=e.target.closest('[data-take]');
   if(tk){if(needVerify())return;if(!adultOk())return;tk.disabled=true;try{const r=await api.take(tk.dataset.take,profile);toast(r?T('gotIt'):T('taken'));if(!r)tk.disabled=false;}catch(err){console.error(err);toast(T('taken'));tk.disabled=false;}return;}
   const sp=e.target.closest('[data-step]');
-  if(sp){let code;if(sp.dataset.step==='delivered'){code=prompt(T('needCode'));if(code===null)return;if(!/^\d{4}$/.test(code.trim())){toast(T('needCode'));return;}code=code.trim();}
+  if(sp){let code;if(sp.dataset.step==='delivered'&&!confirm(sparkText('question')))return;
     sp.disabled=true;try{const result=await api.step(sp.dataset.id,sp.dataset.step,code);if(result&&result.success===false){toast(T('badCode'));sp.disabled=false;}}catch(err){console.error(err);toast(T(err.code==='functions/resource-exhausted'?'tooManyAttempts':'errSend'));sp.disabled=false;}return;}
   const rt=e.target.closest('[data-rate]');
   if(rt){const o=allOrders().find(x=>x.id===rt.dataset.id);if(!o)return;rt.parentNode.querySelectorAll('button').forEach(b=>b.disabled=true);
@@ -2649,7 +2650,7 @@ $('form').addEventListener('submit',async e=>{e.preventDefault();unlock();if(!ap
     const [fg,tg]=await Promise.all([geo(v('fFrom')),geo(v('fTo'))]);
     const r=await api.add({rest:v('fRest'),from:v('fFrom'),to:v('fTo'),time:v('fTime'),day:v('fDay')||today(),price:Math.round(+v('fPrice')),cash:Math.round(+v('fCash')||0),
       notes:v('fNotes'),status:'open',by:me,byName:profile.name,courier:null,createdAt:Date.now(),fromGeo:fg||null,toGeo:tg||null,km:roadKm(fg,tg)},{phone:v('fPhone')||profile.phone});
-    ['fTo','fPrice','fCash','fNotes','fPhone'].forEach(id=>$(id).value='');$('hint').classList.add('hide');toast(T('sent'));try{if(api.enablePush&&'Notification'in window&&Notification.permission!=='denied')api.enablePush(false).catch(()=>{});}catch(_){}}
+    ['fTo','fPrice','fCash','fNotes','fPhone'].forEach(id=>$(id).value='');$('hint').classList.add('hide');toast(T('sent'));try{if(api.pushReady&&api.enablePush&&'Notification'in window&&Notification.permission!=='denied')api.enablePush(false).catch(()=>{});}catch(_){}}
   catch(err){console.error(err);toast(T('errSend'));}
   b.disabled=false;b.textContent=T('send');});
 /* Dakka - Remove legacy shared address data */
@@ -2669,7 +2670,7 @@ async function loadContacts(){if(!api)return;
   for(const o of allOrders()){const mineO=o.by===me,job=o.courier===me;if(!mineO&&!job)continue;
     const key=o.id+':'+(o.courier||'');if(loadingC[key])continue;loadingC[key]=1;
     api.contact(o.id).then(c=>{contacts[o.id]=c;render();}).catch(()=>{delete loadingC[key];});
-    if(mineO&&api.code)api.code(o.id).then(c=>{codes[o.id]=c;render();}).catch(()=>{});
+    
   }}
 $('pushBtn').onclick=async()=>{if(!api)return;const b=$('pushBtn');b.disabled=true;
   try{const r=await api.enablePush(true);const m={ok:'pushOk',denied:'pushDenied',unsupported:'pushNo',noKey:'pushKey'}[r]||'errSend';toast(T(m));if(r==='ok'){b.textContent=T('pushOk');try{localStorage.setItem('shlihli-push','1');}catch(_){}}else b.disabled=false;}
@@ -3236,7 +3237,7 @@ renderNotifications();$('status').classList.add('hide');if(api.pushReady&&(!api.
         ],
         [
           'איך משלימים משלוח?',
-          'לאחר המסירה הזן את קוד האימות שקיבלת מהלקוח.'
+          'לאחר המסירה בקש אישור מהשולח, שיאמת ויאשר את המסירה.'
         ],
         [
           'המפה לא עובדת',
@@ -3268,7 +3269,7 @@ renderNotifications();$('status').classList.add('hide');if(api.pushReady&&(!api.
         ],
         [
           'كيف أكمل الطلب؟',
-          'أدخل رمز التسليم الذي حصلت عليه من المستلم.'
+          'اطلب تأكيد التسليم بعد التوصيل، ويتحقق صاحب الطلب من التسليم ويؤكده.'
         ],
         [
           'الخريطة لا تعمل',
@@ -3300,7 +3301,7 @@ renderNotifications();$('status').classList.add('hide');if(api.pushReady&&(!api.
         ],
         [
           'How do I complete a delivery?',
-          'Enter the verification code provided by the recipient.'
+          'Request confirmation after delivery; the sender independently verifies and confirms.'
         ],
         [
           'The map is not working',
