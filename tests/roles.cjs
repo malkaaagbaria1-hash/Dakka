@@ -31,6 +31,15 @@ const { readFileSync } = require('node:fs');
  await assertFails(getDoc(doc(x,'orders','one')));
  await assertFails(getDoc(doc(env.authenticatedContext('a',{email_verified:false}).firestore(),'orders','one')));
  await assertSucceeds(updateDoc(doc(d,'orders','one'),{status:'taken',courier:'d',courierName:'d',takenAt:1}));
- console.log('Role isolation tests passed');
+ await assertSucceeds(updateDoc(doc(d,'orders','one'),{status:'picked',pickedAt:Date.now()}));
+ await assertFails(updateDoc(doc(d,'orders','one'),{status:'delivered',deliveredAt:Date.now()}));
+ await assertFails(updateDoc(doc(a,'orders','one'),{status:'delivered',deliveredAt:Date.now()}));
+ await assertFails(updateDoc(doc(c,'orders','one'),{deliveryRequestedAt:Date.now()}));
+ await assertSucceeds(updateDoc(doc(d,'orders','one'),{deliveryRequestedAt:Date.now()}));
+ await assertFails(updateDoc(doc(b,'orders','one'),{status:'delivered',deliveredAt:Date.now()}));
+ await assertFails(updateDoc(doc(d,'orders','one'),{status:'delivered',deliveredAt:Date.now()}));
+ await assertSucceeds(updateDoc(doc(a,'orders','one'),{status:'delivered',deliveredAt:Date.now()}));
+ await assertFails(deleteDoc(doc(a,'orders','one')));
+ console.log('Role isolation and Spark delivery tests passed');
  } finally {await env.cleanup();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
