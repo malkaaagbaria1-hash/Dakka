@@ -24,9 +24,15 @@ service cloud.firestore {
     function order(id)      { return get(orderPath(id)).data; }
     function orderAfter(id) { return getAfter(orderPath(id)).data; }
     function party(id)      { return (restaurant() && order(id).by == request.auth.uid) || (courier() && order(id).courier == request.auth.uid); }
-    // الإدارة: بس حساب Google تبع صاحب Dakka
-    function isAdmin()      { return request.auth != null && request.auth.token.email == 'muhammadfadous28@gmail.com' && request.auth.token.email_verified == true; }
-    // مستخدم محظور ما بيقدر ينشر، ولا ياخذ طلب، ولا يبعت بالشات
+// الإدارة: حسابات Google المصرح لها فقط
+function isAdmin() {
+    return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in [
+            'muhammadfadous28@gmail.com',
+            'malkaaagbaria1@gmail.com'
+        ];
+}    // مستخدم محظور ما بيقدر ينشر، ولا ياخذ طلب، ولا يبعت بالشات
     function notBlocked()   { return !exists(/databases/$(database)/documents/blocked/$(request.auth.uid)); }
 
     match /orders/{id} {
