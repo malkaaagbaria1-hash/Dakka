@@ -288,8 +288,7 @@ select:focus-visible {
 
   <section id="loginBox" class="card login">
     <h2>🔐 دخول الإدارة</h2>
-    <p class="mini">بس حساب Google تبع صاحب Dakka بيقدر يفوت هون.</p>
-    <button class="btn" id="login">الدخول بحساب Google</button>
+<p class="mini">الدخول متاح فقط لحسابات Google المصرح لها بإدارة Dakka.</p>    <button class="btn" id="login">الدخول بحساب Google</button>
   </section>
 
   <section id="app" class="hide">
@@ -318,8 +317,10 @@ select:focus-visible {
 
 <script type="module">
 import { firebaseConfig } from './firebase-config.js';
-const ADMIN_EMAIL = 'muhammadfadous28@gmail.com';   // حساب الإدارة الوحيد (نفسه موجود بقواعد الحماية)
-const $ = id => document.getElementById(id);
+const ADMIN_EMAILS = [
+    'muhammadfadous28@gmail.com',
+    'malkaaagbaria1@gmail.com'
+];const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = t => { const e = $('toast'); e.textContent = t; e.classList.remove('hide'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.add('hide'), 2800); };
 const ST = { open: 'بانتظار مرسل', taken: 'في الطريق للاستلام', picked: 'في الطريق للمستلم', delivered: 'تم التسليم', cancelled: 'ملغى' };
@@ -431,8 +432,7 @@ $('q').addEventListener('input', render);
   let unsubs = [];
   api.onUser(u => {
     unsubs.forEach(f => f && f()); unsubs = [];
-    const ok = u && !u.isAnonymous && u.email === ADMIN_EMAIL && u.emailVerified;
-    $('who').classList.toggle('hide', !u || u.isAnonymous); $('whoName').textContent = u && u.email || '';
+const ok = u && !u.isAnonymous && ADMIN_EMAILS.includes(u.email) && u.emailVerified;    $('who').classList.toggle('hide', !u || u.isAnonymous); $('whoName').textContent = u && u.email || '';
     $('loginBox').classList.toggle('hide', ok); $('app').classList.toggle('hide', !ok);
     $('msg').classList.toggle('hide', !(u && !u.isAnonymous && !ok)); $('msg').textContent = 'هاد الحساب ما إله صلاحية إدارة.';
     if (!ok) return;
