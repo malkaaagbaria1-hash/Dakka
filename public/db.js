@@ -122,7 +122,7 @@ await A.setPersistence(auth, A.browserLocalPersistence);
     // استلمت / وصّلت (بدون كود: المرسل بيبلّغ إذا في مشكلة)
     async step(id, status, code) {
       if (status === 'requestDelivery') return fs.updateDoc(pub(id), { deliveryRequestedAt: Date.now() });
-      if (status === 'delivered') return fs.updateDoc(pub(id), { status: 'delivered', deliveredAt: Date.now() });
+      if (status === 'delivered') { const b = fs.writeBatch(db); b.update(pub(id), { status: 'delivered', deliveredAt: Date.now() }); b.delete(fs.doc(db,'orders',id,'live','pos')); return b.commit(); }
       if (status !== 'picked') throw new Error('Invalid status');
       return fs.updateDoc(pub(id), { status, [status + 'At']: Date.now() });
     },
@@ -180,7 +180,7 @@ await A.setPersistence(auth, A.browserLocalPersistence);
       ratingCache[k] = r; return r;
     },
     // صاحب الطلب بيلغي طلبه (قبل الاستلام)
-    cancel(id, reason) { return fs.updateDoc(pub(id), { status: 'cancelled', cancelReason: String(reason || '').slice(0, 200), cancelledAt: Date.now() }); },
+    cancel(id, reason) { const b = fs.writeBatch(db); b.update(pub(id), { status: 'cancelled', cancelReason: String(reason || '').slice(0, 200), cancelledAt: Date.now() }); b.delete(fs.doc(db,'orders',id,'live','pos')); return b.commit(); },
     // شات بين صاحب الطلب والمرسل
     listenChat(id, onData) {
       const q = fs.query(fs.collection(db, 'orders', id, 'msgs'), fs.orderBy('at', 'asc'), fs.limit(200));

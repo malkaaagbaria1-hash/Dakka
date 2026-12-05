@@ -4,10 +4,11 @@ service cloud.firestore {
 
     function signed() { return request.auth != null; }
     function verified() { return signed() && request.auth.token.email_verified == true; }
-    function roleIs(role) { return verified() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role','') == role; }
+    function roleIs(role) { return verified() && notBlocked() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role','') == role; }
     function restaurant() { return roleIs('rest'); }
     function courier() { return roleIs('drv'); }
     function str(v, max) { return v is string && v.size() <= max; }
+    function recent(v) { return v is int && v >= request.time.toMillis()-300000 && v <= request.time.toMillis()+300000; }
     function geo(v) { return v == null || (v is map && v.keys().hasOnly(['lat','lng']) && v.lat is number && v.lng is number && v.lat >= -90 && v.lat <= 90 && v.lng >= -180 && v.lng <= 180); }
     function validOrder(d) {
       return d.keys().hasOnly(['rest','from','to','time','day','price','cash','notes','status','by','byName','courier','createdAt','fromGeo','toGeo','km','privacyVersion'])
@@ -24,15 +25,13 @@ service cloud.firestore {
     function order(id)      { return get(orderPath(id)).data; }
     function orderAfter(id) { return getAfter(orderPath(id)).data; }
     function party(id)      { return (restaurant() && order(id).by == request.auth.uid) || (courier() && order(id).courier == request.auth.uid); }
-// الإدارة: حسابات Google المصرح لها فقط
-function isAdmin() {
-    return request.auth != null
-        && request.auth.token.email_verified == true
-        && request.auth.token.email in [
-            'muhammadfadous28@gmail.com',
-            'malkaaagbaria1@gmail.com'
-        ];
-}    // مستخدم محظور ما بيقدر ينشر، ولا ياخذ طلب، ولا يبعت بالشات
+    // Authorized administrators from the latest main branch; verified Google sign-in only.
+    function isAdmin() {
+      return verified() && notBlocked()
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email in ['muhammadfadous28@gmail.com', 'malkaaagbaria1@gmail.com'];
+    }
+    // مستخدم محظور ما بيقدر ينشر، ولا ياخذ طلب، ولا يبعت بالشات
     function notBlocked()   { return !exists(/databases/$(database)/documents/blocked/$(request.auth.uid)); }
 
     match /orders/{id} {
@@ -60,7 +59,7 @@ function isAdmin() {
           && resource.data.by != request.auth.uid
           && resource.data.privacyVersion == 2
           && str(request.resource.data.courierName,60)
-          && request.resource.data.takenAt is int
+          && recent(request.resource.data.takenAt)
           && notBlocked()
           && request.resource.data.diff(resource.data).affectedKeys()
                .hasOnly(['status', 'courier', 'courierName', 'takenAt']))
@@ -68,7 +67,7 @@ function isAdmin() {
         // المرسل اللي أخذ الطلب: استلمت
         (courier() && resource.data.courier == request.auth.uid
           && resource.data.status == 'taken' && request.resource.data.status == 'picked'
-          && request.resource.data.pickedAt is int
+          && recent(request.resource.data.pickedAt)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'pickedAt']))
         ||
         
@@ -94,7 +93,7 @@ function isAdmin() {
           && !('rating' in resource.data)
           && request.resource.data.rating is int
           && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
-          && request.resource.data.ratedAt is int
+          && recent(request.resource.data.ratedAt)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rating', 'ratedAt']))
         ||
         // المرسل بيقيّم صاحب الطلب مرة وحدة بعد التسليم (1 لـ 5)
@@ -110,7 +109,7 @@ function isAdmin() {
           && resource.data.status in ['open', 'taken']
           && request.resource.data.status == 'cancelled'
           && request.resource.data.cancelReason is string && request.resource.data.cancelReason.size() <= 200
-          && request.resource.data.cancelledAt is int
+          && recent(request.resource.data.cancelledAt)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'cancelReason', 'cancelledAt']))
       );
 
@@ -129,6 +128,7 @@ function isAdmin() {
         allow update: if courier() && notBlocked() && doc == 'contact'
           && str(request.resource.data.courierPhone,20)     
           && orderAfter(id).courier == request.auth.uid
+          && orderAfter(id).status == 'taken' && order(id).status == 'open'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['courierPhone']);
         allow delete: if false;
       }
@@ -150,10 +150,11 @@ function isAdmin() {
       // موقع المرسل المباشر: المرسل بيكتب وهو بالطريق، وصاحب الطلب بيشوف
       match /live/{doc} {
         allow read: if verified() && party(id) && order(id).status in ['taken','picked'];
-        allow write: if courier() && notBlocked() && order(id).courier == request.auth.uid
+        allow create, update: if doc == 'pos' && courier() && notBlocked() && order(id).courier == request.auth.uid
           && order(id).status in ['taken', 'picked']
           && request.resource.data.keys().hasOnly(['lat', 'lng', 'at'])
-          && geo({'lat': request.resource.data.lat, 'lng': request.resource.data.lng}) && request.resource.data.at is int;
+          && geo({'lat': request.resource.data.lat, 'lng': request.resource.data.lng}) && recent(request.resource.data.at);
+        allow delete: if doc == 'pos' && party(id) && orderAfter(id).status in ['delivered','cancelled'];
       }
 
       // شات: بس صاحب الطلب والمرسل
@@ -161,7 +162,7 @@ function isAdmin() {
         allow read: if verified() && party(id);
         allow create: if verified() && party(id) && notBlocked()
           && request.resource.data.from == request.auth.uid
-          && str(request.resource.data.name,60) && request.resource.data.at is int
+          && str(request.resource.data.name,60) && recent(request.resource.data.at)
           && request.resource.data.text is string
           && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 500
           && request.resource.data.keys().hasOnly(['from', 'name', 'text', 'at']);
@@ -170,7 +171,7 @@ function isAdmin() {
 
     // تقييم المرسلين: بيتحدّث بس مع تقييم حقيقي لطلب انوصل
     match /couriers/{cid} {
-      allow read: if signed();
+      allow read: if verified() && notBlocked();
       allow write: if restaurant() && notBlocked()
         && orderAfter(request.resource.data.lastOrder).status == 'delivered'
         && request.resource.data.keys().hasOnly(['sum', 'count', 'lastOrder'])
@@ -183,7 +184,7 @@ function isAdmin() {
 
     // تقييم أصحاب الطلبات (من المرسلين): بيتحدّث بس مع تقييم حقيقي لطلب انوصل
     match /senders/{sid} {
-      allow read: if signed();
+      allow read: if verified() && notBlocked();
       allow write: if courier() && notBlocked()
         && orderAfter(request.resource.data.lastOrder).status == 'delivered'
         && request.resource.data.keys().hasOnly(['sum', 'count', 'lastOrder'])
@@ -199,6 +200,9 @@ function isAdmin() {
       allow read, delete: if isAdmin();
       allow create: if verified() && notBlocked()
         && request.resource.data.by == request.auth.uid
+        && request.resource.data.keys().hasOnly(['by','orderId','reason','at'])
+        && str(request.resource.data.orderId,128) && recent(request.resource.data.at)
+        && (party(request.resource.data.orderId) || (courier() && order(request.resource.data.orderId).status == 'open'))
         && request.resource.data.reason is string
         && request.resource.data.reason.size() > 0
         && request.resource.data.reason.size() <= 500;
@@ -210,7 +214,7 @@ function isAdmin() {
     // حسابات المستخدمين: كل واحد بيقرأ ويكتب تبعه بس، والإدارة بتقرأ
     match /users/{uid} {
       allow read: if signed() && (request.auth.uid == uid || isAdmin());
-      allow create, update: if signed() && request.auth.uid == uid
+      allow create, update: if signed() && notBlocked() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['name', 'phone', 'adult', 'createdAt', 'role'])
         && request.resource.data.get('role','') in ['rest','drv']
         && (resource == null || resource.data.get('role','') == '' || request.resource.data.role == resource.data.role)
@@ -220,9 +224,9 @@ function isAdmin() {
 
     // المرسلين المتاحين هلأ: كل واحد بيكتب وقته بس
     match /online/{uid} {
-  allow read: if verified();
+  allow read: if verified() && notBlocked();
 
-  allow create, update: if courier()
+  allow create, update: if verified() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role','') == 'drv'
     && request.auth.uid == uid
     && request.resource.data.keys().hasOnly(['at', 'available'])
     && request.resource.data.keys().hasAll(['at', 'available'])

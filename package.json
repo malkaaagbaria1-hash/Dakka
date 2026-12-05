@@ -8,7 +8,8 @@
     "app:ios": "npx cap open ios",
     "app:android": "npx cap open android",
     "test": "node tests/check-syntax.cjs",
-    "emulate": "firebase emulators:start --only auth,firestore,hosting --project demo-dakka"
+    "emulate": "firebase emulators:start --only auth,firestore,hosting --project demo-dakka",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-dakka \"node tests/roles.cjs\""
   },
   "devDependencies": {
     "@capacitor/cli": "^6.1.0",
