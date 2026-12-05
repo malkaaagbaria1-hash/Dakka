@@ -318,7 +318,7 @@ select:focus-visible {
 
 <script type="module">
 import { firebaseConfig } from './firebase-config.js';
-const ADMIN_EMAIL = 'muhammadfadous28@gmail.com';   // حساب الإدارة الوحيد (نفسه موجود بقواعد الحماية)
+const ADMIN_EMAILS = ["muhammadfadous28@gmail.com", "malkaaagbaria1@gmail.com"];
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = t => { const e = $('toast'); e.textContent = t; e.classList.remove('hide'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.add('hide'), 2800); };
@@ -429,9 +429,15 @@ $('q').addEventListener('input', render);
   $('login').onclick = async () => { try { await api.login(); } catch (e) { console.error(e); toast('الدخول ما زبط: ' + (e.code || e.message)); } };
   $('out').onclick = () => api.logout();
   let unsubs = [];
-  api.onUser(u => {
+  let generation = 0;
+  api.onUser(async u => {
+    const current = ++generation;
     unsubs.forEach(f => f && f()); unsubs = [];
-    const ok = u && !u.isAnonymous && u.email === ADMIN_EMAIL && u.emailVerified;
+    let claims = {};
+    $('app').classList.add('hide');
+    try { if (u && !u.isAnonymous) claims = (await u.getIdTokenResult(true)).claims; } catch(e) { console.error(e); }
+    if (current !== generation) return;
+    const ok = u && !u.isAnonymous && u.emailVerified && claims.email_verified === true && claims.firebase?.sign_in_provider === 'google.com' && ADMIN_EMAILS.includes(claims.email);
     $('who').classList.toggle('hide', !u || u.isAnonymous); $('whoName').textContent = u && u.email || '';
     $('loginBox').classList.toggle('hide', ok); $('app').classList.toggle('hide', !ok);
     $('msg').classList.toggle('hide', !(u && !u.isAnonymous && !ok)); $('msg').textContent = 'هاد الحساب ما إله صلاحية إدارة.';

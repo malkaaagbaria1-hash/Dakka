@@ -99,11 +99,11 @@ exports.notifyStatus = onDocumentUpdated({ document: 'orders/{id}', region: REGI
   const a = event.data.before.data(), b = event.data.after.data();
   if (!a || !b || a.status === b.status) return;
   const db = getFirestore(), id = event.params.id;
+  if (b.status === 'delivered' || b.status === 'cancelled') await db.collection('orders').doc(id).collection('live').doc('pos').delete();
   if (['taken', 'picked', 'delivered'].includes(b.status)) {
     const t = await tokenOf(db, b.by);
     if (t) await send(db, [t], l => ({ title: tx(l)[b.status], body: route(b) }), `/?o=${id}`, id);
   } else if (b.status === 'cancelled' && a.courier) {
-    await db.collection('orders').doc(id).collection('live').doc('pos').delete();
     const t = await tokenOf(db, a.courier);
     if (t) await send(db, [t], l => ({ title: tx(l).cancelled, body: route(b) + (b.cancelReason ? ' · ' + b.cancelReason : '') }), `/?role=drv`, id);
   }
