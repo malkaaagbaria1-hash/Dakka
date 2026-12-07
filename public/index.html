@@ -1521,6 +1521,19 @@ html.dark #dakkaDialog[data-tone="danger"] .dialog-icon{color:#ffb1b6;background
 #draftDiscard{min-height:44px;flex:none;margin:0;padding:8px 12px}
 #draftStatus{font-size:13px;font-weight:700;color:var(--ink)}
 #draftPrivacy{font-size:12px;color:var(--ink);line-height:1.5;opacity:.8}
+
+/* Dakka 2.0 – Phase 9: interactive product tour */
+#tourReplay{width:100%;margin:8px 0 0;min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px}
+#tourDialog{position:fixed;box-sizing:border-box;inset:auto 0 max(16px,env(safe-area-inset-bottom));margin:0 auto;width:min(420px,calc(100% - 24px));max-height:calc(100dvh - 32px);overflow:auto;background:var(--ui-surface);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 16px 60px #0005;text-align:start}
+#tourDialog[data-placement="top"]{inset:max(16px,env(safe-area-inset-top)) 0 auto}
+#tourDialog::backdrop{background:rgba(0,0,0,.22)}
+.tour-highlight{outline:3px solid #82cc0e!important;outline-offset:3px!important;box-shadow:0 0 0 6px #a3ff1233!important}
+.tour-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.tour-kicker{font-size:13px;font-weight:800;color:var(--ui-accent)}
+#tourSkip{min-height:44px;padding:6px 10px;color:var(--ink);background:var(--soft);border-radius:9px;font-weight:600}
+#tourStep{font-size:12px;color:var(--muted);margin:12px 0 6px}.tour-track{height:5px;background:var(--soft);border-radius:5px;overflow:hidden}.tour-track span{height:100%;background:#82cc0e;display:block;transition:width .18s ease}
+#tourTitle{font-size:21px;margin:18px 0 8px;line-height:1.3}#tourText{font-size:15px;line-height:1.6;margin:0 0 18px;color:var(--ink)}
+.tour-actions{display:flex;gap:8px}.tour-actions button{flex:1;min-height:44px;padding:10px 12px;font:inherit;font-weight:700;border-radius:10px}.tour-actions #tourBack{background:var(--soft);color:var(--ink)}.tour-actions #tourNext{background:#a3ff12;color:#0b0b0b}.tour-actions button:disabled{opacity:.45;cursor:default}
+@media(prefers-reduced-motion:reduce){.tour-track span{transition:none}}
 </style>
 </head>
 <body>
@@ -1690,7 +1703,7 @@ html.dark #dakkaDialog[data-tone="danger"] .dialog-icon{color:#ffb1b6;background
     </a>
 
   </div>
-</div></div>
+</div><div class="card"><button type="button" id="tourReplay" class="btn ghost" aria-haspopup="dialog" aria-controls="tourDialog"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z"/></svg><span id="tourReplayLabel">Guided tour</span></button></div></div>
 </main>
 <div id="toast" class="toast hide"></div>
 <div id="trk" class="modal hide"><div class="card chatbox"><div class="chathd"><b data-t="trkTitle"></b><button id="trkX" type="button">✕</button></div><div id="trkMap" style="height:340px;border-radius:14px;overflow:hidden"></div><div id="trkInfo" class="mini" style="margin-top:10px;text-align:center"></div></div></div>
@@ -1759,6 +1772,13 @@ html.dark #dakkaDialog[data-tone="danger"] .dialog-icon{color:#ffb1b6;background
  <div class="quick-search"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><input id="quickSearch" type="search" autocomplete="off" maxlength="120" dir="auto" aria-label="Search pages and deliveries"></div>
  <div id="quickResults"></div>
  <div id="quickHint" class="quick-footer"></div>
+</dialog>
+
+<dialog id="tourDialog" aria-labelledby="tourTitle" aria-describedby="tourText">
+ <div class="tour-head"><span class="tour-kicker" id="tourKicker">Discover Dakka</span><button type="button" id="tourSkip">Skip</button></div>
+ <p id="tourStep" aria-live="polite"></p><div class="tour-track" aria-hidden="true"><span id="tourProgress"></span></div>
+ <h2 id="tourTitle" tabindex="-1"></h2><p id="tourText"></p>
+ <div class="tour-actions"><button type="button" id="tourBack">Back</button><button type="button" id="tourNext">Next</button></div>
 </dialog>
 
 <script type="module">
@@ -1910,6 +1930,7 @@ function renderQuick(){
  const add=(group,label,icon,run,sub='',keywords='')=>rows.push({group,label,icon,run,sub,keywords});
  for(const k of navPages())add('pages',uiText(k),k,()=>navigateScreen(k),'',Object.values(uiLabels).map(l=>l[k]).join(' '));
  add('actions',qw('help'),'more',()=>navigateScreen('more'),'','support help faq עזרה תמיכה مساعدة دعم');
+ add('actions',tourW().replay,'more',()=>startTour(),'','tour guide tutorial onboarding הדרכה دليل جولة');
  add('actions',qw('theme'),'more',()=>{$('themeBtn').click();quickProfile('themeBtn');},'','dark light theme מצב כהה مظهر');
  add('actions',qw('language'),'more',()=>{const b=document.querySelector('[data-lang="'+LANG+'"]');$('profileMenu').open=true;b.focus();},'','language hebrew arabic english שפה لغة');
  if(me&&!$('notificationBtn').hidden)add('actions',uiText('notifications'),'more',()=>{if($('notificationPanel').hidden)$('notificationBtn').click();else window.scrollTo({top:0,behavior:'instant'});$('notificationBtn').focus();});
@@ -1932,7 +1953,7 @@ function renderQuick(){
  quickResults.scrollTop=0;
 }
 function openQuick(){
- if(quickDialog.open)return;
+ if(quickDialog.open||$('tourDialog').open)return;
  if(document.querySelector('.modal:not(.hide),#dakkaDialog[open]')||typeof quickDialog.showModal!=='function')return;
  quickPrevious=document.activeElement;quickAfterClose=null;$('profileMenu').open=false;document.querySelectorAll('.order-menu[open]').forEach(m=>m.open=false);quickInput.value='';renderQuick();quickDialog.showModal();quickInput.focus();
 }
@@ -1955,7 +1976,7 @@ document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.
 function applyLang(){document.documentElement.lang=LANG;document.documentElement.dir=LANG==='en'?'ltr':'rtl';
   document.querySelectorAll('[data-t]').forEach(e=>{e.innerHTML=T(e.dataset.t);});
   document.querySelectorAll('[data-lang]').forEach(b=>b.classList.toggle('on',b.dataset.lang===LANG));
-  updateNav();updateQuickLabels();renderDraft();renderNotifications();if(sound)$('soundBtn').textContent=T('soundIsOn');if($('avail'))showAvail();try{pollOnline();showVerify();showMe();const h=$('hint');if(h){h.dataset.k='';if(!h.classList.contains('hide'))suggest();}if(!$('acct').classList.contains('hide'))showTab($('inForm').classList.contains('hide')?'up':'in');}catch(_){}render();}
+  updateNav();updateQuickLabels();updateTourLabels();renderDraft();renderNotifications();if(sound)$('soundBtn').textContent=T('soundIsOn');if($('avail'))showAvail();try{pollOnline();showVerify();showMe();const h=$('hint');if(h){h.dataset.k='';if(!h.classList.contains('hide'))suggest();}if(!$('acct').classList.contains('hide'))showTab($('inForm').classList.contains('hide')?'up':'in');}catch(_){}render();}
 function applyRole(){document.querySelectorAll('[data-role]').forEach(b=>b.classList.toggle('on',b.dataset.role===ROLE));
   $('restView').classList.toggle('hide',ROLE!=='rest');$('drvView').classList.toggle('hide',ROLE!=='drv');updateNav();render();pingMe();pollOnline();if(ROLE==='drv'&&avail)startPos();else{stopPos();if(api&&api.offline)Promise.resolve(api.offline()).catch(()=>{});}}
 document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{LANG=b.dataset.lang;try{localStorage.setItem('shlihli-lang',LANG);}catch(e){}applyLang();});
@@ -3437,6 +3458,78 @@ $('draftDiscard').onclick=async()=>{
  $('hint').classList.add('hide');$('hint').dataset.k='';clearDraft();$('fRest').focus();
 };
 
+
+/* Dakka 2.0 – Phase 9: role-specific, replayable onboarding */
+const tourWords={
+ en:{replay:'Guided tour',kicker:'Discover Dakka',skip:'Skip tour',back:'Back',next:'Next',finish:'Finish',step:'Step {n} of {total}',
+  create:['Create a delivery','Start here to enter pickup and drop-off addresses, pickup time and the courier fee. Your unfinished form can be saved as a local draft.'],
+  orders:['Manage your deliveries','Track your deliveries, search and filter by status. Open the three-dot menu on a delivery card to find additional actions.'],
+  home:['Your courier dashboard','Check your location and go online when you are ready to receive deliveries.'],
+  available:['Find available deliveries','Browse nearby jobs, search and filter by price, distance or date. Review a delivery before accepting it.'],
+  jobs:['Manage active jobs','Follow each delivery through pickup and handover. The three-dot menu gives quick access to secondary actions.'],
+  earnings:['Track your earnings','See your earnings and completed deliveries, review your progress and export your history.'],
+  quick:['Find anything quickly','Use the search icon or Ctrl / Command + K to find pages, actions and loaded deliveries.'],
+  profile:['Make Dakka yours','Open your profile to manage your account, change the language or switch between light and dark appearance.'],
+  more:['Help whenever you need it','Open More to find support and replay this guided tour at any time.']},
+ he:{replay:'מדריך שימוש',kicker:'הכירו את Dakka',skip:'דלג על ההדרכה',back:'הקודם',next:'הבא',finish:'סיום',step:'שלב {n} מתוך {total}',
+  create:['יצירת משלוח','כאן מזינים כתובות איסוף ומסירה, שעת איסוף ותשלום לשליח. ניתן לשמור טיוטה של טופס שלא הושלם במכשיר.'],
+  orders:['ניהול המשלוחים שלכם','עקבו אחר המשלוחים, חפשו וסננו לפי סטטוס. בתפריט שלוש הנקודות בכרטיס המשלוח תמצאו פעולות נוספות.'],
+  home:['מסך הבית של השליח','בדקו את המיקום שלכם והתחברו כאשר אתם מוכנים לקבל משלוחים.'],
+  available:['מציאת משלוחים פנויים','עיינו במשלוחים באזור, חפשו וסננו לפי מחיר, מרחק או תאריך. בדקו את פרטי המשלוח לפני קבלתו.'],
+  jobs:['ניהול משלוחים פעילים','עקבו אחר כל משלוח מאיסוף ועד מסירה. תפריט שלוש הנקודות מספק גישה מהירה לפעולות נוספות.'],
+  earnings:['מעקב אחר הכנסות','צפו בהכנסות ובמשלוחים שהושלמו, בדקו את ההתקדמות וייצאו את ההיסטוריה.'],
+  quick:['גישה מהירה לכל מקום','השתמשו בסמל החיפוש או בקיצור Ctrl / Command + K למציאת עמודים, פעולות ומשלוחים שכבר נטענו.'],
+  profile:['התאמה אישית של Dakka','פתחו את הפרופיל לניהול החשבון, שינוי שפה ומעבר בין מצב בהיר לכהה.'],
+  more:['עזרה בכל עת','פתחו את לשונית עוד לקבלת תמיכה ולהפעלה חוזרת של ההדרכה בכל עת.']},
+ ar:{replay:'جولة إرشادية',kicker:'اكتشف Dakka',skip:'تخطي الجولة',back:'السابق',next:'التالي',finish:'إنهاء',step:'الخطوة {n} من {total}',
+  create:['إنشاء طلب توصيل','أدخل عنوان الاستلام والتسليم ووقت الاستلام وأجرة المندوب. يمكنك حفظ مسودة النموذج غير المكتمل على جهازك.'],
+  orders:['إدارة طلباتك','تابع طلبات التوصيل وابحث وصفّ النتائج حسب الحالة. افتح قائمة النقاط الثلاث في بطاقة الطلب لإجراءات إضافية.'],
+  home:['لوحة المندوب','تحقق من موقعك واتصل عندما تكون جاهزًا لاستقبال طلبات التوصيل.'],
+  available:['البحث عن طلبات متاحة','تصفح الطلبات القريبة وابحث وصفّ النتائج حسب السعر أو المسافة أو التاريخ. راجع الطلب قبل قبوله.'],
+  jobs:['إدارة الطلبات النشطة','تابع كل طلب من الاستلام إلى التسليم. تتيح قائمة النقاط الثلاث الوصول السريع إلى الإجراءات الإضافية.'],
+  earnings:['متابعة الأرباح','اطلع على أرباحك والطلبات المكتملة وتقدمك وصدّر سجلك.'],
+  quick:['الوصول السريع','استخدم رمز البحث أو Ctrl / Command + K للعثور على الصفحات والإجراءات والطلبات المحمّلة.'],
+  profile:['خصص Dakka','افتح ملفك الشخصي لإدارة حسابك وتغيير اللغة والتبديل بين الوضع الفاتح والداكن.'],
+  more:['المساعدة في أي وقت','افتح المزيد للحصول على الدعم وإعادة تشغيل الجولة الإرشادية في أي وقت.']}
+};
+const tourW=()=>tourWords[LANG]||tourWords.en;
+let tourIndex=0,tourSteps=[],tourTarget=null,tourOrigin=null,tourOriginFocus=null,tourKey=null,tourSeenSession=new Set();
+const tourDialog=$('tourDialog');
+function updateTourLabels(){const w=tourW();$('tourReplayLabel').textContent=w.replay;$('tourKicker').textContent=w.kicker;$('tourSkip').textContent=w.skip;$('tourBack').textContent=w.back;}
+function clearTourHighlight(){if(tourTarget)tourTarget.classList.remove('tour-highlight');tourTarget=null;}
+function positionTour(){if(!tourTarget)return;const r=tourTarget.getBoundingClientRect();tourDialog.dataset.placement=r.top+r.height/2>innerHeight/2?'top':'bottom';}
+function showTourStep(){
+ clearTourHighlight();const key=tourSteps[tourIndex],w=tourW();
+ // Use real navigation buttons as targets, avoiding long form scrolling or fake sample deliveries.
+ if(navPages().includes(key)){navigateScreen(key);tourTarget=$('appNav').querySelector('[data-view-link="'+key+'"]');}
+ else if(key==='quick')tourTarget=$('quickOpen');
+ else if(key==='profile')tourTarget=$('profileMenu').querySelector('summary');
+ if(tourTarget)tourTarget.classList.add('tour-highlight');
+ positionTour();$('tourTitle').textContent=w[key][0];$('tourText').textContent=w[key][1];
+ $('tourStep').textContent=w.step.replace('{n}',String(tourIndex+1)).replace('{total}',String(tourSteps.length));
+ $('tourProgress').style.width=((tourIndex+1)/tourSteps.length*100)+'%';
+ $('tourBack').disabled=tourIndex===0;$('tourNext').textContent=tourIndex===tourSteps.length-1?w.finish:w.next;
+}
+function startTour(automatic=false){
+ if(typeof tourDialog.showModal!=='function'||tourDialog.open||!me||document.querySelector('.modal:not(.hide),dialog[open]'))return false;
+ tourKey='dakka-tour-v1:'+me+':'+ROLE;
+ if(automatic){if(tourSeenSession.has(tourKey)||!langSaved||!api?.account||api.account.isAnon||!api.account.verified||!api.role||draftHas||new URLSearchParams(location.search).has('o'))return false;
+  try{if(localStorage.getItem(tourKey))return false;}catch(_){return false;}}
+ tourOrigin=activeScreen;tourOriginFocus=document.activeElement;tourSteps=ROLE==='drv'?['home','available','jobs','earnings','quick','profile','more']:['create','orders','quick','profile','more'];tourIndex=0;
+ $('profileMenu').open=false;document.querySelectorAll('.order-menu[open]').forEach(el=>el.open=false);
+ updateTourLabels();showTourStep();tourDialog.showModal();$('tourTitle').focus();
+ // Record only the fact that the tour was offered, not any delivery or profile information.
+ tourSeenSession.add(tourKey);try{localStorage.setItem(tourKey,'seen');}catch(_){}
+ return true;
+}
+$('tourReplay').addEventListener('click',()=>startTour());
+$('tourSkip').addEventListener('click',()=>tourDialog.close());
+$('tourBack').addEventListener('click',()=>{if(tourIndex>0){tourIndex--;showTourStep();$('tourTitle').focus();}});
+$('tourNext').addEventListener('click',()=>{if(tourIndex===tourSteps.length-1)tourDialog.close();else{tourIndex++;showTourStep();$('tourTitle').focus();}});
+tourDialog.addEventListener('cancel',e=>{e.preventDefault();tourDialog.close();});
+tourDialog.addEventListener('close',()=>{clearTourHighlight();if(tourOrigin&&navPages().includes(tourOrigin))navigateScreen(tourOrigin);if(tourOriginFocus?.isConnected&&tourOriginFocus.getClientRects().length)tourOriginFocus.focus();else $('appNav').querySelector('[aria-current]')?.focus();tourOrigin=null;tourOriginFocus=null;});
+window.addEventListener('resize',()=>{if(tourDialog.open)positionTour();});
+
 applyLang();applyRole();
 (async function init(){
   startFeedTimer('open');startFeedTimer('mine');
@@ -3467,6 +3560,7 @@ renderNotifications();$('status').classList.add('hide');if(api.pushReady&&(!api.
     applyRole();
   }
   initDraft();
+  setTimeout(()=>startTour(true),650);
   startFeedTimer('open');startFeedTimer('mine');
   api.listen(list=>{
     setFeedState('open','ready');
