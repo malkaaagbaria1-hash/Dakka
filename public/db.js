@@ -8,6 +8,7 @@ export async function connect() {
   const { initializeApp } = await SDK('app');
   const A = await SDK('auth');
   const fs = await SDK('firestore');
+  const fn = await SDK('functions');
   const localTest = ['localhost', '127.0.0.1'].includes(location.hostname);
 
 const app = initializeApp(localTest
@@ -15,6 +16,16 @@ const app = initializeApp(localTest
   : firebaseConfig);
 
 const auth = A.getAuth(app);
+
+const functions = fn.getFunctions(app, 'europe-west1');
+
+if (localTest) {
+    fn.connectFunctionsEmulator(
+        functions,
+        '127.0.0.1',
+        5001
+    );
+}
 
 if (localTest) {
   A.connectAuthEmulator(auth, 'http://127.0.0.1:9099');
@@ -100,6 +111,29 @@ await A.setPersistence(auth, A.browserLocalPersistence);
       await b.commit();
       return { id: ref.id };
     },
+        // Dakka - Initialize payment
+    async initializePayment(orderId, paymentMethod, receiptEmail) {
+        const call = fn.httpsCallable(
+            functions,
+            'initializePayment'
+        );
+
+        const result = await call({
+            orderId,
+            paymentMethod,
+            receiptEmail
+        });
+
+        return result.data;
+    },
+
+        // Dakka - Confirm cash payment
+    async confirmCashPayment(orderId) {
+        const call = fn.httpsCallable(functions, 'confirmCashPayment');
+        const result = await call({ orderId });
+        return result.data;
+    }, 
+    
     async contact(id) {
       const s = await fs.getDoc(priv(id));
       return s.exists() ? s.data() : {};

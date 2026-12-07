@@ -71,23 +71,6 @@ function isAdmin() {
           && request.resource.data.pickedAt is int
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'pickedAt']))
         ||
-        
-        // Spark: courier requests completion; only the owning restaurant confirms.
-        (courier() && resource.data.privacyVersion == 2 && resource.data.courier == request.auth.uid
-          && resource.data.status == 'picked' && !('deliveryRequestedAt' in resource.data)
-          && request.resource.data.deliveryRequestedAt is int
-          && request.resource.data.deliveryRequestedAt >= request.time.toMillis()-300000
-          && request.resource.data.deliveryRequestedAt <= request.time.toMillis()+300000
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deliveryRequestedAt']))
-        ||
-        (restaurant() && resource.data.privacyVersion == 2 && resource.data.by == request.auth.uid
-          && resource.data.status == 'picked' && resource.data.deliveryRequestedAt is int
-          && request.resource.data.status == 'delivered'
-          && request.resource.data.deliveredAt is int
-          && request.resource.data.deliveredAt >= request.time.toMillis()-300000
-          && request.resource.data.deliveredAt <= request.time.toMillis()+300000
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','deliveredAt']))
-        ||
         // صاحب الطلب بيقيّم المرسل مرة وحدة بعد التسليم (1 لـ 5)
         (restaurant() && resource.data.by == request.auth.uid
           && resource.data.status == 'delivered'
@@ -204,6 +187,15 @@ function isAdmin() {
         && request.resource.data.reason.size() <= 500;
     }
 
+// Dakka - Secure payments and receipts
+match /payments/{orderId} {
+  allow read: if isAdmin() ||
+    (restaurant() &&
+     notBlocked() &&
+     order(orderId).by == request.auth.uid);
+
+  allow create, update, delete: if false;
+}
     match /basic_orders/{doc=**} { allow read, write: if false; }
     match /basic_tokens/{doc=**} { allow read, write: if false; }
 

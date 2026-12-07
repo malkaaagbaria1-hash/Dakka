@@ -182,3 +182,7 @@ exports.cleanupOrder = onDocumentDeleted({document:'orders/{id}',region:REGION,r
   if ((await ref.get()).exists) return;
   await db.recursiveDelete(ref);
 });
+
+// Dakka - Payment system
+exports.initializePayment = require("./payments").initializePayment;
+exports.confirmCashPayment = require("./payments").confirmCashPayment;

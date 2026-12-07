@@ -1407,6 +1407,35 @@ html.dark .notification-item {
       </div>
       <label class="fl" data-t="fPrice"></label><input class="in" id="fPrice" type="number" min="1" max="2000" inputmode="numeric" required>
       <div id="hint" class="hint hide"></div>
+     <div id="paymentSection">
+
+  <label class="fl"
+         for="fPaymentMethod"
+         data-t="paymentMethod"></label>
+
+  <select class="in" id="fPaymentMethod" required>
+    <option value="cash" data-t="paymentCash"></option>
+    <option value="card" data-t="paymentCard" disabled></option>
+    <option value="bit" disabled>📱 Bit</option>
+  </select>
+
+  <label class="fl"
+         for="fReceiptEmail"
+         data-t="receiptEmail"></label>
+
+  <input class="in"
+         id="fReceiptEmail"
+         type="email"
+         dir="ltr"
+         maxlength="254"
+         autocomplete="email"
+         placeholder="example@email.com">
+
+  <div class="mini"
+       id="paymentInfo"
+       data-t="paymentPending"></div>
+
+</div>
       <div id="favoritesPanel" class="favorites-panel" hidden>
   <h3 id="favoritesTitle"></h3>
 
@@ -1569,7 +1598,11 @@ html.dark .notification-item {
 (function(){
 "use strict";
 const L={
- en:{pushBtn:"🔔 Get notifications even when the app is closed",pushOk:"✅ Notifications are on",pushDenied:"Notifications were blocked. Allow them in your phone settings.",pushNo:"This phone/browser doesn't support notifications. On iPhone: add the app to the home screen first.",pushKey:"Notifications aren't set up yet (vapidKey in firebase-config.js).",noConfig:"Firebase isn't set up yet. Open firebase-config.js and paste your project's settings (see README).",pTitle:"Welcome! Tell us who you are",pName:"Your name",pPhone:"Your phone number",pSave:"Let's go",edit:"Edit",hello:"Hi",
+ en:{paymentMethod:"Payment method",
+paymentCash:"💵 Cash",
+paymentCard:"💳 Credit card",
+receiptEmail:"Receipt email",
+paymentPending:"Electronic payments and receipts are under development.",pushBtn:"🔔 Get notifications even when the app is closed",pushOk:"✅ Notifications are on",pushDenied:"Notifications were blocked. Allow them in your phone settings.",pushNo:"This phone/browser doesn't support notifications. On iPhone: add the app to the home screen first.",pushKey:"Notifications aren't set up yet (vapidKey in firebase-config.js).",noConfig:"Firebase isn't set up yet. Open firebase-config.js and paste your project's settings (see README).",pTitle:"Welcome! Tell us who you are",pName:"Your name",pPhone:"Your phone number",pSave:"Let's go",edit:"Edit",hello:"Hi",
   tag:"Post a delivery once. A courier is yours in a minute.",roleRest:"📦 I'm a sender",roleDrv:"🛵 I'm a courier",loading:"Connecting…",
   noDb:"Can't reach the server. Check your internet and try again.",slow:"The connection is slow… info may not be up to date.",
   noWrite:"You can only view. Ask the owner for edit access to post or accept orders.",
@@ -1584,7 +1617,11 @@ const L={
   stOpen:"Waiting for a courier",stTaken:"Courier on the way to pickup",stPicked:"On the way to drop-off",stDelivered:"Delivered",
   by:"Courier:",posted:"Posted",min:"min ago",now:"just now",sent:"📢 Sent to all couriers",newOne:"🔔 New delivery!",someone:"Courier",
   delOk:"Deleted",errSend:"Something went wrong, try again",quota:"Limit reached, delete old deliveries"},
- ar:{pushBtn:"🔔 فعّل الإشعارات حتى عند إغلاق التطبيق",pushOk:"✅ الإشعارات مفعّلة",pushDenied:"الإشعارات متوقفة. يمكنك السماح بها من إعدادات الهاتف.",pushNo:"هذا الجهاز أو المتصفح لا يدعم الإشعارات. على الآيفون: أضف التطبيق إلى الشاشة الرئيسية أولاً.",pushKey:"الإشعارات غير جاهزة بعد.",noConfig:"إعدادات الخادم غير مكتملة.",pTitle:"مرحباً بك! عرّفنا بنفسك",pName:"الاسم",pPhone:"رقم الهاتف",pSave:"ابدأ الآن",edit:"تعديل",hello:"مرحباً",tag:"اكتب طلبك مرة واحدة، ويصلك مرسل خلال دقائق",roleRest:"📦 صاحب طلب",roleDrv:"🛵 مرسل",loading:"جارٍ الاتصال…",
+ ar:{paymentMethod:"طريقة الدفع",
+paymentCash:"💵 نقدًا",
+paymentCard:"💳 بطاقة ائتمان",
+receiptEmail:"إيميل استلام الإيصال",
+paymentPending:"الدفع الإلكتروني وإرسال الإيصالات قيد التطوير.",pushBtn:"🔔 فعّل الإشعارات حتى عند إغلاق التطبيق",pushOk:"✅ الإشعارات مفعّلة",pushDenied:"الإشعارات متوقفة. يمكنك السماح بها من إعدادات الهاتف.",pushNo:"هذا الجهاز أو المتصفح لا يدعم الإشعارات. على الآيفون: أضف التطبيق إلى الشاشة الرئيسية أولاً.",pushKey:"الإشعارات غير جاهزة بعد.",noConfig:"إعدادات الخادم غير مكتملة.",pTitle:"مرحباً بك! عرّفنا بنفسك",pName:"الاسم",pPhone:"رقم الهاتف",pSave:"ابدأ الآن",edit:"تعديل",hello:"مرحباً",tag:"اكتب طلبك مرة واحدة، ويصلك مرسل خلال دقائق",roleRest:"📦 صاحب طلب",roleDrv:"🛵 مرسل",loading:"جارٍ الاتصال…",
   noDb:"تعذّر الاتصال بالخادم. تحقّق من الإنترنت وحاول مرة أخرى.",slow:"الاتصال بطيء، قد لا تكون البيانات محدّثة.",
   noWrite:"لا تملك صلاحية النشر.",
   newOrder:"📢 طلب توصيل جديد",fRest:"اسم صاحب الطلب (مطعم، متجر أو شخص)",fFrom:"عنوان الاستلام",fTo:"عنوان التسليم",fTime:"ساعة الجاهزية",fPrice:"أجرة التوصيل (₪)",
@@ -1598,7 +1635,11 @@ const L={
   stOpen:"بانتظار مرسل",stTaken:"المرسل في الطريق للاستلام",stPicked:"في الطريق إلى المستلم",stDelivered:"تم التسليم",
   by:"المرسل:",posted:"نُشر قبل",min:"د",now:"الآن",sent:"📢 تم إرسال الطلب لجميع المرسلين",newOne:"🔔 طلب جديد!",someone:"مرسل",
   delOk:"تم حذف الطلب",errSend:"حدث خطأ، حاول مرة أخرى",quota:"تم الوصول إلى الحد الأقصى، احذف الطلبات القديمة"},
- he:{pushBtn:"🔔 הפעל התראות גם כשהאפליקציה סגורה",pushOk:"✅ ההתראות פועלות",pushDenied:"ההתראות חסומות. אפשר אותן בהגדרות הטלפון.",pushNo:"הטלפון או הדפדפן לא תומכים בהתראות. באייפון: הוסף קודם את האפליקציה למסך הבית.",pushKey:"ההתראות עדיין לא הוגדרו (vapidKey בקובץ firebase-config.js).",noConfig:"עדיין לא הוגדרו פרטי Firebase. פתח את firebase-config.js והדבק את הגדרות הפרויקט שלך (ראה README).",pTitle:"שלום! ספר לנו מי אתה",pName:"השם שלך",pPhone:"מספר הטלפון שלך",pSave:"יאללה מתחילים",edit:"עריכה",hello:"שלום",tag:"כותבים את המשלוח פעם אחת, ותוך דקה יש שליח",roleRest:"📦 אני שולח",roleDrv:"🛵 אני שליח",loading:"מתחבר…",
+ he:{paymentMethod:"אמצעי תשלום",
+paymentCash:"💵 מזומן",
+paymentCard:"💳 כרטיס אשראי",
+receiptEmail:"כתובת מייל לקבלה",
+paymentPending:"תשלומים אלקטרוניים ושליחת קבלות נמצאים בפיתוח.",pushBtn:"🔔 הפעל התראות גם כשהאפליקציה סגורה",pushOk:"✅ ההתראות פועלות",pushDenied:"ההתראות חסומות. אפשר אותן בהגדרות הטלפון.",pushNo:"הטלפון או הדפדפן לא תומכים בהתראות. באייפון: הוסף קודם את האפליקציה למסך הבית.",pushKey:"ההתראות עדיין לא הוגדרו (vapidKey בקובץ firebase-config.js).",noConfig:"עדיין לא הוגדרו פרטי Firebase. פתח את firebase-config.js והדבק את הגדרות הפרויקט שלך (ראה README).",pTitle:"שלום! ספר לנו מי אתה",pName:"השם שלך",pPhone:"מספר הטלפון שלך",pSave:"יאללה מתחילים",edit:"עריכה",hello:"שלום",tag:"כותבים את המשלוח פעם אחת, ותוך דקה יש שליח",roleRest:"📦 אני שולח",roleDrv:"🛵 אני שליח",loading:"מתחבר…",
   noDb:"אין חיבור לשרת. בדוק את האינטרנט ונסה שוב.",slow:"החיבור איטי… ייתכן שהמידע לא מעודכן.",
   noWrite:"יש לך הרשאת צפייה בלבד. בקש מבעל הדף הרשאת Editor כדי לפרסם או לקבל הזמנות.",
   newOrder:"📢 הזמנת משלוח חדשה",fRest:"שם השולח (מסעדה, חנות או אדם פרטי)",fFrom:"מאיפה (כתובת איסוף)",fTo:"לאן (כתובת מסירה)",fTime:"באיזו שעה מוכן לאיסוף",fPrice:"כמה משלמים לשליח (₪)",
@@ -1910,14 +1951,14 @@ function deliveryProgress(status) {
   else if(mode==='job'){
     acts=`<div class="acts"><a class="btn ghost" href="${o.status==='taken'?waze(o):'https://waze.com/ul?q='+encodeURIComponent(o.to)+'&navigate=yes'}" target="_blank" rel="noopener">🧭 ${T('waze')}</a><a class="btn ghost" href="${gmaps(o)}" target="_blank" rel="noopener">${T('map')}</a></div>`;
     if(o.status==='taken')acts+=`<div class="acts"><button class="btn main" data-step="picked" data-id="${esc(o.id)}">${T('picked')}</button></div>`;
-    else if(o.status==='picked')acts+=o.deliveryRequestedAt?`<div class="notes">${sparkText('waiting')}</div>`:`<div class="acts"><button class="btn ok" data-step="requestDelivery" data-id="${esc(o.id)}">${sparkText('request')}</button></div>`;
+   else if(o.status==='picked')acts+=`<div class="acts"><button class="btn ok" data-step="requestDelivery" data-id="${esc(o.id)}">${{ar:'تم التسليم',he:'נמסר',en:'Delivered'}[LANG]}</button></div>`;
+  
     acts+=`<div class="acts"><button class="btn ghost" data-chat="${esc(o.id)}">${T('chat')}</button></div><button class="rep" data-report="${esc(o.id)}">${T('report')}</button>`;
   } else if(mode==='hist'){
     if(o.courierRating)acts=`<div class="rate">${T('ratedS')} <span class="stars">${'⭐'.repeat(o.courierRating)}</span></div>`;
     else acts=`<div class="rate">${T('rateS')} <span>${[1,2,3,4,5].map(n=>`<button data-srate="${n}" data-id="${esc(o.id)}" aria-label="${n}">☆</button>`).join('')}</span></div>`;
   } else if(mode==='mine'){
     if(o.courier)loadRating(o.courier);
-    if(o.status==='picked' && o.deliveryRequestedAt)acts+=`<div class="acts"><button class="btn ok" data-step="delivered" data-id="${esc(o.id)}">${sparkText('confirm')}</button></div>`;
     if(o.status==='open')acts+=`<div class="acts"><a class="btn wa" href="${waShare(o)}" target="_blank" rel="noopener">${T('waShare')}</a></div>`;
     if(o.courier)acts+=`<div class="who"><div class="av">${esc(nameOf(o.courier)[0])}</div><span>${T('by')} <b>${esc(nameOf(o.courier))}</b> ${starTxt(ratings[o.courier])}</span>${C(o).courierPhone?`<a class="tag" href="tel:${esc(C(o).courierPhone)}" dir="ltr" style="margin-inline-start:auto">📞 ${esc(C(o).courierPhone)}</a>`:''}</div>`;
     if(o.courier&&['taken','picked'].includes(o.status))acts+=`<div class="acts"><button class="btn ghost" data-track="${esc(o.id)}">${T('trkBtn')}</button><button class="btn ghost" data-chat="${esc(o.id)}">${T('chat')}</button></div>`;
@@ -2617,9 +2658,47 @@ document.addEventListener(
 document.addEventListener('click',async e=>{
   const tk=e.target.closest('[data-take]');
   if(tk){if(needVerify())return;if(!adultOk())return;tk.disabled=true;try{const r=await api.take(tk.dataset.take,profile);toast(r?T('gotIt'):T('taken'));if(!r)tk.disabled=false;}catch(err){console.error(err);toast(T('taken'));tk.disabled=false;}return;}
-  const sp=e.target.closest('[data-step]');
-  if(sp){let code;if(sp.dataset.step==='delivered'&&!confirm(sparkText('question')))return;
-    sp.disabled=true;try{const result=await api.step(sp.dataset.id,sp.dataset.step,code);if(result&&result.success===false){toast(T('badCode'));sp.disabled=false;}}catch(err){console.error(err);toast(T(err.code==='functions/resource-exhausted'?'tooManyAttempts':'errSend'));sp.disabled=false;}return;}
+const sp = e.target.closest('[data-step]');
+
+if (sp) {
+    let code;
+    const orderId = sp.dataset.id;
+    const step = sp.dataset.step;
+
+    if (step === 'delivered' &&
+        !confirm(sparkText('question'))) return;
+
+    sp.disabled = true;
+
+    try {
+        let result;
+
+        if (step === 'requestDelivery' &&
+            ['localhost', '127.0.0.1'].includes(location.hostname)) {
+
+            result = await api.confirmCashPayment(orderId);
+
+        } else {
+            result = await api.step(orderId, step, code);
+        }
+
+        if (result && result.success === false) {
+            toast(T('badCode'));
+            sp.disabled = false;
+            return;
+        }
+
+    } catch (err) {
+        console.error(err);
+        toast(T(err.code === 'functions/resource-exhausted'
+            ? 'tooManyAttempts' : 'errSend'));
+        sp.disabled = false;
+    }
+
+    return;
+}
+
+
   const rt=e.target.closest('[data-rate]');
   if(rt){const o=allOrders().find(x=>x.id===rt.dataset.id);if(!o)return;rt.parentNode.querySelectorAll('button').forEach(b=>b.disabled=true);
     try{await api.rate(o.id,o.courier,+rt.dataset.rate);delete ratings[o.courier];toast(T('thanksRate'));}catch(err){console.error(err);toast(T('errSend'));render();}return;}
@@ -2650,6 +2729,26 @@ $('form').addEventListener('submit',async e=>{e.preventDefault();unlock();if(!ap
     const [fg,tg]=await Promise.all([geo(v('fFrom')),geo(v('fTo'))]);
     const r=await api.add({rest:v('fRest'),from:v('fFrom'),to:v('fTo'),time:v('fTime'),day:v('fDay')||today(),price:Math.round(+v('fPrice')),cash:Math.round(+v('fCash')||0),
       notes:v('fNotes'),status:'open',by:me,byName:profile.name,courier:null,createdAt:Date.now(),fromGeo:fg||null,toGeo:tg||null,km:roadKm(fg,tg)},{phone:v('fPhone')||profile.phone});
+
+          // Dakka - Initialize payment locally
+    if (['localhost', '127.0.0.1'].includes(location.hostname)) {
+        try {
+            await api.initializePayment(
+                r.id,
+                v('fPaymentMethod'),
+                v('fReceiptEmail')
+            );
+        } catch (paymentError) {
+            console.error(paymentError);
+
+            alert({
+                ar: 'تم نشر الطلب، لكن تعذر تجهيز سجل الدفع. لا تنشري الطلب مرة أخرى.',
+                he: 'המשלוח פורסם, אך יצירת רשומת התשלום נכשלה. אין לפרסם שוב.',
+                en: 'Order published, but payment setup failed. Do not publish again.'
+            }[LANG]);
+        }
+    }
+
     ['fTo','fPrice','fCash','fNotes','fPhone'].forEach(id=>$(id).value='');$('hint').classList.add('hide');toast(T('sent'));try{if(api.pushReady&&api.enablePush&&'Notification'in window&&Notification.permission!=='denied')api.enablePush(false).catch(()=>{});}catch(_){}}
   catch(err){console.error(err);toast(T('errSend'));}
   b.disabled=false;b.textContent=T('send');});
