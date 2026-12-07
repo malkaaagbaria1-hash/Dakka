@@ -1436,6 +1436,31 @@ html.font-large .delivery-card .route li,html.font-xl .delivery-card .route li {
  .delivery-card .order-menu summary {min-width:44px;min-height:44px}
  .delivery-card .route {padding:10px}
 }
+
+/* Dakka 2.0 – Phase 4: compact delivery search and filters */
+.delivery-filters{background:var(--ui-surface);border:1px solid var(--line);border-radius:16px;padding:12px;margin-block:10px 16px;min-width:0}
+.filter-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.filter-search{position:relative;display:flex;align-items:center;flex:1 1 180px;min-width:0}
+.filter-search>svg{position:absolute;inset-inline-start:12px;color:var(--muted);pointer-events:none}
+.delivery-filters .filter-search .in{padding-inline:38px 12px;margin:0;min-height:46px;width:100%;min-width:0;color:var(--ink)}
+.filter-toggle,.filter-reset,.filter-chip{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);min-height:44px;padding:8px 12px;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:13px;font-weight:650}
+.filter-toggle[aria-expanded=true],.filter-chip[aria-pressed=true]{border-color:var(--ui-accent);color:var(--ui-accent)}
+.filter-toggle svg,.filter-reset svg{flex:none}
+.filter-badge{min-width:19px;height:19px;padding-inline:4px;display:grid;place-items:center;border-radius:99px;background:var(--ui-accent);color:var(--ui-surface);font-size:11px}
+.filter-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.filter-chip{min-height:44px;padding:6px 10px;flex:0 0 auto;background:transparent;max-width:100%;white-space:normal}
+.filter-chip span:last-child{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.filter-panel{border-top:1px solid var(--line);margin-top:12px;padding-top:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.delivery-filters [hidden]{display:none!important}
+.filter-field{min-width:0;display:grid;gap:5px;font-size:12px;font-weight:650;color:var(--muted)}
+.filter-field .in{margin:0;min-height:44px;min-width:0;width:100%;color:var(--ink);padding:9px;font-size:16px}
+.filter-field-wide{grid-column:1/-1}
+.filter-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;flex-wrap:wrap}
+.filter-count{font-size:12px;color:var(--muted);font-weight:600}
+.filter-reset{background:transparent;border-color:transparent;color:var(--ui-accent);padding-inline:7px}
+.filter-error{grid-column:1/-1;color:#b42318;font-size:13px;margin:0}html.dark .filter-error{color:#ff9b9b}
+.delivery-filters :is(button,input,select):focus-visible{outline:2px solid var(--ui-accent);outline-offset:2px}
+@media(max-width:380px){.delivery-filters{padding:9px}.filter-panel{grid-template-columns:minmax(0,1fr)}.filter-search{flex-basis:140px}.filter-toggle{padding-inline:8px}}
 </style>
 </head>
 <body>
@@ -1512,24 +1537,22 @@ html.font-large .delivery-card .route li,html.font-xl .delivery-card .route li {
       <button class="cta" id="send" type="submit" data-t="send"></button>
     </form></div>
     <div data-screen="orders" hidden><div class="sec"><span data-t="myOrders" style="font-size:16px;font-weight:800;color:var(--ink)"></span><span class="live" data-t="liveTxt"></span></div>
-    <input class="in" type="search"
-       id="mySearch"
-       placeholder="Search deliveries..."
-       aria-label="Search deliveries"
-       style="margin-bottom:12px">
-
-<select class="in" id="mySort"
-        aria-label="Sort deliveries"
-        style="margin-bottom:12px">
-  <option value="default">Default order</option>
-</select>
-
-<select class="in" id="myStatus"
-        aria-label="Filter by status"
-        style="margin-bottom:12px">
-  <option value="all">All deliveries</option>
-</select>
-
+    <div class="delivery-filters" id="myFilters">
+  <div class="filter-toolbar">
+    <div class="filter-search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><input class="in" type="search" id="mySearch" autocomplete="off" maxlength="150" dir="auto" aria-label="Search deliveries"></div>
+    <button class="filter-toggle" type="button" id="myFilterToggle" aria-controls="myFilterPanel" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="var(--soft)"/><circle cx="15" cy="17" r="2" fill="var(--soft)"/></svg><span data-filter-label="filters">Filters</span><span class="filter-badge" id="myFilterBadge" hidden></span></button>
+  </div>
+  <div class="filter-chips" id="myStatusChips" role="group"></div>
+  <div class="filter-panel" id="myFilterPanel" hidden>
+    <label class="filter-field filter-field-wide"><span data-filter-label="sort">Sort by</span><select class="in" id="mySort"><option value="default">Default order</option></select></label>
+    <label class="filter-field"><span data-filter-label="min">Min. price (₪)</span><input class="in" id="myMin" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+    <label class="filter-field"><span data-filter-label="max">Max. price (₪)</span><input class="in" id="myMax" type="number" min="0" step="1" inputmode="numeric" placeholder="—"></label>
+    <label class="filter-field"><span data-filter-label="distance">Max. trip distance (km)</span><input class="in" id="myDistance" type="number" min="0" step="any" inputmode="decimal" placeholder="—"></label>
+    <label class="filter-field"><span data-filter-label="date">Delivery date</span><input class="in" id="myDate" type="date"></label>
+    <p class="filter-error" id="myFilterError" role="status" hidden></p>
+  </div>
+  <div class="filter-footer"><span class="filter-count" id="myResultCount" role="status" aria-live="polite"></span><button class="filter-reset" type="button" id="myFilterReset" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-7M3 4v8h8"/></svg><span data-filter-label="reset">Clear all</span></button></div>
+</div>
 <div id="myList"></div></div>
   </section>
 
@@ -1547,18 +1570,22 @@ html.font-large .delivery-card .route li,html.font-xl .delivery-card .route li {
     <div id="jobList"></div></div></div>
     <div data-screen="available" hidden><div class="chips" id="near"></div>
     <div class="sec"><span data-t="openOrders" style="font-size:16px;font-weight:800;color:var(--ink)"></span><span class="live" data-t="liveTxt"></span></div>
-    <input class="in" type="search"
-       id="openSearch"
-       placeholder="Search deliveries..."
-       aria-label="Search deliveries"
-       style="margin-bottom:12px">
-
-<select class="in" id="openSort"
-        aria-label="Sort deliveries"
-        style="margin-bottom:12px">
-  <option value="default">Default order</option>
-</select>
-
+    <div class="delivery-filters" id="openFilters">
+  <div class="filter-toolbar">
+    <div class="filter-search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><input class="in" type="search" id="openSearch" autocomplete="off" maxlength="150" dir="auto" aria-label="Search deliveries"></div>
+    <button class="filter-toggle" type="button" id="openFilterToggle" aria-controls="openFilterPanel" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="var(--soft)"/><circle cx="15" cy="17" r="2" fill="var(--soft)"/></svg><span data-filter-label="filters">Filters</span><span class="filter-badge" id="openFilterBadge" hidden></span></button>
+  </div>
+  
+  <div class="filter-panel" id="openFilterPanel" hidden>
+    <label class="filter-field filter-field-wide"><span data-filter-label="sort">Sort by</span><select class="in" id="openSort"><option value="default">Default order</option></select></label>
+    <label class="filter-field"><span data-filter-label="min">Min. price (₪)</span><input class="in" id="openMin" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+    <label class="filter-field"><span data-filter-label="max">Max. price (₪)</span><input class="in" id="openMax" type="number" min="0" step="1" inputmode="numeric" placeholder="—"></label>
+    <label class="filter-field"><span data-filter-label="distance">Max. trip distance (km)</span><input class="in" id="openDistance" type="number" min="0" step="any" inputmode="decimal" placeholder="—"></label>
+    <label class="filter-field"><span data-filter-label="date">Delivery date</span><input class="in" id="openDate" type="date"></label>
+    <p class="filter-error" id="openFilterError" role="status" hidden></p>
+  </div>
+  <div class="filter-footer"><span class="filter-count" id="openResultCount" role="status" aria-live="polite"></span><button class="filter-reset" type="button" id="openFilterReset" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-7M3 4v8h8"/></svg><span data-filter-label="reset">Clear all</span></button></div>
+</div>
 <div id="openList"></div></div>
     <div data-screen="earnings" hidden>
     <div class="card" id="earn" style="margin-top:14px"></div>
@@ -2076,171 +2103,94 @@ function deliveryProgress(status) {
     ${o.notes?`<div class="notes">${cardIcon('note',18)}<div><strong>${esc(deliveryCardLabel('note'))}</strong><div dir="auto">${esc(o.notes)}</div></div></div>`:''}
     ${acts}</div>`;
 }
-/* Dakka - Delivery Sorting */
-
-function sortDeliveries(list, mode) {
-  const select = $(mode === 'mine' ? 'mySort' : 'openSort');
-
-  const labels = {
-    he: [
-      'מיון משלוחים',
-      'סדר רגיל',
-      'החדשים ביותר',
-      'מחיר גבוה לנמוך',
-      'מחיר נמוך לגבוה',
-      'מסלול קצר ביותר'
-    ],
-    ar: [
-      'ترتيب الطلبات',
-      'الترتيب الافتراضي',
-      'الأحدث أولاً',
-      'السعر من الأعلى للأقل',
-      'السعر من الأقل للأعلى',
-      'أقصر مسار'
-    ],
-    en: [
-      'Sort deliveries',
-      'Default order',
-      'Newest first',
-      'Price: high to low',
-      'Price: low to high',
-      'Shortest route'
-    ]
-  }[LANG] || [];
-
-  if (select.dataset.lang !== LANG) {
-    const selected = select.value;
-    const values = [
-      'default', 'newest', 'high', 'low', 'distance'
-    ];
-
-    select.replaceChildren(
-      ...values.map((v, i) => new Option(labels[i + 1], v))
-    );
-
-    select.value = values.includes(selected)
-      ? selected : 'default';
-
-    select.setAttribute('aria-label', labels[0]);
-    select.dataset.lang = LANG;
-  }
-
-  const distance = o =>
-    Number(o.km) > 0 && Number.isFinite(Number(o.km))
-      ? Number(o.km) : Infinity;
-
-  switch (select.value) {
-    case 'newest':
-      list.sort((a, b) =>
-        (b.createdAt || 0) - (a.createdAt || 0));
-      break;
-
-    case 'high':
-      list.sort((a, b) =>
-        Number(b.price || 0) - Number(a.price || 0));
-      break;
-
-    case 'low':
-      list.sort((a, b) =>
-        Number(a.price || 0) - Number(b.price || 0));
-      break;
-
-    case 'distance':
-      list.sort((a, b) => distance(a) - distance(b));
-      break;
-  }
+/* Dakka 2.0 – Phase 4: localized search, sorting and filters */
+const filterLabels={
+ en:{search:'Search deliveries…',filters:'Filters',sort:'Sort by',min:'Min. price (₪)',max:'Max. price (₪)',distance:'Max. trip distance (km)',date:'Delivery date',reset:'Clear all',status:'Filter by status',none:'No matching deliveries',invalid:'Enter non-negative values and a maximum price at least as high as the minimum.',count:(n,total)=>`${n} of ${total} deliveries`,sorts:['Default order','Newest first','Oldest first','Price: high to low','Price: low to high','Shortest trip']},
+ he:{search:'חיפוש משלוחים…',filters:'מסננים',sort:'מיון לפי',min:'מחיר מינימלי (₪)',max:'מחיר מקסימלי (₪)',distance:'מרחק מסלול מרבי (ק״מ)',date:'תאריך משלוח',reset:'ניקוי הכל',status:'סינון לפי סטטוס',none:'לא נמצאו משלוחים תואמים',invalid:'יש להזין ערכים לא שליליים ומחיר מרבי שאינו נמוך מהמחיר המינימלי.',count:(n,total)=>`${n} מתוך ${total} משלוחים`,sorts:['סדר רגיל','החדשים ביותר','הישנים ביותר','מחיר מהגבוה לנמוך','מחיר מהנמוך לגבוה','מסלול קצר ביותר']},
+ ar:{search:'البحث عن الطلبات…',filters:'الفلاتر',sort:'الترتيب حسب',min:'الحد الأدنى للسعر (₪)',max:'الحد الأعلى للسعر (₪)',distance:'أقصى مسافة للمسار (كم)',date:'تاريخ الطلب',reset:'مسح الكل',status:'تصفية حسب الحالة',none:'لا توجد طلبات مطابقة',invalid:'أدخل قيماً غير سالبة وحداً أعلى للسعر لا يقل عن الحد الأدنى.',count:(n,total)=>`${n} من ${total} طلبات`,sorts:['الترتيب الافتراضي','الأحدث أولاً','الأقدم أولاً','السعر من الأعلى للأقل','السعر من الأقل للأعلى','أقصر مسار']}
+};
+const filterSorts=['default','newest','oldest','high','low','distance'];
+const filterStatuses=['all','open','taken','picked','delivered','cancelled'];
+const filterStatusKeys=['all','stOpen','stTaken','stPicked','stDelivered','stCancelled'];
+const filterState={my:{status:'all',owner:undefined},open:{status:'all',owner:undefined}};
+const filterFields=['Min','Max','Distance','Date'];
+const filterText=()=>filterLabels[LANG]||filterLabels.en;
+const filterStorageKey=p=>me?'dakka-filters-v1:'+me+':'+p:null;
+function setFilterPanel(p,expanded){$(p+'FilterPanel').hidden=!expanded;$(p+'FilterToggle').setAttribute('aria-expanded',String(expanded));}
+function saveFilterPreferences(p){
+ const key=filterStorageKey(p);if(!key)return;
+ // Never persist search text or delivery addresses.
+ const values={sort:$(p+'Sort').value,status:filterState[p].status};
+ for(const field of filterFields)values[field]=$(p+field).value;
+ try{localStorage.setItem(key,JSON.stringify(values));}catch(_){}
 }
-
-$('mySort').addEventListener('change', render);
-$('openSort').addEventListener('change', render);
-/* Dakka - Delivery Status Filter */
-
-function deliveryStatus() {
-  const select = $('myStatus');
-
-  const values = [
-    'all',
-    'open',
-    'taken',
-    'picked',
-    'delivered',
-    'cancelled'
-  ];
-
-  const keys = [
-    'all',
-    'stOpen',
-    'stTaken',
-    'stPicked',
-    'stDelivered',
-    'stCancelled'
-  ];
-
-  if (select.dataset.lang !== LANG) {
-    const previous = select.value;
-
-    select.replaceChildren(
-      ...values.map((value, i) =>
-        new Option(T(keys[i]), value))
-    );
-
-    select.value = values.includes(previous)
-      ? previous : 'all';
-
-    select.setAttribute('aria-label', {
-      he: 'סינון לפי סטטוס',
-      ar: 'تصفية حسب الحالة',
-      en: 'Filter by status'
-    }[LANG]);
-
-    select.dataset.lang = LANG;
-  }
-
-  return select.value;
+function refreshFilterControls(p){
+ const labels=filterText(),select=$(p+'Sort'),owner=me||null;
+ if(select.dataset.filterLang!==LANG){
+   const old=select.value;
+   select.replaceChildren(...filterSorts.map((v,i)=>new Option(labels.sorts[i],v)));
+   select.value=filterSorts.includes(old)?old:'default';select.dataset.filterLang=LANG;
+ }
+ if(filterState[p].owner!==owner){
+   filterState[p].owner=owner;let values={};const key=filterStorageKey(p);
+   try{if(key)values=JSON.parse(localStorage.getItem(key)||'{}')||{};}catch(_){}
+   select.value=filterSorts.includes(values.sort)?values.sort:'default';
+   filterState[p].status=p==='my'&&filterStatuses.includes(values.status)?values.status:'all';
+   $(p+'Search').value='';
+   for(const field of filterFields)$(p+field).value=typeof values[field]==='string'?values[field]:'';
+ }
+ const input=$(p+'Search');input.placeholder=labels.search;input.setAttribute('aria-label',labels.search);
+ const box=$(p+'Filters');box.querySelectorAll('[data-filter-label]').forEach(el=>el.textContent=labels[el.dataset.filterLabel]);
 }
-
-$('myStatus').addEventListener('change', render);
-/* Dakka - Delivery Search */
-
-function renderSearchList(list, inputId, listId, mode, emptyKey) {
-  const input = $(inputId);
-
-  const labels = {
-    he: ['חיפוש משלוחים...', 'לא נמצאו משלוחים'],
-    ar: ['البحث عن الطلبات...', 'لم يتم العثور على طلبات'],
-    en: ['Search deliveries...', 'No matching deliveries']
-  }[LANG];
-
-  input.placeholder = labels[0];
-  input.setAttribute('aria-label', labels[0]);
-
-  const query = input.value.trim().toLowerCase();
-
-  const status = mode === 'mine'
-  ? deliveryStatus() : 'all';
-
-const filtered = list.filter(o => {
-  if (status !== 'all' && o.status !== status) {
-    return false;
-  }
-    const fields = [o.rest, o.price];
-
-    if (!(o.privacyVersion === 2 && (mode === 'open' || !o.from))) {
-      fields.push(o.from, o.to);
-    }
-
-    return fields.some(v =>
-      String(v ?? '').toLowerCase().includes(query)
-    );
-  });
-  sortDeliveries(filtered, mode);
-  $(listId).innerHTML = filtered.length
-    ? filtered.map(o => card(o, mode)).join('')
-    : `<div class="empty">${(query || status !== 'all') && list.length ? esc(labels[1]) : T(emptyKey)}</div>`;
+function resetDeliveryFilters(p,persist=true){
+ $(p+'Search').value='';$(p+'Sort').value='default';filterState[p].status='all';
+ for(const field of filterFields)$(p+field).value='';
+ if(persist)saveFilterPreferences(p);
 }
-
-$('mySearch').addEventListener('input', render);
-$('openSearch').addEventListener('input', render);
+function normalizeFilterText(v){return String(v??'').normalize('NFKC').toLowerCase().trim().replace(/[\u0591-\u05C7\u064B-\u065F\u0670]/g,'').replace(/\s+/g,' ');}
+function renderSearchList(list,inputId,listId,mode,emptyKey){
+ const p=mode==='mine'?'my':'open',labels=filterText();refreshFilterControls(p);
+ const search=normalizeFilterText($(inputId).value),tokens=search.split(' ').filter(Boolean),status=filterState[p].status;
+ const sort=$(p+'Sort').value;
+ const numberField=field=>$(p+field).value===''?null:Number($(p+field).value);
+ const min=numberField('Min'),max=numberField('Max'),distance=numberField('Distance'),date=$(p+'Date').value;
+ const invalid=['Min','Max','Distance'].some(field=>!$(p+field).validity.valid)||(min!==null&&max!==null&&min>max);
+ const error=$(p+'FilterError');error.hidden=!invalid;error.textContent=invalid?labels.invalid:'';if(invalid)setFilterPanel(p,true);
+ const advanced=[sort!=='default',min!==null,max!==null,distance!==null,!!date].filter(Boolean).length;
+ const badge=$(p+'FilterBadge');badge.hidden=!advanced;badge.textContent=advanced;
+ const active=!!search||status!=='all'||advanced>0||invalid;$(p+'FilterReset').hidden=!active;
+ if(p==='my'){
+   const chips=$('myStatusChips');chips.setAttribute('aria-label',labels.status);
+   // Update existing buttons rather than replacing focused controls on every live refresh.
+   if(!chips.children.length)for(const value of filterStatuses){const b=document.createElement('button');b.type='button';b.className='filter-chip';b.dataset.filterStatus=value;b.append(document.createElement('span'),document.createElement('span'));chips.append(b);}
+   [...chips.children].forEach((b,i)=>{const value=filterStatuses[i];b.setAttribute('aria-pressed',String(value===status));b.children[0].textContent=T(filterStatusKeys[i]);b.children[1].textContent=value==='all'?list.length:list.filter(o=>o.status===value).length;});
+ }
+ const filtered=invalid?[]:list.filter(o=>{
+   if(status!=='all'&&o.status!==status)return false;
+   const price=Number(o.price),km=Number(o.km);
+   if((min!==null||max!==null)&&(!Number.isFinite(price)||o.price==null||o.price===''))return false;
+   if(min!==null&&price<min||max!==null&&price>max)return false;
+   if(distance!==null&&(!Number.isFinite(km)||km<=0||km>distance))return false;
+   if(date&&o.day!==date)return false;
+   const fields=[o.id,o.rest,o.price,'₪'+o.price];
+   // Preserve the prior private-address boundary for unaccepted deliveries.
+   if(!(o.privacyVersion===2&&(mode==='open'||!o.from)))fields.push(o.from,o.to);
+   const haystack=normalizeFilterText(fields.join(' '));return tokens.every(token=>haystack.includes(token));
+ });
+ const routeDistance=o=>Number(o.km)>0&&Number.isFinite(Number(o.km))?Number(o.km):Infinity;
+ switch(sort){case 'newest':filtered.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));break;case 'oldest':filtered.sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));break;case 'high':filtered.sort((a,b)=>(+b.price||0)-(+a.price||0));break;case 'low':filtered.sort((a,b)=>(+a.price||0)-(+b.price||0));break;case 'distance':filtered.sort((a,b)=>routeDistance(a)-routeDistance(b));break;}
+ const count=$(p+'ResultCount'),countText=labels.count(filtered.length,list.length);if(count.textContent!==countText)count.textContent=countText;
+ const clearLabel=esc(labels.reset);
+ $(listId).innerHTML=filtered.length?filtered.map(o=>card(o,mode)).join(''):active?`<div class="empty">${esc(invalid?labels.invalid:labels.none)}<br><button type="button" class="btn ghost empty-cta" data-clear-delivery-filters="${p}">${clearLabel}</button></div>`:`<div class="empty">${T(emptyKey)}</div>`;
+}
+for(const p of ['my','open']){
+ $(p+'FilterToggle').addEventListener('click',()=>setFilterPanel(p,$(p+'FilterPanel').hidden));
+ $(p+'FilterReset').addEventListener('click',()=>{resetDeliveryFilters(p);render();$(p+'Search').focus();});
+ $(p+'Search').addEventListener('input',render);
+ for(const field of ['Sort',...filterFields])$(p+field).addEventListener('change',()=>{saveFilterPreferences(p);render();});
+}
+$('myStatusChips').addEventListener('click',e=>{const b=e.target.closest('[data-filter-status]');if(!b)return;filterState.my.status=b.dataset.filterStatus;saveFilterPreferences('my');render();});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-clear-delivery-filters]');if(!b)return;const p=b.dataset.clearDeliveryFilters;resetDeliveryFilters(p);render();$(p+'Search').focus();});
 
 function render(){
   renderFavorites();
@@ -2258,7 +2208,7 @@ renderDailyGoal(done);
 renderDash(done,open);
 renderNear();
 if(ROLE==='drv'&&activeScreen==='home')drawMap(open);
-  renderSearchList(mine, 'mySearch', 'myList', 'mine', 'emptyRest');if(!mine.length)$('myList').innerHTML=`<div class="empty">${esc(uiText('emptyOrders'))}<br><button type="button" class="btn main empty-cta" data-view-link="create">${esc(uiText('create'))}</button></div>`;
+  renderSearchList(mine, 'mySearch', 'myList', 'mine', 'emptyRest');if(!mine.length&&$('myFilterReset').hidden)$('myList').innerHTML=`<div class="empty">${esc(uiText('emptyOrders'))}<br><button type="button" class="btn main empty-cta" data-view-link="create">${esc(uiText('create'))}</button></div>`;
   renderSearchList(open, 'openSearch', 'openList', 'open', 'emptyOpen');
   $('jobsWrap').classList.remove('hide');$('jobList').innerHTML=jobs.length?jobs.map(o=>card(o,'job')).join(''):`<div class="empty">${T('emptyJobs')}</div>`;
   $('histList').innerHTML=done.length?done.slice(0,15).map(o=>card(o,'hist')).join(''):`<div class="empty">${T('emptyHist')}</div>`;
@@ -3198,7 +3148,7 @@ renderNotifications();$('status').classList.add('hide');if(api.pushReady&&(!api.
     const prevIds=new Set(orders.map(o=>o.id));
     orders=list;
     if(!first)list.forEach(o=>{if(!prevIds.has(o.id)&&o.status==='open'&&o.by!==me&&ROLE==='drv'&&avail&&myPos&&o.fromGeo&&distKm(myPos,o.fromGeo)<=15){alertMe(T('newOne'));}});
-    render();syncLive();if(first){pingMe();pollOnline();const q=new URLSearchParams(location.search).get('o');if(q)setTimeout(()=>{const el=$('ord-'+q);if(el){const page=el.closest('[data-screen]');if(page)navigateScreen(page.dataset.screen,false);el.classList.add('focus');el.scrollIntoView({behavior:'smooth',block:'center'});}else toast(T('waGone'));},300);}first=false;loadContacts();
+    render();syncLive();if(first){pingMe();pollOnline();const q=new URLSearchParams(location.search).get('o');if(q)setTimeout(()=>{let el=$('ord-'+q);if(!el){const order=allOrders().find(o=>o.id===q);if(order){const p=order.by===me?'my':order.status==='open'&&ROLE==='drv'?'open':null;if(p){resetDeliveryFilters(p,false);render();el=$('ord-'+q);}}}if(el){const page=el.closest('[data-screen]');if(page)navigateScreen(page.dataset.screen,false);el.classList.add('focus');el.scrollIntoView({behavior:'smooth',block:'center'});}else toast(T('waGone'));},300);}first=false;loadContacts();
   },err=>{console.error(err);$('status').className='banner warn';$('status').textContent=T('noDb');});
   const lastSt={};let firstMine=true;
   if(api.listenMine)api.listenMine(list=>{
@@ -3521,7 +3471,3 @@ renderNotifications();$('status').classList.add('hide');if(api.pushReady&&(!api.
 </script>
 </body>
 </html>
-
-
-
-
