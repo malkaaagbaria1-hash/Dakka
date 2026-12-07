@@ -1345,6 +1345,233 @@ html.dark .notification-item {
   box-sizing: border-box;
 }
 </style>
+<style>
+/* Dakka 2.0 – navigation and contextual actions */
+:root{--ui-surface:#fff;--ui-accent:#477500;--ui-nav-height:76px;--ui-header-height:76px}
+html.dark{--ui-surface:#171717;--ui-accent:#a3ff12}
+[hidden]{display:none!important}
+.top{position:sticky;top:0;z-index:12;padding:12px 18px;border-bottom:1px solid #333}
+.top .bar{max-width:1120px;gap:12px;min-height:44px}
+.top .bar>div:nth-child(2){min-width:0;flex:1}
+.top .bar p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-size:11px}
+.top .roles{max-width:1120px;margin:8px auto 0;padding:3px}
+.top .roles button{padding:8px 6px;font-size:12px}
+.top .roles:has(button.hide){display:none}
+.header-tools{display:flex;align-items:center;gap:6px;flex:none}
+.header-icon{min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:#242424;color:#fff;font-weight:700;cursor:pointer;list-style:none}
+#notificationBtn.header-icon{width:auto;padding:0 9px;background:#242424;color:#fff}
+.profile-menu{position:relative}.profile-menu summary::-webkit-details-marker,.order-menu summary::-webkit-details-marker{display:none}
+.profile-pop,.order-menu-panel{position:absolute;z-index:15;inset-inline-end:0;background:var(--ui-surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 36px #0003;padding:10px}
+.profile-pop{top:calc(100% + 8px);width:min(270px,calc(100vw - 32px))}
+.profile-pop .me{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:8px;border-bottom:1px solid var(--line)}
+.profile-pop #meTxt,.profile-pop #editMe,.profile-pop #acctBtn{color:var(--ink);overflow-wrap:anywhere}.profile-pop #meTxt{width:100%}
+.settings-row{display:flex;align-items:center;justify-content:space-between;min-height:52px;padding:8px;font-size:14px;font-weight:600}
+.settings-label{display:block;padding:8px;font-size:13px;color:var(--muted)}
+.profile-pop .lng{margin:0;justify-content:space-between;background:var(--soft)}.profile-pop .lng button{color:var(--ink);min-height:40px;flex:1}.profile-pop .lng button.on{color:#0b0b0b}
+.settings-link{width:100%;text-align:start;padding:13px 8px;margin-top:5px;border-top:1px solid var(--line);font-weight:600}
+main{margin:0 auto;padding:20px 16px calc(var(--ui-nav-height) + env(safe-area-inset-bottom) + 28px);max-width:800px;isolation:isolate}
+.app-nav{position:fixed;bottom:0;inset-inline:0;display:flex;justify-content:space-around;gap:3px;z-index:11;background:var(--ui-surface);border-top:1px solid var(--line);padding:7px 6px calc(7px + env(safe-area-inset-bottom));min-height:var(--ui-nav-height)}
+.app-nav button{flex:1;min-width:0;min-height:58px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;border-radius:12px;color:var(--muted);padding:5px 3px;font-size:11px;font-weight:600;line-height:1.2;text-align:center;overflow-wrap:anywhere}
+.app-nav button[aria-current]{color:var(--ui-accent);background:var(--soft);font-weight:800}.app-nav button[aria-current] svg{stroke-width:2.4}
+.order .orow{align-items:flex-start;gap:9px}.order .orow>div:first-child{flex:1}.order .rname{color:var(--ui-accent)}.order-menu{position:relative;flex:none}.order-menu summary{list-style:none;cursor:pointer;display:grid;place-items:center;min-width:44px;min-height:44px;border-radius:10px;background:var(--soft);color:var(--ink)}
+.order-menu[open] summary{background:var(--brand);color:#0b0b0b}.order-menu-panel{top:calc(100% + 6px);width:min(250px,calc(100vw - 64px));padding:6px}
+.order-menu-panel .acts{display:flex;flex-direction:column;gap:0;margin:0}.order-menu-panel .btn,.order-menu-panel .rep{width:100%;margin:0;padding:11px 12px;min-height:44px;text-align:start;font-size:14px;font-weight:600;background:transparent;box-shadow:none;display:block;border-radius:8px;line-height:1.4;white-space:normal}.order-menu-panel .btn:not(.red){color:var(--ink)}.order-menu-panel .rep,.order-menu-panel .btn.red{color:var(--warn)}.order-menu-panel .btn:hover,.order-menu-panel .rep:hover{background:var(--soft)}
+.order:has(.order-menu[open]){position:relative;z-index:4}.order .price{font-size:25px}.order .rname{font-size:18px}.order .price small{font-size:11px}
+.empty-cta{margin:14px auto 0;max-width:230px}.sec{margin-top:8px}.modal{z-index:1500}.toast{bottom:calc(var(--ui-nav-height) + 16px + env(safe-area-inset-bottom));z-index:1600}
+#accessBtn{bottom:calc(var(--ui-nav-height) + 12px + env(safe-area-inset-bottom));z-index:13}#accessPanel{bottom:calc(var(--ui-nav-height) + 72px + env(safe-area-inset-bottom));z-index:13}
+:where(button,summary,a,input,select,textarea):focus-visible{outline:3px solid #82cc0e;outline-offset:3px}
+@media(min-width:900px){.top{padding-inline:28px}.app-nav{top:150px;bottom:auto;inset-inline-start:max(18px,calc((100vw - 1120px)/2));inset-inline-end:auto;width:218px;display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--line);border-radius:16px;min-height:0}.app-nav button{flex:none;flex-direction:row;justify-content:flex-start;padding:13px 12px;font-size:14px;gap:12px;text-align:start;min-height:50px}main{max-width:880px;width:calc(100% - 270px);margin-inline-start:max(260px,calc((100vw - 1120px)/2 + 250px));margin-inline-end:auto;padding:24px 16px 60px}.toast{bottom:20px}#accessBtn{bottom:24px}#accessPanel{bottom:84px}}
+@media(max-width:380px){.top{padding-inline:10px}.top .bar{gap:7px}.top .bar p{display:none}.app-nav button{font-size:10px}.order{padding:14px}.order .price{font-size:22px}.order-menu summary{min-width:40px}}
+
+
+/* Dakka 2.0 – Phase 3: professional delivery cards */
+.order.delivery-card {padding:18px;margin-block-end:16px;border-radius:18px;overflow:visible;position:relative;min-width:0}
+html:not(.dark) .order.delivery-card {border:1px solid var(--line);box-shadow:0 2px 10px #0b0b0b08}
+html.dark .order.delivery-card {border:1px solid var(--line);box-shadow:none}
+html .order.delivery-card.new {border:2px solid #82cc0e}
+.order.delivery-card .orow {align-items:center;gap:10px}
+.order.delivery-card .delivery-identity {display:flex;align-items:center;gap:10px;min-width:0}
+.delivery-symbol {display:grid;place-items:center;background:var(--soft);border:1px solid var(--line);color:var(--ui-accent);width:42px;height:42px;flex:0 0 42px;border-radius:12px}
+.delivery-identity-text {min-width:0;flex:1}
+.order.delivery-card .rname {font-size:18px;line-height:1.35;font-weight:800;color:var(--ink);overflow-wrap:anywhere}
+.delivery-status {margin-top:5px}
+.delivery-card .st {display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:7px;font-size:11px;line-height:1.45;white-space:normal}
+.delivery-card .st::before {content:'';width:6px;height:6px;background:currentColor;border-radius:50%;flex:none}
+.delivery-card .price {font-size:25px;line-height:1.15;letter-spacing:-.5px;flex:none;text-align:end;font-variant-numeric:tabular-nums}
+.delivery-card .price bdi {display:block}
+.delivery-card .price small {margin-top:4px;white-space:normal;max-width:110px;line-height:1.3}
+.delivery-card .order-menu summary {border:1px solid var(--line);border-radius:11px}
+.delivery-card .delivery-progress {padding:12px 6px;margin:16px 0 0;border-radius:11px;background:transparent;border:1px solid var(--line)}
+.delivery-card .progress-dot {width:25px;height:25px;font-size:12px;margin-bottom:5px}
+.delivery-card .progress-step:not(:last-child)::after {top:12px;inset-inline-start:calc(50% + 13px);width:calc(100% - 26px);height:2px}
+.delivery-card .progress-label {font-size:11px;line-height:1.3}
+.delivery-card .route {margin:12px 0 0;padding:12px;background:var(--soft);border-radius:12px;display:grid;gap:9px}
+.delivery-card .route li {padding:0;gap:10px;align-items:flex-start;line-height:1.45;font-size:14px}
+.delivery-card .route li:first-child::after {content:none}
+.delivery-card .route li>i {display:grid;place-items:center;width:24px;height:24px;border:0;border-radius:0;background:none;color:var(--ui-accent);margin:3px 0 0;flex:none}
+.delivery-card .route li:last-child>i {background:none;color:var(--ink)}
+.delivery-card .route li>div {min-width:0;overflow-wrap:anywhere}
+.delivery-card .route small {font-size:11px;font-weight:700;margin-bottom:2px;color:var(--muted)}
+.delivery-address {display:block;font-weight:600;unicode-bidi:plaintext}
+.delivery-card .meta {margin-top:12px;gap:6px}
+.delivery-card .meta .tag {display:inline-flex;align-items:center;gap:5px;border-radius:8px;padding:6px 8px;font-size:12px;line-height:1.4;max-width:100%;overflow-wrap:anywhere}
+.delivery-card .meta .tag svg {flex:none}
+.delivery-card .meta .tag.time {background:var(--soft);color:var(--ink)}
+.delivery-card .notes {display:flex;align-items:flex-start;gap:8px;padding:12px;line-height:1.5;overflow-wrap:anywhere}
+.delivery-card .notes svg {flex:none;margin-top:2px}
+.delivery-card .who {padding-top:12px;border-top:1px solid var(--line);flex-wrap:wrap}
+.delivery-card .who span {min-width:0;overflow-wrap:anywhere}
+.delivery-card > .acts {margin-top:14px}
+.delivery-card > .acts .btn {min-height:48px;font-size:15px;font-weight:750}
+.delivery-card > .acts .btn:disabled {opacity:.55;cursor:not-allowed}
+html.font-large .delivery-card .rname,html.font-xl .delivery-card .rname {font-size:1.25em}
+html.font-large .delivery-card .route li,html.font-xl .delivery-card .route li {font-size:1em}
+@media (max-width:420px) {
+ .order.delivery-card {padding:13px}
+ .order.delivery-card .orow {gap:7px}
+ .delivery-symbol {display:none}
+ .order.delivery-card .rname {font-size:16px}
+ .delivery-card .price {font-size:22px}
+ .delivery-card .price small {max-width:75px}
+ .delivery-card .order-menu summary {min-width:44px;min-height:44px}
+ .delivery-card .route {padding:10px}
+}
+
+/* Dakka 2.0 – Phase 4: compact delivery search and filters */
+.delivery-filters{background:var(--ui-surface);border:1px solid var(--line);border-radius:16px;padding:12px;margin-block:10px 16px;min-width:0}
+.filter-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.filter-search{position:relative;display:flex;align-items:center;flex:1 1 180px;min-width:0}
+.filter-search>svg{position:absolute;inset-inline-start:12px;color:var(--muted);pointer-events:none}
+.delivery-filters .filter-search .in{padding-inline:38px 12px;margin:0;min-height:46px;width:100%;min-width:0;color:var(--ink)}
+.filter-toggle,.filter-reset,.filter-chip{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);min-height:44px;padding:8px 12px;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:13px;font-weight:650}
+.filter-toggle[aria-expanded=true],.filter-chip[aria-pressed=true]{border-color:var(--ui-accent);color:var(--ui-accent)}
+.filter-toggle svg,.filter-reset svg{flex:none}
+.filter-badge{min-width:19px;height:19px;padding-inline:4px;display:grid;place-items:center;border-radius:99px;background:var(--ui-accent);color:var(--ui-surface);font-size:11px}
+.filter-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.filter-chip{min-height:44px;padding:6px 10px;flex:0 0 auto;background:transparent;max-width:100%;white-space:normal}
+.filter-chip span:last-child{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.filter-panel{border-top:1px solid var(--line);margin-top:12px;padding-top:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.delivery-filters [hidden]{display:none!important}
+.filter-field{min-width:0;display:grid;gap:5px;font-size:12px;font-weight:650;color:var(--muted)}
+.filter-field .in{margin:0;min-height:44px;min-width:0;width:100%;color:var(--ink);padding:9px;font-size:16px}
+.filter-field-wide{grid-column:1/-1}
+.filter-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;flex-wrap:wrap}
+.filter-count{font-size:12px;color:var(--muted);font-weight:600}
+.filter-reset{background:transparent;border-color:transparent;color:var(--ui-accent);padding-inline:7px}
+.filter-error{grid-column:1/-1;color:#b42318;font-size:13px;margin:0}html.dark .filter-error{color:#ff9b9b}
+.delivery-filters :is(button,input,select):focus-visible{outline:2px solid var(--ui-accent);outline-offset:2px}
+@media(max-width:380px){.delivery-filters{padding:9px}.filter-panel{grid-template-columns:minmax(0,1fr)}.filter-search{flex-basis:140px}.filter-toggle{padding-inline:8px}}
+/* Dakka 2.0 – Phase 5: loading, empty and connection states */
+.delivery-state{border:1px solid var(--line);border-radius:18px;background:var(--ui-surface);padding:26px 16px;text-align:center;color:var(--ink);margin-block:10px 14px;display:grid;justify-items:center;gap:9px;min-width:0;overflow-wrap:anywhere}
+.delivery-state-icon{width:56px;height:56px;display:grid;place-items:center;border-radius:18px;background:var(--soft);color:var(--ui-accent)}
+.delivery-state-icon svg{width:28px;height:28px}.delivery-state strong{font-size:16px}.delivery-state p{color:var(--muted);font-size:14px;line-height:1.55;margin:0;max-width:34ch}.delivery-state .btn{width:auto;min-height:44px;margin:5px 0 0;max-width:100%}
+.delivery-state.error .delivery-state-icon{color:#b42318}html.dark .delivery-state.error .delivery-state-icon{color:#ff9b9b}
+.delivery-loading{display:grid;gap:10px;margin-block:10px 14px}.delivery-loading-label{font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:center;margin:0 2px}
+.delivery-skeleton{border:1px solid var(--line);background:var(--ui-surface);border-radius:18px;padding:16px;display:grid;gap:14px;min-width:0}
+.skel-row{display:flex;gap:10px;align-items:center}.skel-col{flex:1;display:grid;gap:8px;min-width:0}.skel{display:block;background:var(--soft);border:1px solid var(--line);border-radius:7px;height:12px;animation:dakka-skel 1.45s ease-in-out infinite}.skel-avatar{width:42px;height:42px;flex:none;border-radius:12px}.skel-price{width:48px;height:22px;flex:none}.skel-route{background:var(--soft);border-radius:12px;padding:12px;display:grid;gap:12px}.skel-route .skel{background:var(--ui-surface)}.skel-action{height:38px;width:100%}.skel-short{width:46%}.skel-long{width:84%}.skel-medium{width:65%}
+@keyframes dakka-skel{0%,100%{opacity:1}50%{opacity:.48}}
+@media(prefers-reduced-motion:reduce){.skel{animation:none}}
+
+/* Dakka 2.0 – Phase 6: accessible confirmation dialogs */
+#dakkaDialog{box-sizing:border-box;width:min(440px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;margin:auto;padding:0;border:1px solid var(--line);border-radius:22px;background:var(--ui-surface);color:var(--ink);box-shadow:0 24px 80px #0005;text-align:start}
+#dakkaDialog::backdrop{background:rgba(10,15,12,.62)}
+#dakkaDialog form{padding:24px;display:flex;flex-direction:column;gap:16px}
+#dakkaDialog .dialog-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:14px;background:var(--soft);color:var(--ui-accent)}
+#dakkaDialog[data-tone="danger"] .dialog-icon{color:#d13e48;background:#ffe8e9}
+html.dark #dakkaDialog[data-tone="danger"] .dialog-icon{color:#ffb1b6;background:#462328}
+#dakkaDialog h2{font-size:21px;line-height:1.35;margin:0;color:var(--ink)}
+#dakkaDialog p{margin:0;color:var(--muted);font-size:15px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+#dakkaDialog label{display:block;font-weight:700;font-size:13px;margin-bottom:8px}
+#dakkaDialog textarea{box-sizing:border-box;width:100%;min-height:100px;resize:vertical;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--ui-surface);color:var(--ink);font-size:16px;line-height:1.5}
+#dakkaDialog .dialog-actions{display:flex;gap:10px;flex-wrap:wrap}
+#dakkaDialog .dialog-actions button{flex:1 1 120px;min-height:46px;border-radius:12px;padding:10px 14px;font-size:14px;font-weight:750;line-height:1.4}
+#dakkaDialogCancel{background:var(--soft);color:var(--ink)}
+#dakkaDialogOk{background:#a3ff12;color:#111}
+#dakkaDialog[data-tone="danger"] #dakkaDialogOk{background:#bb2635;color:#fff}
+#dakkaDialog[open]{animation:dakka-dialog-in .16s ease-out}
+@keyframes dakka-dialog-in{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#dakkaDialog[open]{animation:none}}
+@media(max-width:380px){#dakkaDialog form{padding:18px;gap:13px}}
+
+/* Dakka 2.0 – Phase 7: global quick access */
+#quickOpen{gap:7px;padding:0 10px;flex-shrink:0}
+#quickOpen kbd{font:600 11px system-ui;white-space:nowrap;color:#ddd;border:1px solid #555;border-radius:5px;padding:3px 5px}
+#quickDialog{box-sizing:border-box;width:min(560px,calc(100% - 24px));max-height: min(78dvh,640px);padding:0;margin:auto;border:1px solid var(--line);border-radius:18px;background:var(--ui-surface);color:var(--ink);box-shadow:0 24px 80px #0005;overflow:hidden}
+#quickDialog::backdrop{background:#0b0b0b88;backdrop-filter:blur(3px)}
+.quick-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;gap:8px;border-bottom:1px solid var(--line)}
+.quick-head h2{font-size:17px;margin:0;min-width:0}.quick-close{width:44px;height:44px;flex:none;border-radius:10px;background:var(--soft);color:var(--ink);font-size:23px}
+.quick-search{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.quick-search svg,.quick-item svg{flex:none}.quick-search input{min-width:0;flex:1;border:0;background:transparent;color:var(--ink);font:inherit;padding:10px 0;outline-offset:3px}
+#quickResults{max-height:min(48dvh,390px);overflow:auto;overscroll-behavior:contain;padding:8px;scroll-padding:8px}
+.quick-group{font-size:12px;font-weight:700;color:var(--muted);padding:10px 10px 5px;margin:0}
+.quick-item{width:100%;display:flex;align-items:center;gap:12px;min-height:48px;text-align:start;padding:10px 12px;border-radius:10px;color:var(--ink);background:transparent;font:inherit}
+.quick-item:hover,.quick-item:focus-visible{background:var(--soft)}.quick-item .quick-text{flex:1;min-width:0;overflow-wrap:anywhere}.quick-item b{display:block;font-size:14px}.quick-item small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.quick-empty{padding:25px 12px;text-align:center;color:var(--muted);font-size:14px}.quick-footer{padding:12px 16px;color:var(--muted);font-size:12px;border-top:1px solid var(--line);line-height:1.5}
+.order.quick-focus{outline:3px solid #82cc0e;outline-offset:3px;scroll-margin-top:150px}
+@media(max-width:700px){#quickOpen kbd{display:none}#quickOpen{padding:0 8px}#quickDialog{max-height:85dvh}#quickResults{max-height:55dvh}}
+@media(prefers-reduced-motion:reduce){.order.quick-focus{transition:none}}
+
+
+/* Phase 8: local delivery drafts */
+#draftPanel{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--soft);display:grid;gap:8px}
+#draftPanel[hidden],#draftDiscard[hidden]{display:none!important}
+.draft-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.draft-top label{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;flex:1;min-width:150px;cursor:pointer}
+#draftEnabled{width:20px;height:20px;accent-color:#82cc0e;flex-shrink:0}
+#draftDiscard{min-height:44px;flex:none;margin:0;padding:8px 12px}
+#draftStatus{font-size:13px;font-weight:700;color:var(--ink)}
+#draftPrivacy{font-size:12px;color:var(--ink);line-height:1.5;opacity:.8}
+
+/* Dakka 2.0 – Phase 9: interactive product tour */
+#tourReplay{width:100%;margin:8px 0 0;min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px}
+#tourDialog{position:fixed;box-sizing:border-box;inset:auto 0 max(16px,env(safe-area-inset-bottom));margin:0 auto;width:min(420px,calc(100% - 24px));max-height:calc(100dvh - 32px);overflow:auto;background:var(--ui-surface);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 16px 60px #0005;text-align:start}
+#tourDialog[data-placement="top"]{inset:max(16px,env(safe-area-inset-top)) 0 auto}
+#tourDialog::backdrop{background:rgba(0,0,0,.22)}
+.tour-highlight{outline:3px solid #82cc0e!important;outline-offset:3px!important;box-shadow:0 0 0 6px #a3ff1233!important}
+.tour-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.tour-kicker{font-size:13px;font-weight:800;color:var(--ui-accent)}
+#tourSkip{min-height:44px;padding:6px 10px;color:var(--ink);background:var(--soft);border-radius:9px;font-weight:600}
+#tourStep{font-size:12px;color:var(--muted);margin:12px 0 6px}.tour-track{height:5px;background:var(--soft);border-radius:5px;overflow:hidden}.tour-track span{height:100%;background:#82cc0e;display:block;transition:width .18s ease}
+#tourTitle{font-size:21px;margin:18px 0 8px;line-height:1.3}#tourText{font-size:15px;line-height:1.6;margin:0 0 18px;color:var(--ink)}
+.tour-actions{display:flex;gap:8px}.tour-actions button{flex:1;min-height:44px;padding:10px 12px;font:inherit;font-weight:700;border-radius:10px}.tour-actions #tourBack{background:var(--soft);color:var(--ink)}.tour-actions #tourNext{background:#a3ff12;color:#0b0b0b}.tour-actions button:disabled{opacity:.45;cursor:default}
+@media(prefers-reduced-motion:reduce){.tour-track span{transition:none}}
+
+/* Dakka 2.0 – Phase 10: visual polish and accessibility */
+:root{--ui-radius:16px;--ui-small-radius:11px;--ui-shadow:0 2px 8px #101c1008;--ui-pop-shadow:0 12px 36px #101c1026;--ui-focus:#477500;--ui-hover:#edf2e9;--ui-nav-active:#e8f4d8;--ui-input-border:#a1aba0}
+html.dark{--ui-shadow:none;--ui-pop-shadow:0 12px 36px #0008;--ui-focus:#a3ff12;--ui-hover:#2c3327;--ui-nav-active:#26351c;--ui-input-border:#686e66}
+html{scroll-padding-top:120px}body{line-height:1.5;font-weight:400}main{min-width:0}
+main :where(.card,.delivery-filters,.order,.delivery-state){min-width:0}
+html:not(.dark) .card,html.dark .card{border:1px solid var(--line);border-radius:var(--ui-radius);box-shadow:var(--ui-shadow)}
+.card h2{font-size:1.25rem;line-height:1.35;margin-block-end:14px}
+.sec{gap:8px;margin:18px 2px 12px;line-height:1.4}
+.fl{margin-block:16px 7px;line-height:1.5;font-weight:650}
+.in{min-height:46px;border:1px solid var(--ui-input-border);border-radius:var(--ui-small-radius);line-height:1.5}
+.in::placeholder{color:var(--muted);opacity:1}.in:focus{border-color:var(--ui-focus)}
+textarea.in{min-height:90px}.filter-search .in{min-height:44px;border:0}.two{gap:12px}
+.btn,.cta,.soundbtn{border-radius:var(--ui-small-radius);line-height:1.45;min-height:44px}.btn,.cta{overflow-wrap:anywhere}.btn.ghost{border:1px solid var(--line)}
+html:not(.dark) .btn.red{color:#a91c29}html.dark .btn.red{color:#ffb1b6}
+html:not(.dark) .st.delivered{color:#116346}html:not(.dark) .st.open{color:#874600}html:not(.dark) .st.picked{color:#194fae}
+.live{color:var(--ui-accent)}.live::before{background:currentColor}
+.top{border-bottom-color:#30382c;box-shadow:0 3px 12px #0002}.top .logo{flex:0 0 40px}.header-tools{gap:8px}.header-icon{border:1px solid #3a3f36}
+#notificationBtn.header-icon{position:relative;width:44px;padding:0;flex-shrink:0}
+.notification-count{position:absolute;inset-block-start:-4px;inset-inline-end:-4px;border:2px solid #0b0b0b;border-radius:999px;padding:1px 4px;min-width:18px;font:700 10px/14px system-ui,sans-serif;background:#a3ff12;color:#0b0b0b;text-align:center}
+.profile-pop,.order-menu-panel{border-radius:var(--ui-radius);box-shadow:var(--ui-pop-shadow)}
+.profile-pop{max-height:min(75dvh,540px);overflow-y:auto;overscroll-behavior:contain}
+.profile-pop .themebtn{background:var(--soft);color:var(--ink);width:44px;height:44px;margin:0}
+.app-nav{box-shadow:0 -3px 18px #0000000a}.app-nav button[aria-current]{background:var(--ui-nav-active);color:var(--ui-accent)}.app-nav button svg{flex:none}
+.order.delivery-card{border-radius:var(--ui-radius)}.delivery-card .route{gap:12px}.delivery-card .order-menu-panel .btn{border:0}.delivery-card .delivery-identity-text{min-width:0}
+.delivery-filters,.delivery-state,.delivery-skeleton{border-radius:var(--ui-radius)}.filter-panel .in{min-height:44px}
+.modal .card{max-height:calc(100dvh - 36px);overflow-y:auto;overscroll-behavior:contain}.chathd button{min-width:44px;min-height:44px;border-radius:var(--ui-small-radius)}
+#accessBtn{box-shadow:0 4px 14px #0003}
+:where(button,a,summary,input,select,textarea,[tabindex]):focus-visible{outline:3px solid var(--ui-focus);outline-offset:3px}
+.top :where(button,summary):focus-visible{outline-color:#a3ff12}
+:where(button,a,summary):not(:disabled){touch-action:manipulation}
+:where(.btn,.cta,.header-icon,.app-nav button,.order-menu summary,.filter-toggle,.filter-reset,.quick-item,.gobtn,.soundbtn){transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease,opacity .16s ease}
+@media(hover:hover) and (pointer:fine){.app-nav button:not([aria-current]):hover,.btn.ghost:hover,.quick-item:hover,.order-menu summary:hover{background:var(--ui-hover)}.header-icon:hover,#notificationBtn.header-icon:hover{background:#333b2c}.btn.main:not(:disabled):hover,.btn.ok:not(:disabled):hover,.cta:not(:disabled):hover{filter:brightness(.94)}.order.delivery-card:hover{border-color:var(--ui-input-border)}}
+@media(min-width:900px){.app-nav{max-height:calc(100dvh - 168px);overflow-y:auto;overscroll-behavior:contain;box-shadow:var(--ui-shadow)}main{padding-block-start:28px}.card{padding:22px}.modal .card{padding:20px}}
+@media(max-width:899px){.app-nav{padding-inline:6px}main{padding-inline:12px}}
+@media(max-width:380px){.header-tools{gap:5px}.top .bar h1{font-size:18px}.top .logo{width:36px;height:36px;flex-basis:36px}.two{gap:8px}.card:not(.dash){padding:14px}.card h2{line-height:1.4}}
+@media(prefers-reduced-motion:reduce){:where(.btn,.cta,.header-icon,.app-nav button,.order-menu summary,.filter-toggle,.filter-reset,.quick-item,.gobtn,.soundbtn,.order){transition:none!important}.order.new,.live::before{animation:none!important}html{scroll-behavior:auto!important}}
+</style>
 </head>
 <body>
   <div id="splashScreen">
@@ -1356,21 +1583,13 @@ html.dark .notification-item {
   <div class="bar">
     <div class="logo">D</div>
     <div><h1>Dakka</h1><p data-t="tag"></p></div>
-    <button id="themeBtn" class="themebtn" type="button" aria-label="theme"></button><div class="lng"><button data-lang="ar">ع</button><button data-lang="he">עב</button><button data-lang="en">EN</button></div>
+    <div class="header-tools"><button type="button" class="header-icon" id="quickOpen" aria-label="Quick access" aria-haspopup="dialog" aria-controls="quickDialog" aria-keyshortcuts="Control+k Meta+k"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><kbd aria-hidden="true">Ctrl K</kbd></button><button type="button" id="notificationBtn" class="header-icon" aria-expanded="false" aria-controls="notificationPanel" hidden><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></button><details id="profileMenu" class="profile-menu"><summary class="header-icon" aria-label="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/></svg></summary><div class="profile-pop"><div class="me"><span id="meTxt"></span><button id="editMe" data-t="edit"></button><button id="acctBtn" class="hide" data-t="myAcct"></button></div><div class="settings-row"><span data-ui="appearance"></span><button id="themeBtn" class="themebtn" type="button" aria-label="theme"></button></div><span class="settings-label" data-ui="language"></span><div class="lng"><button data-lang="ar">ع</button><button data-lang="he">עב</button><button data-lang="en">EN</button></div><button type="button" class="settings-link" data-view-link="more" data-ui="more"></button></div></details></div>
   </div>
-  <div class="me"><span id="meTxt"></span><button id="editMe" data-t="edit"></button><button id="acctBtn" class="hide" data-t="myAcct"></button></div>
   <div class="roles"><button data-role="rest" data-t="roleRest"></button><button data-role="drv" data-t="roleDrv"></button></div>
 </div>
+<nav id="appNav" class="app-nav" aria-label="Navigation"></nav>
 <main>
  <div id="notificationCenter" class="card" hidden>
-
-  <button type="button"
-          id="notificationBtn"
-          class="btn main"
-          aria-expanded="false"
-          aria-controls="notificationPanel">
-    🔔 Notifications
-  </button>
 
   <div id="notificationPanel" hidden>
 
@@ -1393,8 +1612,12 @@ html.dark .notification-item {
   <div id="installBox" class="card hide" style="display:flex;align-items:center;gap:10px;padding:12px 14px"><img src="icon-192.png" alt="" style="width:44px;height:44px;border-radius:11px"><div style="flex:1;font-size:14px;font-weight:700" data-t="instTxt"></div><button class="btn ok" id="instBtn" data-t="instBtn" style="flex:0 0 auto"></button><button id="instX" aria-label="x" style="background:none;border:0;font-size:18px;color:#999">✕</button></div>
 
   <section id="restView" class="hide">
-    <form class="card" id="form" autocomplete="off">
+    <div data-screen="create"><form class="card" id="form" autocomplete="off">
       <h2 data-t="newOrder"></h2>
+      <div id="draftPanel" hidden>
+        <div class="draft-top"><label><input id="draftEnabled" type="checkbox" checked><span id="draftLabel"></span></label><button id="draftDiscard" type="button" class="btn ghost" hidden></button></div>
+        <div id="draftStatus" role="status" aria-live="polite"></div><small id="draftPrivacy"></small>
+      </div>
       <div id="onl" class="onl hide"></div>
       <label class="fl" data-t="fRest"></label><input class="in" id="fRest" required maxlength="60">
       <div class="two">
@@ -1426,55 +1649,59 @@ html.dark .notification-item {
       </div>
       <label class="fl" data-t="fNotes"></label><textarea class="in" id="fNotes" maxlength="300"></textarea>
       <button class="cta" id="send" type="submit" data-t="send"></button>
-    </form>
-    <div class="sec"><span data-t="myOrders" style="font-size:16px;font-weight:800;color:var(--ink)"></span><span class="live" data-t="liveTxt"></span></div>
-    <input class="in" type="search"
-       id="mySearch"
-       placeholder="Search deliveries..."
-       aria-label="Search deliveries"
-       style="margin-bottom:12px">
-
-<select class="in" id="mySort"
-        aria-label="Sort deliveries"
-        style="margin-bottom:12px">
-  <option value="default">Default order</option>
-</select>
-
-<select class="in" id="myStatus"
-        aria-label="Filter by status"
-        style="margin-bottom:12px">
-  <option value="all">All deliveries</option>
-</select>
-
-<div id="myList"></div>
+    </form></div>
+    <div data-screen="orders" hidden><div class="sec"><span data-t="myOrders" style="font-size:16px;font-weight:800;color:var(--ink)"></span><span class="live" data-t="liveTxt"></span></div>
+    <div class="delivery-filters" id="myFilters">
+  <div class="filter-toolbar">
+    <div class="filter-search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><input class="in" type="search" id="mySearch" autocomplete="off" maxlength="150" dir="auto" aria-label="Search deliveries"></div>
+    <button class="filter-toggle" type="button" id="myFilterToggle" aria-controls="myFilterPanel" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="var(--soft)"/><circle cx="15" cy="17" r="2" fill="var(--soft)"/></svg><span data-filter-label="filters">Filters</span><span class="filter-badge" id="myFilterBadge" hidden></span></button>
+  </div>
+  <div class="filter-chips" id="myStatusChips" role="group"></div>
+  <div class="filter-panel" id="myFilterPanel" hidden>
+    <label class="filter-field filter-field-wide"><span data-filter-label="sort">Sort by</span><select class="in" id="mySort"><option value="default">Default order</option></select></label>
+    <label class="filter-field"><span data-filter-label="min">Min. price (₪)</span><input class="in" id="myMin" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+    <label class="filter-field"><span data-filter-label="max">Max. price (₪)</span><input class="in" id="myMax" type="number" min="0" step="1" inputmode="numeric" placeholder="—"></label>
+    <label class="filter-field"><span data-filter-label="distance">Max. trip distance (km)</span><input class="in" id="myDistance" type="number" min="0" step="any" inputmode="decimal" placeholder="—"></label>
+    <label class="filter-field"><span data-filter-label="date">Delivery date</span><input class="in" id="myDate" type="date"></label>
+    <p class="filter-error" id="myFilterError" role="status" hidden></p>
+  </div>
+  <div class="filter-footer"><span class="filter-count" id="myResultCount" role="status" aria-live="polite"></span><button class="filter-reset" type="button" id="myFilterReset" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-7M3 4v8h8"/></svg><span data-filter-label="reset">Clear all</span></button></div>
+</div>
+<div id="myList"></div></div>
   </section>
 
   <section id="drvView" class="hide">
-    <div class="card dash" id="mapCard">
+    <div data-screen="home"><div class="card dash" id="mapCard">
       <div class="dstats"><div><b id="dEarn">₪0</b><span data-t="todayEarn"></span></div><div><b id="dCash">₪0</b><span data-t="todayCash"></span></div></div>
       <div class="dmap"><div id="map"></div><button type="button" class="fab" id="recenter" aria-label="center">◎</button></div>
       <div class="dsheet"><div class="dhello"><b id="dHello"></b><span id="dDemand"></span></div><button type="button" class="gobtn" id="goBtn"></button></div>
     </div>
     <div class="avail hide" id="avail" role="switch" tabindex="0"><span id="availTxt"></span><span class="sw"></span></div>
     <button class="soundbtn hide" id="soundBtn" data-t="soundOn"></button>
-    <div class="chips" id="near"></div>
-    <button class="soundbtn" id="pushBtn" data-t="pushBtn"></button>
+    <button class="soundbtn" id="pushBtn" data-t="pushBtn"></button></div>
+    <div data-screen="jobs" hidden>
     <div id="jobsWrap"><div class="sec"><span data-t="myJobs" style="font-size:16px;font-weight:800;color:var(--ink)"></span></div>
-    <div id="jobList"></div></div>
+    <div id="jobList"></div></div></div>
+    <div data-screen="available" hidden><div class="chips" id="near"></div>
     <div class="sec"><span data-t="openOrders" style="font-size:16px;font-weight:800;color:var(--ink)"></span><span class="live" data-t="liveTxt"></span></div>
-    <input class="in" type="search"
-       id="openSearch"
-       placeholder="Search deliveries..."
-       aria-label="Search deliveries"
-       style="margin-bottom:12px">
-
-<select class="in" id="openSort"
-        aria-label="Sort deliveries"
-        style="margin-bottom:12px">
-  <option value="default">Default order</option>
-</select>
-
-<div id="openList"></div>
+    <div class="delivery-filters" id="openFilters">
+  <div class="filter-toolbar">
+    <div class="filter-search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><input class="in" type="search" id="openSearch" autocomplete="off" maxlength="150" dir="auto" aria-label="Search deliveries"></div>
+    <button class="filter-toggle" type="button" id="openFilterToggle" aria-controls="openFilterPanel" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="var(--soft)"/><circle cx="15" cy="17" r="2" fill="var(--soft)"/></svg><span data-filter-label="filters">Filters</span><span class="filter-badge" id="openFilterBadge" hidden></span></button>
+  </div>
+  
+  <div class="filter-panel" id="openFilterPanel" hidden>
+    <label class="filter-field filter-field-wide"><span data-filter-label="sort">Sort by</span><select class="in" id="openSort"><option value="default">Default order</option></select></label>
+    <label class="filter-field"><span data-filter-label="min">Min. price (₪)</span><input class="in" id="openMin" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+    <label class="filter-field"><span data-filter-label="max">Max. price (₪)</span><input class="in" id="openMax" type="number" min="0" step="1" inputmode="numeric" placeholder="—"></label>
+    <label class="filter-field"><span data-filter-label="distance">Max. trip distance (km)</span><input class="in" id="openDistance" type="number" min="0" step="any" inputmode="decimal" placeholder="—"></label>
+    <label class="filter-field"><span data-filter-label="date">Delivery date</span><input class="in" id="openDate" type="date"></label>
+    <p class="filter-error" id="openFilterError" role="status" hidden></p>
+  </div>
+  <div class="filter-footer"><span class="filter-count" id="openResultCount" role="status" aria-live="polite"></span><button class="filter-reset" type="button" id="openFilterReset" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-7M3 4v8h8"/></svg><span data-filter-label="reset">Clear all</span></button></div>
+</div>
+<div id="openList"></div></div>
+    <div data-screen="earnings" hidden>
     <div class="card" id="earn" style="margin-top:14px"></div>
     <div class="card" id="weeklyEarnings" style="margin-top:14px" hidden></div>
     <div class="card" id="dailyGoal" style="margin-top:14px" hidden></div>
@@ -1487,9 +1714,9 @@ html.dark .notification-item {
   Download CSV
 </button>
 
-<div id="histList"></div>
+<div id="histList"></div></div>
   </section>
-  <div class="foot"><a href="terms.html" target="_blank" data-t="terms"></a></div>
+  <div data-screen="more" hidden><div class="foot"><a href="terms.html" target="_blank" rel="noopener" data-t="terms"></a></div>
 <div class="card" id="supportCenter">
 
   <button type="button"
@@ -1513,7 +1740,7 @@ html.dark .notification-item {
     </a>
 
   </div>
-</div>
+</div><div class="card"><button type="button" id="tourReplay" class="btn ghost" aria-haspopup="dialog" aria-controls="tourDialog"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z"/></svg><span id="tourReplayLabel">Guided tour</span></button></div></div>
 </main>
 <div id="toast" class="toast hide"></div>
 <div id="trk" class="modal hide"><div class="card chatbox"><div class="chathd"><b data-t="trkTitle"></b><button id="trkX" type="button">✕</button></div><div id="trkMap" style="height:340px;border-radius:14px;overflow:hidden"></div><div id="trkInfo" class="mini" style="margin-top:10px;text-align:center"></div></div></div>
@@ -1564,6 +1791,32 @@ html.dark .notification-item {
   <label class="agree"><input type="checkbox" id="pAge" required><span data-t="age"></span></label>
   <button class="cta" type="submit" data-t="pSave"></button>
 </form></div>
+
+
+<dialog id="dakkaDialog" aria-labelledby="dakkaDialogTitle" aria-describedby="dakkaDialogMessage">
+  <form id="dakkaDialogForm">
+    <div class="dialog-icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5m0 4h.01"/></svg></div>
+    <h2 id="dakkaDialogTitle"></h2>
+    <p id="dakkaDialogMessage"></p>
+    <div id="dakkaDialogField" hidden><label for="dakkaDialogInput" id="dakkaDialogLabel"></label><textarea id="dakkaDialogInput" rows="3" dir="auto"></textarea></div>
+    <div class="dialog-actions"><button id="dakkaDialogCancel" type="button"></button><button id="dakkaDialogOk" type="submit"></button></div>
+  </form>
+</dialog>
+
+
+<dialog id="quickDialog" aria-labelledby="quickTitle" aria-describedby="quickHint">
+ <div class="quick-head"><h2 id="quickTitle">Quick access</h2><button type="button" id="quickClose" class="quick-close" aria-label="Close">×</button></div>
+ <div class="quick-search"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><input id="quickSearch" type="search" autocomplete="off" maxlength="120" dir="auto" aria-label="Search pages and deliveries"></div>
+ <div id="quickResults"></div>
+ <div id="quickHint" class="quick-footer"></div>
+</dialog>
+
+<dialog id="tourDialog" aria-labelledby="tourTitle" aria-describedby="tourText">
+ <div class="tour-head"><span class="tour-kicker" id="tourKicker">Discover Dakka</span><button type="button" id="tourSkip">Skip</button></div>
+ <p id="tourStep" aria-live="polite"></p><div class="tour-track" aria-hidden="true"><span id="tourProgress"></span></div>
+ <h2 id="tourTitle" tabindex="-1"></h2><p id="tourText"></p>
+ <div class="tour-actions"><button type="button" id="tourBack">Back</button><button type="button" id="tourNext">Next</button></div>
+</dialog>
 
 <script type="module">
 (function(){
@@ -1660,15 +1913,166 @@ function loadRating(uid) {
     render();
   });
 }
+const uiLabels={en:{home:'Home',create:'New delivery',orders:'My deliveries',available:'Available',jobs:'Active jobs',earnings:'Earnings',more:'More',language:'Language',appearance:'Appearance',actions:'More actions',navigation:'Main navigation',profile:'Profile and settings',notifications:'Notifications',emptyOrders:'No deliveries yet. Create a delivery using New delivery.'},he:{home:'בית',create:'משלוח חדש',orders:'המשלוחים שלי',available:'משלוחים פנויים',jobs:'משלוחים פעילים',earnings:'הכנסות',more:'עוד',language:'שפה',appearance:'מראה',actions:'פעולות נוספות',navigation:'ניווט ראשי',profile:'פרופיל והגדרות',notifications:'התראות',emptyOrders:'אין משלוחים עדיין. ניתן ליצור משלוח בלשונית משלוח חדש.'},ar:{home:'الرئيسية',create:'طلب جديد',orders:'طلباتي',available:'طلبات متاحة',jobs:'طلبات نشطة',earnings:'الأرباح',more:'المزيد',language:'اللغة',appearance:'المظهر',actions:'إجراءات إضافية',navigation:'التنقل الرئيسي',profile:'الملف الشخصي والإعدادات',notifications:'الإشعارات',emptyOrders:'لا توجد طلبات بعد. أنشئ طلبًا من تبويب طلب جديد.'}};
+const uiText=k=>uiLabels[LANG][k]||k;
+const navIcons={home:'<path d="m3 10 9-7 9 7v10H3z"/><path d="M9 20v-7h6v7"/>',create:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 7v10M7 12h10"/>',orders:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/>',available:'<path d="m3 7 9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>',jobs:'<path d="M3 5h12v13H3zM15 10h4l3 4v4h-7"/><circle cx="7" cy="19" r="2"/><circle cx="18" cy="19" r="2"/>',earnings:'<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 9h18M15 14h3"/>',more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'};
+let activeScreen=null,navRole=null;
+function navPages(){return ROLE==='drv'?['home','available','jobs','earnings','more']:['create','orders','more'];}
+function updateNav(){
+ const pages=navPages();if(navRole!==ROLE||!pages.includes(activeScreen)){activeScreen=pages[0];navRole=ROLE;}
+ const nav=$('appNav');nav.setAttribute('aria-label',uiText('navigation'));
+ nav.innerHTML=pages.map(k=>`<button type="button" data-view-link="${k}" ${k===activeScreen?'aria-current="page"':''}><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${navIcons[k]}</svg><span>${esc(uiText(k))}</span></button>`).join('');
+ document.querySelectorAll('[data-ui]').forEach(el=>el.textContent=uiText(el.dataset.ui));
+ $('profileMenu').querySelector('summary').setAttribute('aria-label',uiText('profile'));
+ document.querySelectorAll('[data-screen]').forEach(el=>el.hidden=el.dataset.screen!==activeScreen);
+}
+function navigateScreen(k,scroll=true){if(!navPages().includes(k))return;activeScreen=k;document.querySelectorAll('.order-menu[open]').forEach(menu=>menu.open=false);updateNav();$('profileMenu').open=false;if(k==='home'&&ROLE==='drv'){mapKey='';render();}if(k==='more'&&$('supportPanel').hidden)$('supportToggle').click();if(scroll)window.scrollTo({top:0,behavior:'instant'});}
+
+/* Dakka 2.0 – Phase 7: quick access / command palette */
+const quickWords={
+ en:{title:'Quick access',search:'Search pages, actions or deliveries…',pages:'Pages',actions:'Quick actions',deliveries:'Deliveries',none:'No matching results. Try another search.',close:'Close',help:'Help & support',theme:'Change appearance',account:'My account',profile:'Edit profile',language:'Language settings',filter:'Search deliveries',hint:'↑ ↓ Navigate · Enter Select · Esc Close. Delivery search uses loaded names and IDs.',missing:'This delivery is no longer available.'},
+ he:{title:'גישה מהירה',search:'חיפוש עמודים, פעולות או משלוחים…',pages:'עמודים',actions:'פעולות מהירות',deliveries:'משלוחים',none:'לא נמצאו תוצאות. נסו חיפוש אחר.',close:'סגירה',help:'עזרה ותמיכה',theme:'שינוי תצוגה',account:'החשבון שלי',profile:'עריכת פרופיל',language:'הגדרות שפה',filter:'חיפוש משלוחים',hint:'↑ ↓ ניווט · Enter בחירה · Esc סגירה. חיפוש משלוחים לפי שמות ומזהים שנטענו.',missing:'המשלוח אינו זמין עוד.'},
+ ar:{title:'وصول سريع',search:'ابحث عن صفحات أو إجراءات أو طلبات…',pages:'الصفحات',actions:'إجراءات سريعة',deliveries:'الطلبات',none:'لا توجد نتائج مطابقة. جرّب بحثاً آخر.',close:'إغلاق',help:'المساعدة والدعم',theme:'تغيير المظهر',account:'حسابي',profile:'تعديل الملف الشخصي',language:'إعدادات اللغة',filter:'البحث عن الطلبات',hint:'↑ ↓ للتنقل · Enter للاختيار · Esc للإغلاق. البحث في أسماء ومعرّفات الطلبات المحمّلة.',missing:'هذا الطلب لم يعد متاحاً.'}
+};
+const qw=k=>quickWords[LANG][k]||quickWords.en[k]||k;
+const quickDialog=$('quickDialog'),quickInput=$('quickSearch'),quickResults=$('quickResults');
+let quickActions=[],quickPrevious=null,quickAfterClose=null;
+function updateQuickLabels(){
+ $('quickTitle').textContent=qw('title');quickInput.placeholder=qw('search');quickInput.setAttribute('aria-label',qw('search'));$('quickOpen').setAttribute('aria-label',qw('title'));$('quickOpen').title=qw('title')+' (Ctrl / ⌘ + K)';$('quickClose').setAttribute('aria-label',qw('close'));$('quickHint').textContent=qw('hint');
+}
+function quickIcon(k){return `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${navIcons[k]||navIcons.more}</svg>`;}
+function quickDeliveryPage(o){
+ if(!me)return null;
+ if(ROLE==='rest')return feedState.mine==='ready'&&o.by===me?'orders':null;
+ if(o.courier===me&&feedState.mine==='ready'){
+  if(o.status==='delivered')return 'earnings';
+  if(o.status!=='cancelled'||Date.now()-(o.cancelledAt||0)<30*60000)return 'jobs';
+ }
+ if(feedState.open==='ready'&&o.status==='open'&&o.by!==me&&(!myPos||!radius||(o.fromGeo&&distKm(myPos,o.fromGeo)<=radius)))return 'available';
+ return null;
+}
+function quickGoDelivery(id,page){
+ const order=allOrders().find(o=>o.id===id);
+ if(!order||quickDeliveryPage(order)!==page){toast(qw('missing'));return;}
+ navigateScreen(page,false);
+ let el=$('ord-'+id);
+ if(!el&&(page==='orders'||page==='available')){resetDeliveryFilters(page==='orders'?'my':'open',false);render();el=$('ord-'+id);}
+ if(!el){toast(qw('missing'));return;}
+ el.classList.add('quick-focus');el.setAttribute('tabindex','-1');el.focus({preventScroll:true});el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'center'});setTimeout(()=>el.classList.remove('quick-focus'),2400);
+}
+function quickProfile(focusId){$('profileMenu').open=true;$(focusId).focus();}
+function renderQuick(){
+ updateQuickLabels();
+ const tokens=normalizeFilterText(quickInput.value).split(' ').filter(Boolean),rows=[];
+ const add=(group,label,icon,run,sub='',keywords='')=>rows.push({group,label,icon,run,sub,keywords});
+ for(const k of navPages())add('pages',uiText(k),k,()=>navigateScreen(k),'',Object.values(uiLabels).map(l=>l[k]).join(' '));
+ add('actions',qw('help'),'more',()=>navigateScreen('more'),'','support help faq עזרה תמיכה مساعدة دعم');
+ add('actions',tourW().replay,'more',()=>startTour(),'','tour guide tutorial onboarding הדרכה دليل جولة');
+ add('actions',qw('theme'),'more',()=>{$('themeBtn').click();quickProfile('themeBtn');},'','dark light theme מצב כהה مظهر');
+ add('actions',qw('language'),'more',()=>{const b=document.querySelector('[data-lang="'+LANG+'"]');$('profileMenu').open=true;b.focus();},'','language hebrew arabic english שפה لغة');
+ if(me&&!$('notificationBtn').hidden)add('actions',uiText('notifications'),'more',()=>{if($('notificationPanel').hidden)$('notificationBtn').click();else window.scrollTo({top:0,behavior:'instant'});$('notificationBtn').focus();});
+ if(!$('acctBtn').classList.contains('hide'))add('actions',qw('account'),'more',()=>$('acctBtn').click());
+ else if(!$('editMe').classList.contains('hide'))add('actions',qw('profile'),'more',()=>$('editMe').click());
+ add('actions',qw('filter'),'orders',()=>{const k=ROLE==='drv'?'available':'orders';navigateScreen(k);$(ROLE==='drv'?'openSearch':'mySearch').focus();});
+ if(tokens.length){
+  const all=allOrders(),history=new Set(all.filter(o=>o.courier===me&&o.status==='delivered').sort((a,b)=>(b.deliveredAt||0)-(a.deliveredAt||0)).slice(0,15).map(o=>o.id));
+  for(const o of all){const page=quickDeliveryPage(o);if(!page||(page==='earnings'&&!history.has(o.id)))continue;
+   // Do not index private addresses, notes, or contact details.
+   add('deliveries',String(o.rest||o.id),'orders',()=>quickGoDelivery(o.id,page),uiText(page)+' · '+T(stTxt[o.status]||'stOpen')+' · '+o.id,String(o.id));
+  }
+ }
+ quickActions=rows.filter(r=>tokens.every(t=>normalizeFilterText([r.label,r.sub,r.keywords].join(' ')).includes(t))).slice(0,40);
+ quickResults.replaceChildren();let last='';
+ quickActions.forEach((r,i)=>{if(r.group!==last){last=r.group;const h=document.createElement('p');h.className='quick-group';h.textContent=qw(last);quickResults.append(h);}
+  const b=document.createElement('button');b.type='button';b.className='quick-item';b.dataset.quickIndex=String(i);b.innerHTML=quickIcon(r.icon);const t=document.createElement('span');t.className='quick-text';const name=document.createElement('b');name.textContent=r.label;t.append(name);if(r.sub){const sub=document.createElement('small');sub.textContent=r.sub;t.append(sub);}b.append(t);quickResults.append(b);
+ });
+ if(!quickActions.length){const msg=document.createElement('p');msg.className='quick-empty';msg.setAttribute('role','status');msg.textContent=qw('none');quickResults.append(msg);}
+ quickResults.scrollTop=0;
+}
+function openQuick(){
+ if(quickDialog.open||$('tourDialog').open)return;
+ if(document.querySelector('.modal:not(.hide),#dakkaDialog[open]')||typeof quickDialog.showModal!=='function')return;
+ quickPrevious=document.activeElement;quickAfterClose=null;$('profileMenu').open=false;document.querySelectorAll('.order-menu[open]').forEach(m=>m.open=false);quickInput.value='';renderQuick();quickDialog.showModal();quickInput.focus();
+}
+function runQuick(index){const item=quickActions[index];if(!item)return;quickAfterClose=item.run;quickDialog.close();}
+$('quickOpen').addEventListener('click',openQuick);
+$('quickClose').addEventListener('click',()=>quickDialog.close());
+quickInput.addEventListener('input',renderQuick);
+quickResults.addEventListener('click',e=>{const b=e.target.closest('[data-quick-index]');if(b)runQuick(Number(b.dataset.quickIndex));});
+quickDialog.addEventListener('click',e=>{if(e.target===quickDialog){const r=quickDialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)quickDialog.close();}});
+quickDialog.addEventListener('close',()=>{const action=quickAfterClose;quickAfterClose=null;quickInput.value='';quickResults.replaceChildren();quickActions=[];if(quickPrevious?.isConnected)quickPrevious.focus();quickPrevious=null;if(action)action();});
+quickDialog.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){e.preventDefault();e.stopPropagation();quickDialog.close();return;}
+ const buttons=[...quickResults.querySelectorAll('button')],i=buttons.indexOf(document.activeElement);
+ if(e.key==='ArrowDown'&&buttons.length){e.preventDefault();buttons[(i+1)%buttons.length].focus();}
+ if(e.key==='ArrowUp'&&i>=0){e.preventDefault();if(i===0)quickInput.focus();else buttons[i-1].focus();}
+ if(e.key==='Enter'&&document.activeElement===quickInput&&buttons.length){e.preventDefault();runQuick(0);}
+});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='k'&&!e.isComposing){if(document.querySelector('.modal:not(.hide),#dakkaDialog[open]')||typeof quickDialog.showModal!=='function')return;e.preventDefault();if(quickDialog.open)quickDialog.close();else openQuick();}});
+
 function applyLang(){document.documentElement.lang=LANG;document.documentElement.dir=LANG==='en'?'ltr':'rtl';
   document.querySelectorAll('[data-t]').forEach(e=>{e.innerHTML=T(e.dataset.t);});
   document.querySelectorAll('[data-lang]').forEach(b=>b.classList.toggle('on',b.dataset.lang===LANG));
-  if(sound)$('soundBtn').textContent=T('soundIsOn');if($('avail'))showAvail();try{pollOnline();showVerify();showMe();const h=$('hint');if(h){h.dataset.k='';if(!h.classList.contains('hide'))suggest();}if(!$('acct').classList.contains('hide'))showTab($('inForm').classList.contains('hide')?'up':'in');}catch(_){}render();}
+  updateNav();updateQuickLabels();updateTourLabels();renderDraft();renderNotifications();if(sound)$('soundBtn').textContent=T('soundIsOn');if($('avail'))showAvail();try{pollOnline();showVerify();showMe();const h=$('hint');if(h){h.dataset.k='';if(!h.classList.contains('hide'))suggest();}if(!$('acct').classList.contains('hide'))showTab($('inForm').classList.contains('hide')?'up':'in');}catch(_){}render();}
 function applyRole(){document.querySelectorAll('[data-role]').forEach(b=>b.classList.toggle('on',b.dataset.role===ROLE));
-  $('restView').classList.toggle('hide',ROLE!=='rest');$('drvView').classList.toggle('hide',ROLE!=='drv');render();pingMe();pollOnline();if(ROLE==='drv'&&avail)startPos();else{stopPos();if(api&&api.offline)Promise.resolve(api.offline()).catch(()=>{});}}
+  $('restView').classList.toggle('hide',ROLE!=='rest');$('drvView').classList.toggle('hide',ROLE!=='drv');updateNav();render();pingMe();pollOnline();if(ROLE==='drv'&&avail)startPos();else{stopPos();if(api&&api.offline)Promise.resolve(api.offline()).catch(()=>{});}}
 document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{LANG=b.dataset.lang;try{localStorage.setItem('shlihli-lang',LANG);}catch(e){}applyLang();});
-function adultOk(){if(profile.adult)return true;if(!confirm(T('adult18')))return false;profile.adult=true;try{localStorage.setItem('shlihli-profile',JSON.stringify(profile));}catch(_){}return true;}
-document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{if(api&&api.role&&b.dataset.role!==api.role)return;if(b.dataset.role==='drv'&&!adultOk())return;ROLE=b.dataset.role;try{localStorage.setItem('shlihli-role',ROLE);}catch(e){}applyRole();});
+
+/* Dakka 2.0 – Phase 6: dialog controller */
+const dialogWords={
+ en:{cancel:'Go back',ok:'OK',confirm:'Continue',ageTitle:'Age confirmation',ageOk:'I am 18 or older',deliveryTitle:'Confirm delivery',deliveryOk:'Confirm delivery',reportTitle:'Report a problem',reportOk:'Send report',cancelTitle:'Cancel delivery',cancelOk:'Cancel delivery',reason:'Reason',optional:'Reason (optional)',required:'Please enter a reason.',logoutTitle:'Sign out?',logoutOk:'Sign out',roleTitle:'Choose account type',roleMessage:'Your account type is permanent. Do you want to continue?',roleOk:'Confirm account type',errorTitle:'Something went wrong'},
+ he:{cancel:'חזרה',ok:'אישור',confirm:'המשך',ageTitle:'אימות גיל',ageOk:'אני בן/בת 18 ומעלה',deliveryTitle:'אישור מסירה',deliveryOk:'אישור מסירה',reportTitle:'דיווח על בעיה',reportOk:'שליחת דיווח',cancelTitle:'ביטול משלוח',cancelOk:'ביטול משלוח',reason:'סיבה',optional:'סיבה (לא חובה)',required:'יש להזין סיבה.',logoutTitle:'התנתקות?',logoutOk:'התנתקות',roleTitle:'בחירת סוג חשבון',roleMessage:'סוג החשבון קבוע. האם להמשיך?',roleOk:'אישור סוג חשבון',errorTitle:'משהו השתבש'},
+ ar:{cancel:'رجوع',ok:'حسناً',confirm:'متابعة',ageTitle:'تأكيد العمر',ageOk:'عمري 18 عاماً أو أكثر',deliveryTitle:'تأكيد التسليم',deliveryOk:'تأكيد التسليم',reportTitle:'الإبلاغ عن مشكلة',reportOk:'إرسال البلاغ',cancelTitle:'إلغاء التوصيل',cancelOk:'إلغاء التوصيل',reason:'السبب',optional:'السبب (اختياري)',required:'يرجى إدخال السبب.',logoutTitle:'تسجيل الخروج؟',logoutOk:'تسجيل الخروج',roleTitle:'اختيار نوع الحساب',roleMessage:'نوع الحساب ثابت. هل تريد المتابعة؟',roleOk:'تأكيد نوع الحساب',errorTitle:'حدث خطأ'}
+};
+const dw=k=>dialogWords[LANG][k]||dialogWords.en[k]||k;
+let dialogPending=null;
+function askDialog({title,message,mode='confirm',ok='confirm',danger=false,required=false}){
+  const dialog=$('dakkaDialog'),input=$('dakkaDialogInput'),cancel=$('dakkaDialogCancel');
+  const dismissed=mode==='text'?null:false;
+  if(dialogPending)return Promise.resolve(dismissed);
+  // Older browsers retain their original native behavior.
+  if(typeof dialog.showModal!=='function'){
+    if(mode==='text')return Promise.resolve(window.prompt(message));
+    if(mode==='alert'){window.alert(message);return Promise.resolve(true);}
+    return Promise.resolve(window.confirm(message));
+  }
+  const previous=document.activeElement;
+  $('dakkaDialogTitle').textContent=dw(title);
+  $('dakkaDialogMessage').textContent=message;
+  $('dakkaDialogOk').textContent=dw(ok);
+  cancel.textContent=dw('cancel');cancel.hidden=mode==='alert';
+  $('dakkaDialogField').hidden=mode!=='text';
+  $('dakkaDialogLabel').textContent=dw(required?'reason':'optional');
+  input.value='';input.required=mode==='text'&&required;input.setCustomValidity('');
+  dialog.dataset.tone=danger?'danger':'normal';
+  return new Promise(resolve=>{
+    dialogPending={mode,required,dismissed,resolve,previous};
+    try{dialog.showModal();(mode==='text'?input:mode==='alert'?$('dakkaDialogOk'):cancel).focus();}
+    catch(error){dialogPending=null;console.error(error);resolve(dismissed);}
+  });
+}
+function finishDialog(value){
+  const pending=dialogPending;if(!pending)return;
+  dialogPending=null;
+  const dialog=$('dakkaDialog');if(dialog.open)dialog.close();
+  if(pending.previous?.isConnected&&pending.previous.getClientRects().length)pending.previous.focus();
+  pending.resolve(value);
+}
+$('dakkaDialogForm').addEventListener('submit',e=>{
+  e.preventDefault();const pending=dialogPending;if(!pending)return;
+  const input=$('dakkaDialogInput');
+  if(pending.mode==='text'&&pending.required&&!input.value.trim()){
+    input.setCustomValidity(dw('required'));input.reportValidity();return;
+  }
+  finishDialog(pending.mode==='text'?input.value:true);
+});
+$('dakkaDialogInput').addEventListener('input',e=>e.target.setCustomValidity(''));
+$('dakkaDialogCancel').addEventListener('click',()=>{if(dialogPending)finishDialog(dialogPending.dismissed);});
+$('dakkaDialog').addEventListener('cancel',e=>{e.preventDefault();if(dialogPending)finishDialog(dialogPending.dismissed);});
+$('dakkaDialog').addEventListener('close',()=>{if(dialogPending&&!$('dakkaDialog').open)finishDialog(dialogPending.dismissed);});
+
+async function adultOk(){if(profile.adult)return true;if(!(await askDialog({title:'ageTitle',message:T('adult18'),ok:'ageOk'})))return false;profile.adult=true;try{localStorage.setItem('shlihli-profile',JSON.stringify(profile));}catch(_){}return true;}
+document.querySelectorAll('[data-role]').forEach(b=>b.onclick=async()=>{if(api&&api.role&&b.dataset.role!==api.role)return;if(b.dataset.role==='drv'&&!(await adultOk()))return;ROLE=b.dataset.role;try{localStorage.setItem('shlihli-role',ROLE);}catch(e){}applyRole();});
 function toast(m){const t=$('toast');t.textContent=m;t.classList.remove('hide');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.add('hide'),3200);}
 function ring(){if(!sound)return;try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();
   [[880,0],[1175,.18],[880,.36],[1175,.54]].forEach(([f,t])=>{const o=actx.createOscillator(),g=actx.createGain(),T0=actx.currentTime+t;o.frequency.value=f;g.gain.setValueAtTime(.0001,T0);g.gain.exponentialRampToValueAtTime(.25,T0+.02);g.gain.exponentialRampToValueAtTime(.0001,T0+.16);o.connect(g).connect(actx.destination);o.start(T0);o.stop(T0+.18);});}catch(e){}
@@ -1743,7 +2147,8 @@ function renderNotifications() {
 
   if (!center) return;
 
-  center.hidden = !me;
+  $('notificationBtn').hidden = !me;
+  center.hidden = !me || $('notificationPanel').hidden;
 
   if (!me) return;
 
@@ -1775,9 +2180,8 @@ function renderNotifications() {
 
   const unread = list.filter(n => !n.read).length;
 
-  $('notificationBtn').textContent =
-    '🔔 ' + labels[0] +
-    (unread ? ' (' + unread + ')' : '');
+  $('notificationBtn').innerHTML = `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>${unread ? `<span class="notification-count" aria-hidden="true">${unread>99?'99+':unread}</span>` : ''}`;
+  $('notificationBtn').setAttribute('aria-label',labels[0]+(unread?' ('+unread+')':''));
 
   $('notificationTitle').textContent = labels[1];
 
@@ -1815,6 +2219,7 @@ $('notificationBtn').onclick = () => {
   );
 
   renderNotifications();
+  if(!panel.hidden)window.scrollTo({top:0,behavior:'instant'});
 };
 
 $('readNotifications').onclick = () => {
@@ -1899,228 +2304,232 @@ function deliveryProgress(status) {
   </div>`;
 }
   function sparkText(key){return ({ar:{waiting:'بانتظار تأكيد المطعم',request:'طلب تأكيد التسليم',confirm:'تأكيد التسليم بعد التحقق',question:'هل تحققت من التسليم الفعلي؟'},he:{waiting:'ממתין לאישור השולח',request:'בקשת אישור מסירה',confirm:'אישור מסירה לאחר בדיקה',question:'האם וידאת שהמשלוח נמסר?'},en:{waiting:'Waiting for sender confirmation',request:'Request delivery confirmation',confirm:'Confirm verified delivery',question:'Have you verified actual delivery?'}}[LANG]||{})[key]||key;}
+  /* Dakka Phase 3 – localized delivery card labels and consistent inline icons */
+  function deliveryCardLabel(key){
+    const labels={en:{pickup:'Pickup',dropoff:'Drop-off',note:'Notes'},he:{pickup:'איסוף',dropoff:'מסירה',note:'הערות'},ar:{pickup:'الاستلام',dropoff:'التسليم',note:'ملاحظات'}};
+    return (labels[LANG]||labels.en)[key];
+  }
+  function deliveryCardIcon(key,size=16){
+    const icons={
+      package:'<path d="m3 7 9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>',
+      pickup:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/>',
+      dropoff:'<path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+      calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/>',
+      clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+      cash:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/>',
+      phone:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3.1-8.7A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.6 3a2 2 0 0 1-.5 2.1L8 10a16 16 0 0 0 6 6l1.2-1.2a2 2 0 0 1 2.1-.5l3 .6a2 2 0 0 1 1.7 2Z"/>',
+      distance:'<circle cx="5" cy="5" r="2"/><circle cx="19" cy="19" r="2"/><path d="M7 5h8a4 4 0 0 1 0 8H9a3 3 0 0 0 0 6h8"/>',
+      note:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>'
+    };
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[key]||''}</svg>`;
+  }
   function card(o,mode){
-  const privateHidden = o.privacyVersion===2 && !o.from;
+  const privateHidden = o.privacyVersion===2 && (mode==='open' || !o.from);
   const hiddenLabel = {ar:'العنوان بعد قبول الطلب',he:'הכתובת לאחר קבלת המשלוח',en:'Address after acceptance'}[LANG];
   const st=`<span class="st ${esc(o.status)}">${T(stTxt[o.status]||'stOpen')}</span>`;
-  let acts='';
+  let acts='',secondary='';
   if(mode==='open'){loadSRating(o.by);}
-  if(mode==='open')acts=(sRatings[o.by]&&sRatings[o.by].count?`<div class="mini" style="margin:6px 0">${T('senderRating')} ${starTxt(sRatings[o.by])}</div>`:'')+`<div class="acts"><button class="btn ok" data-take="${esc(o.id)}" ${canWrite&&me?'':'disabled'}>${T('accept')}</button></div><button class="rep" data-report="${esc(o.id)}">${T('report')}</button>`;
+  if(mode==='open')acts=(sRatings[o.by]&&sRatings[o.by].count?`<div class="mini" style="margin:6px 0">${T('senderRating')} ${starTxt(sRatings[o.by])}</div>`:'')+`<div class="acts"><button class="btn ok" data-take="${esc(o.id)}" ${canWrite&&me?'':'disabled'}>${T('accept')}</button></div>`;
+  if(mode==='open')secondary=`<button class="rep" data-report="${esc(o.id)}">${T('report')}</button>`;
   else if(mode==='job'&&o.status==='cancelled'){acts=`<div class="notes">❌ ${T('cancelledBy')}${o.cancelReason?': '+esc(o.cancelReason):''}</div>`;}
   else if(mode==='job'){
-    acts=`<div class="acts"><a class="btn ghost" href="${o.status==='taken'?waze(o):'https://waze.com/ul?q='+encodeURIComponent(o.to)+'&navigate=yes'}" target="_blank" rel="noopener">🧭 ${T('waze')}</a><a class="btn ghost" href="${gmaps(o)}" target="_blank" rel="noopener">${T('map')}</a></div>`;
+    secondary=`<div class="acts"><a class="btn ghost" href="${o.status==='taken'?waze(o):'https://waze.com/ul?q='+encodeURIComponent(o.to)+'&navigate=yes'}" target="_blank" rel="noopener">🧭 ${T('waze')}</a><a class="btn ghost" href="${gmaps(o)}" target="_blank" rel="noopener">${T('map')}</a></div>`;
     if(o.status==='taken')acts+=`<div class="acts"><button class="btn main" data-step="picked" data-id="${esc(o.id)}">${T('picked')}</button></div>`;
     else if(o.status==='picked')acts+=o.deliveryRequestedAt?`<div class="notes">${sparkText('waiting')}</div>`:`<div class="acts"><button class="btn ok" data-step="requestDelivery" data-id="${esc(o.id)}">${sparkText('request')}</button></div>`;
-    acts+=`<div class="acts"><button class="btn ghost" data-chat="${esc(o.id)}">${T('chat')}</button></div><button class="rep" data-report="${esc(o.id)}">${T('report')}</button>`;
+    secondary+=`<div class="acts"><button class="btn ghost" data-chat="${esc(o.id)}">${T('chat')}</button></div><button class="rep" data-report="${esc(o.id)}">${T('report')}</button>`;
   } else if(mode==='hist'){
     if(o.courierRating)acts=`<div class="rate">${T('ratedS')} <span class="stars">${'⭐'.repeat(o.courierRating)}</span></div>`;
     else acts=`<div class="rate">${T('rateS')} <span>${[1,2,3,4,5].map(n=>`<button data-srate="${n}" data-id="${esc(o.id)}" aria-label="${n}">☆</button>`).join('')}</span></div>`;
   } else if(mode==='mine'){
     if(o.courier)loadRating(o.courier);
     if(o.status==='picked' && o.deliveryRequestedAt)acts+=`<div class="acts"><button class="btn ok" data-step="delivered" data-id="${esc(o.id)}">${sparkText('confirm')}</button></div>`;
-    if(o.status==='open')acts+=`<div class="acts"><a class="btn wa" href="${waShare(o)}" target="_blank" rel="noopener">${T('waShare')}</a></div>`;
+    if(o.status==='open')secondary+=`<div class="acts"><a class="btn wa" href="${waShare(o)}" target="_blank" rel="noopener">${T('waShare')}</a></div>`;
     if(o.courier)acts+=`<div class="who"><div class="av">${esc(nameOf(o.courier)[0])}</div><span>${T('by')} <b>${esc(nameOf(o.courier))}</b> ${starTxt(ratings[o.courier])}</span>${C(o).courierPhone?`<a class="tag" href="tel:${esc(C(o).courierPhone)}" dir="ltr" style="margin-inline-start:auto">📞 ${esc(C(o).courierPhone)}</a>`:''}</div>`;
-    if(o.courier&&['taken','picked'].includes(o.status))acts+=`<div class="acts"><button class="btn ghost" data-track="${esc(o.id)}">${T('trkBtn')}</button><button class="btn ghost" data-chat="${esc(o.id)}">${T('chat')}</button></div>`;
+    if(o.courier&&['taken','picked'].includes(o.status))secondary+=`<div class="acts"><button class="btn ghost" data-track="${esc(o.id)}">${T('trkBtn')}</button><button class="btn ghost" data-chat="${esc(o.id)}">${T('chat')}</button></div>`;
     if(o.status==='delivered'&&o.courier)acts+=o.rating?`<div class="rate">${T('rated')} <span class="stars">${'⭐'.repeat(o.rating)}</span></div>`:`<div class="rate">${T('rateQ')} <span>${[1,2,3,4,5].map(n=>`<button data-rate="${n}" data-id="${esc(o.id)}" aria-label="${n}">☆</button>`).join('')}</span></div>`;
-    if(o.courier&&C(o).courierPhone&&o.status!=='cancelled')acts+=`<div class="acts"><button class="btn bit" data-bit="${esc(o.id)}">${T('bitBtn')}</button></div>`;
+    if(o.courier&&C(o).courierPhone&&o.status!=='cancelled')secondary+=`<div class="acts"><button class="btn bit" data-bit="${esc(o.id)}">${T('bitBtn')}</button></div>`;
     if(o.status==='cancelled')acts+=`<div class="notes">❌ ${T('youCancelled')}${o.cancelReason?': '+esc(o.cancelReason):''}</div>`;
-    if(o.status==='taken')acts+=`<div class="acts"><button class="btn red" data-cancel="${esc(o.id)}">${T('cancelBtn')}</button></div>`;
-    if(o.status==='delivered'||o.status==='cancelled')acts+=`<div class="acts"><button class="btn ghost" data-again="${esc(o.id)}">${T('reorder')}</button></div>`;
-    else if(o.status==='open')acts+=`<div class="acts"><button class="btn red" data-cancel="${esc(o.id)}">${T('cancelBtn')}</button></div>`;
-    if(o.courier)acts+=`<button class="rep" data-report="${esc(o.id)}">${o.status==='delivered'?T('problem'):T('report')}</button>`;
+    if(o.status==='taken')secondary+=`<div class="acts"><button class="btn red" data-cancel="${esc(o.id)}">${T('cancelBtn')}</button></div>`;
+    if(o.status==='delivered'||o.status==='cancelled')secondary+=`<div class="acts"><button class="btn ghost" data-again="${esc(o.id)}">${T('reorder')}</button></div>`;
+    else if(o.status==='open')secondary+=`<div class="acts"><button class="btn red" data-cancel="${esc(o.id)}">${T('cancelBtn')}</button></div>`;
+    if(o.courier)secondary+=`<button class="rep" data-report="${esc(o.id)}">${o.status==='delivered'?T('problem'):T('report')}</button>`;
   }
-  return `<div id="ord-${esc(o.id)}" class="order ${mode==='open'&&!seen.has(o.id)&&!first?'new':''}">
-    <div class="orow"><div><div class="rname">${esc(o.rest)}</div><div style="margin-top:4px">${st}</div></div><div class="price">₪${esc(o.price)}<small>${T('forDrv')}</small></div></div>
-        ${deliveryProgress(o.status)}
-        <ul class="route"><li><i></i><div>${esc(privateHidden?hiddenLabel:o.from)}</div></li><li><i></i><div>${esc(privateHidden?hiddenLabel:o.to)}</div></li></ul>
-    <div class="meta">${dayTxt(o.day)?`<span class="tag cash">📅 ${esc(dayTxt(o.day))}</span>`:''}<span class="tag time">⏰ ${T('ready')} ${esc(o.time)}</span>${+o.cash?`<span class="tag cash">💵 ${T('collect')} ₪${esc(o.cash)}</span>`:''}${C(o).phone&&mode!=='open'?`<a class="tag" href="tel:${esc(C(o).phone)}" dir="ltr">📞 ${esc(C(o).phone)}</a>`:''}${o.km?`<span class="tag">🛣️ ${T('trip')} ${T('about')} ${esc(o.km)} ${T('km')}</span>`:''}${mode==='open'&&myPos&&o.fromGeo?`<span class="tag time">📍 ${Math.round(distKm(myPos,o.fromGeo)*10)/10} ${T('km')} ${T('far')}</span>`:''}<span class="tag">🕒 ${ago(o.createdAt)}</span></div>
-    ${o.notes?`<div class="notes">📝 ${esc(o.notes)}</div>`:''}${acts}</div>`;
+  const menu=secondary?`<details class="order-menu"><summary aria-label="${esc(uiText('actions'))}" title="${esc(uiText('actions'))}"><svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></summary><div class="order-menu-panel">${secondary}</div></details>`:'';
+  const cardIcon=deliveryCardIcon;
+  const tag=(icon,content,extra='')=>`<span class="tag ${extra}">${cardIcon(icon)}<span>${content}</span></span>`;
+  return `<div id="ord-${esc(o.id)}" class="order delivery-card ${mode==='open'&&!seen.has(o.id)&&!first?'new':''}">
+    <div class="orow">
+      <div class="delivery-identity"><span class="delivery-symbol">${cardIcon('package',22)}</span><div class="delivery-identity-text"><div class="rname" dir="auto">${esc(o.rest)}</div><div class="delivery-status">${st}</div></div></div>
+      <div class="price"><bdi>₪${esc(o.price)}</bdi><small>${T('forDrv')}</small></div>${menu}
+    </div>
+    ${deliveryProgress(o.status)}
+    <ul class="route">
+      <li><i>${cardIcon('pickup',22)}</i><div><small>${esc(deliveryCardLabel('pickup'))}</small><span class="delivery-address" dir="auto">${esc(privateHidden?hiddenLabel:o.from)}</span></div></li>
+      <li><i>${cardIcon('dropoff',22)}</i><div><small>${esc(deliveryCardLabel('dropoff'))}</small><span class="delivery-address" dir="auto">${esc(privateHidden?hiddenLabel:o.to)}</span></div></li>
+    </ul>
+    <div class="meta">
+      ${dayTxt(o.day)?tag('calendar',esc(dayTxt(o.day)),'cash'):''}
+      ${tag('clock',`${T('ready')} <bdi>${esc(o.time)}</bdi>`,'time')}
+      ${+o.cash?tag('cash',`${T('collect')} <bdi>₪${esc(o.cash)}</bdi>`,'cash'):''}
+      ${C(o).phone&&mode!=='open'?`<a class="tag" href="tel:${esc(C(o).phone)}" dir="ltr">${cardIcon('phone')}<span>${esc(C(o).phone)}</span></a>`:''}
+      ${o.km?tag('distance',`${T('trip')} ${T('about')} ${esc(o.km)} ${T('km')}`):''}
+      ${mode==='open'&&myPos&&o.fromGeo?tag('dropoff',`${Math.round(distKm(myPos,o.fromGeo)*10)/10} ${T('km')} ${T('far')}`,'time'):''}
+      ${tag('clock',ago(o.createdAt))}
+    </div>
+    ${!privateHidden&&o.notes?`<div class="notes">${cardIcon('note',18)}<div><strong>${esc(deliveryCardLabel('note'))}</strong><div dir="auto">${esc(o.notes)}</div></div></div>`:''}
+    ${acts}</div>`;
 }
-/* Dakka - Delivery Sorting */
-
-function sortDeliveries(list, mode) {
-  const select = $(mode === 'mine' ? 'mySort' : 'openSort');
-
-  const labels = {
-    he: [
-      'מיון משלוחים',
-      'סדר רגיל',
-      'החדשים ביותר',
-      'מחיר גבוה לנמוך',
-      'מחיר נמוך לגבוה',
-      'מסלול קצר ביותר'
-    ],
-    ar: [
-      'ترتيب الطلبات',
-      'الترتيب الافتراضي',
-      'الأحدث أولاً',
-      'السعر من الأعلى للأقل',
-      'السعر من الأقل للأعلى',
-      'أقصر مسار'
-    ],
-    en: [
-      'Sort deliveries',
-      'Default order',
-      'Newest first',
-      'Price: high to low',
-      'Price: low to high',
-      'Shortest route'
-    ]
-  }[LANG] || [];
-
-  if (select.dataset.lang !== LANG) {
-    const selected = select.value;
-    const values = [
-      'default', 'newest', 'high', 'low', 'distance'
-    ];
-
-    select.replaceChildren(
-      ...values.map((v, i) => new Option(labels[i + 1], v))
-    );
-
-    select.value = values.includes(selected)
-      ? selected : 'default';
-
-    select.setAttribute('aria-label', labels[0]);
-    select.dataset.lang = LANG;
-  }
-
-  const distance = o =>
-    Number(o.km) > 0 && Number.isFinite(Number(o.km))
-      ? Number(o.km) : Infinity;
-
-  switch (select.value) {
-    case 'newest':
-      list.sort((a, b) =>
-        (b.createdAt || 0) - (a.createdAt || 0));
-      break;
-
-    case 'high':
-      list.sort((a, b) =>
-        Number(b.price || 0) - Number(a.price || 0));
-      break;
-
-    case 'low':
-      list.sort((a, b) =>
-        Number(a.price || 0) - Number(b.price || 0));
-      break;
-
-    case 'distance':
-      list.sort((a, b) => distance(a) - distance(b));
-      break;
-  }
+/* Dakka 2.0 – Phase 4: localized search, sorting and filters */
+const filterLabels={
+ en:{search:'Search deliveries…',filters:'Filters',sort:'Sort by',min:'Min. price (₪)',max:'Max. price (₪)',distance:'Max. trip distance (km)',date:'Delivery date',reset:'Clear all',status:'Filter by status',none:'No matching deliveries',invalid:'Enter non-negative values and a maximum price at least as high as the minimum.',count:(n,total)=>`${n} of ${total} deliveries`,sorts:['Default order','Newest first','Oldest first','Price: high to low','Price: low to high','Shortest trip']},
+ he:{search:'חיפוש משלוחים…',filters:'מסננים',sort:'מיון לפי',min:'מחיר מינימלי (₪)',max:'מחיר מקסימלי (₪)',distance:'מרחק מסלול מרבי (ק״מ)',date:'תאריך משלוח',reset:'ניקוי הכל',status:'סינון לפי סטטוס',none:'לא נמצאו משלוחים תואמים',invalid:'יש להזין ערכים לא שליליים ומחיר מרבי שאינו נמוך מהמחיר המינימלי.',count:(n,total)=>`${n} מתוך ${total} משלוחים`,sorts:['סדר רגיל','החדשים ביותר','הישנים ביותר','מחיר מהגבוה לנמוך','מחיר מהנמוך לגבוה','מסלול קצר ביותר']},
+ ar:{search:'البحث عن الطلبات…',filters:'الفلاتر',sort:'الترتيب حسب',min:'الحد الأدنى للسعر (₪)',max:'الحد الأعلى للسعر (₪)',distance:'أقصى مسافة للمسار (كم)',date:'تاريخ الطلب',reset:'مسح الكل',status:'تصفية حسب الحالة',none:'لا توجد طلبات مطابقة',invalid:'أدخل قيماً غير سالبة وحداً أعلى للسعر لا يقل عن الحد الأدنى.',count:(n,total)=>`${n} من ${total} طلبات`,sorts:['الترتيب الافتراضي','الأحدث أولاً','الأقدم أولاً','السعر من الأعلى للأقل','السعر من الأقل للأعلى','أقصر مسار']}
+};
+const filterSorts=['default','newest','oldest','high','low','distance'];
+const filterStatuses=['all','open','taken','picked','delivered','cancelled'];
+const filterStatusKeys=['all','stOpen','stTaken','stPicked','stDelivered','stCancelled'];
+const filterState={my:{status:'all',owner:undefined},open:{status:'all',owner:undefined}};
+const filterFields=['Min','Max','Distance','Date'];
+const filterText=()=>filterLabels[LANG]||filterLabels.en;
+const filterStorageKey=p=>me?'dakka-filters-v1:'+me+':'+p:null;
+function setFilterPanel(p,expanded){$(p+'FilterPanel').hidden=!expanded;$(p+'FilterToggle').setAttribute('aria-expanded',String(expanded));}
+function saveFilterPreferences(p){
+ const key=filterStorageKey(p);if(!key)return;
+ // Never persist search text or delivery addresses.
+ const values={sort:$(p+'Sort').value,status:filterState[p].status};
+ for(const field of filterFields)values[field]=$(p+field).value;
+ try{localStorage.setItem(key,JSON.stringify(values));}catch(_){}
 }
-
-$('mySort').addEventListener('change', render);
-$('openSort').addEventListener('change', render);
-/* Dakka - Delivery Status Filter */
-
-function deliveryStatus() {
-  const select = $('myStatus');
-
-  const values = [
-    'all',
-    'open',
-    'taken',
-    'picked',
-    'delivered',
-    'cancelled'
-  ];
-
-  const keys = [
-    'all',
-    'stOpen',
-    'stTaken',
-    'stPicked',
-    'stDelivered',
-    'stCancelled'
-  ];
-
-  if (select.dataset.lang !== LANG) {
-    const previous = select.value;
-
-    select.replaceChildren(
-      ...values.map((value, i) =>
-        new Option(T(keys[i]), value))
-    );
-
-    select.value = values.includes(previous)
-      ? previous : 'all';
-
-    select.setAttribute('aria-label', {
-      he: 'סינון לפי סטטוס',
-      ar: 'تصفية حسب الحالة',
-      en: 'Filter by status'
-    }[LANG]);
-
-    select.dataset.lang = LANG;
-  }
-
-  return select.value;
+function refreshFilterControls(p){
+ const labels=filterText(),select=$(p+'Sort'),owner=me||null;
+ if(select.dataset.filterLang!==LANG){
+   const old=select.value;
+   select.replaceChildren(...filterSorts.map((v,i)=>new Option(labels.sorts[i],v)));
+   select.value=filterSorts.includes(old)?old:'default';select.dataset.filterLang=LANG;
+ }
+ if(filterState[p].owner!==owner){
+   filterState[p].owner=owner;let values={};const key=filterStorageKey(p);
+   try{if(key)values=JSON.parse(localStorage.getItem(key)||'{}')||{};}catch(_){}
+   select.value=filterSorts.includes(values.sort)?values.sort:'default';
+   filterState[p].status=p==='my'&&filterStatuses.includes(values.status)?values.status:'all';
+   $(p+'Search').value='';
+   for(const field of filterFields)$(p+field).value=typeof values[field]==='string'?values[field]:'';
+ }
+ const input=$(p+'Search');input.placeholder=labels.search;input.setAttribute('aria-label',labels.search);
+ const box=$(p+'Filters');box.querySelectorAll('[data-filter-label]').forEach(el=>el.textContent=labels[el.dataset.filterLabel]);
 }
-
-$('myStatus').addEventListener('change', render);
-/* Dakka - Delivery Search */
-
-function renderSearchList(list, inputId, listId, mode, emptyKey) {
-  const input = $(inputId);
-
-  const labels = {
-    he: ['חיפוש משלוחים...', 'לא נמצאו משלוחים'],
-    ar: ['البحث عن الطلبات...', 'لم يتم العثور على طلبات'],
-    en: ['Search deliveries...', 'No matching deliveries']
-  }[LANG];
-
-  input.placeholder = labels[0];
-  input.setAttribute('aria-label', labels[0]);
-
-  const query = input.value.trim().toLowerCase();
-
-  const status = mode === 'mine'
-  ? deliveryStatus() : 'all';
-
-const filtered = list.filter(o => {
-  if (status !== 'all' && o.status !== status) {
-    return false;
-  }
-    const fields = [o.rest, o.price];
-
-    if (!(o.privacyVersion === 2 && (mode === 'open' || !o.from))) {
-      fields.push(o.from, o.to);
-    }
-
-    return fields.some(v =>
-      String(v ?? '').toLowerCase().includes(query)
-    );
-  });
-  sortDeliveries(filtered, mode);
-  $(listId).innerHTML = filtered.length
-    ? filtered.map(o => card(o, mode)).join('')
-    : `<div class="empty">${(query || status !== 'all') && list.length ? esc(labels[1]) : T(emptyKey)}</div>`;
+function resetDeliveryFilters(p,persist=true){
+ $(p+'Search').value='';$(p+'Sort').value='default';filterState[p].status='all';
+ for(const field of filterFields)$(p+field).value='';
+ if(persist)saveFilterPreferences(p);
 }
+function normalizeFilterText(v){return String(v??'').normalize('NFKC').toLowerCase().trim().replace(/[\u0591-\u05C7\u064B-\u065F\u0670]/g,'').replace(/\s+/g,' ');}
+/* Dakka 2.0 – Phase 5: independent feed states */
+const feedState={open:'loading',mine:'loading'};
+const feedTimers={};
+const stateLabels={
+ en:{loading:'Loading deliveries…',error:'Could not load deliveries',hint:'Check your connection and try again.',retry:'Reload page',orders:'No deliveries yet',ordersHint:'Create your first delivery to get started.',available:'No available deliveries',availableHint:'New deliveries will appear here automatically. You can also adjust your distance range.',jobs:'No active deliveries',jobsHint:'Accept an available delivery to get started.',history:'No completed deliveries',historyHint:'Completed deliveries and their earnings will appear here.',browse:'Browse deliveries',filtered:'No matching deliveries',invalid:'Check your filters',filterHint:'Adjust your search or clear the filters to see more deliveries.',invalidHint:'Correct the price or distance fields, or reset your filters.',earn:'Loading earnings…',earnError:'Could not load earnings'},
+ he:{loading:'טוען משלוחים…',error:'לא ניתן לטעון משלוחים',hint:'בדוק את החיבור לאינטרנט ונסה שוב.',retry:'טען דף מחדש',orders:'אין משלוחים עדיין',ordersHint:'צור את המשלוח הראשון שלך כדי להתחיל.',available:'אין משלוחים פנויים',availableHint:'משלוחים חדשים יופיעו כאן אוטומטית. ניתן גם לשנות את טווח המרחק.',jobs:'אין משלוחים פעילים',jobsHint:'קבל משלוח פנוי כדי להתחיל.',history:'אין משלוחים שהושלמו',historyHint:'משלוחים שהושלמו וההכנסות מהם יופיעו כאן.',browse:'למשלוחים פנויים',filtered:'לא נמצאו משלוחים מתאימים',invalid:'בדוק את המסננים',filterHint:'שנה את החיפוש או נקה את המסננים כדי לראות עוד משלוחים.',invalidHint:'תקן את שדות המחיר או המרחק, או אפס את המסננים.',earn:'טוען הכנסות…',earnError:'לא ניתן לטעון הכנסות'},
+ ar:{loading:'جارٍ تحميل الطلبات…',error:'تعذّر تحميل الطلبات',hint:'تحقّق من اتصالك بالإنترنت وحاول مرة أخرى.',retry:'إعادة تحميل الصفحة',orders:'لا توجد طلبات بعد',ordersHint:'أنشئ طلبك الأول للبدء.',available:'لا توجد طلبات متاحة',availableHint:'ستظهر الطلبات الجديدة هنا تلقائياً. يمكنك أيضاً تعديل نطاق المسافة.',jobs:'لا توجد طلبات نشطة',jobsHint:'اقبل طلباً متاحاً للبدء.',history:'لا توجد طلبات مكتملة',historyHint:'ستظهر الطلبات المكتملة وأرباحها هنا.',browse:'تصفح الطلبات',filtered:'لا توجد طلبات مطابقة',invalid:'تحقّق من عوامل التصفية',filterHint:'عدّل البحث أو امسح عوامل التصفية لرؤية المزيد من الطلبات.',invalidHint:'صحّح حقول السعر أو المسافة أو أعد ضبط عوامل التصفية.',earn:'جارٍ تحميل الأرباح…',earnError:'تعذّر تحميل الأرباح'}
+};
+const stateText=k=>stateLabels[LANG]?.[k]||stateLabels.en[k]||k;
+const stateIcons={box:'<path d="m3 7 9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>',search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',error:'<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 17h.01"/>',history:'<path d="M3 12a9 9 0 1 1 3 7M3 4v8h8M12 7v5l3 2"/>'};
+function stateCard(title,hint,icon,action='',kind=''){
+ return `<div class="delivery-state ${kind}"><span class="delivery-state-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${stateIcons[icon]}</svg></span><strong>${esc(title)}</strong><p>${esc(hint)}</p>${action}</div>`;
+}
+function skeletonCards(label,count=2){
+ const card=`<div class="delivery-skeleton" aria-hidden="true"><div class="skel-row"><span class="skel skel-avatar"></span><div class="skel-col"><span class="skel skel-long"></span><span class="skel skel-short"></span></div><span class="skel skel-price"></span></div><div class="skel-route"><span class="skel skel-long"></span><span class="skel skel-medium"></span></div><span class="skel skel-action"></span></div>`;
+ return `<div class="delivery-loading"><p class="delivery-loading-label">${esc(label)}</p>${card.repeat(count)}</div>`;
+}
+function stateButton(label,attr){return `<button type="button" class="btn ghost empty-cta" ${attr}>${esc(label)}</button>`;}
+function feedPlaceholder(id,feed){
+ const el=$(id),status=feedState[feed];el.setAttribute('aria-busy',String(status==='loading'));
+ if(status==='ready')return false;
+ const key=feed+':'+status+':'+LANG;
+ if(el.dataset.feedPlaceholder!==key){el.dataset.feedPlaceholder=key;el.innerHTML=status==='loading'?skeletonCards(stateText('loading')):stateCard(stateText('error'),stateText('hint'),'error',stateButton(stateText('retry'),'data-reload-deliveries'),'error');}
+ return true;
+}
+function setFeedState(feed,status){clearTimeout(feedTimers[feed]);feedState[feed]=status;}
+function startFeedTimer(feed){clearTimeout(feedTimers[feed]);feedTimers[feed]=setTimeout(()=>{if(feedState[feed]==='loading'){setFeedState(feed,'error');render();}},15000);}
+function emptyDelivery(kind){
+ const action=kind==='orders'?stateButton(uiText('create'),'data-view-link="create"'):kind==='jobs'?stateButton(stateText('browse'),'data-view-link="available"'):'';
+ return stateCard(stateText(kind),stateText(kind+'Hint'),kind==='history'?'history':'box',action);
+}
+document.addEventListener('click',e=>{if(e.target.closest('[data-reload-deliveries]'))location.reload();});
 
-$('mySearch').addEventListener('input', render);
-$('openSearch').addEventListener('input', render);
+function renderSearchList(list,inputId,listId,mode,emptyKey){
+ const p=mode==='mine'?'my':'open',labels=filterText();refreshFilterControls(p);
+ if(feedPlaceholder(listId,p==='my'?'mine':'open')){const count=$(p+'ResultCount');const text=stateText(feedState[p==='my'?'mine':'open']==='loading'?'loading':'error');if(count.textContent!==text)count.textContent=text;return;}
+ delete $(listId).dataset.feedPlaceholder;
+ const search=normalizeFilterText($(inputId).value),tokens=search.split(' ').filter(Boolean),status=filterState[p].status;
+ const sort=$(p+'Sort').value;
+ const numberField=field=>$(p+field).value===''?null:Number($(p+field).value);
+ const min=numberField('Min'),max=numberField('Max'),distance=numberField('Distance'),date=$(p+'Date').value;
+ const invalid=['Min','Max','Distance'].some(field=>!$(p+field).validity.valid)||(min!==null&&max!==null&&min>max);
+ const error=$(p+'FilterError');error.hidden=!invalid;error.textContent=invalid?labels.invalid:'';if(invalid)setFilterPanel(p,true);
+ const advanced=[sort!=='default',min!==null,max!==null,distance!==null,!!date].filter(Boolean).length;
+ const badge=$(p+'FilterBadge');badge.hidden=!advanced;badge.textContent=advanced;
+ const active=!!search||status!=='all'||advanced>0||invalid;$(p+'FilterReset').hidden=!active;
+ if(p==='my'){
+   const chips=$('myStatusChips');chips.setAttribute('aria-label',labels.status);
+   // Update existing buttons rather than replacing focused controls on every live refresh.
+   if(!chips.children.length)for(const value of filterStatuses){const b=document.createElement('button');b.type='button';b.className='filter-chip';b.dataset.filterStatus=value;b.append(document.createElement('span'),document.createElement('span'));chips.append(b);}
+   [...chips.children].forEach((b,i)=>{const value=filterStatuses[i];b.setAttribute('aria-pressed',String(value===status));b.children[0].textContent=T(filterStatusKeys[i]);b.children[1].textContent=value==='all'?list.length:list.filter(o=>o.status===value).length;});
+ }
+ const filtered=invalid?[]:list.filter(o=>{
+   if(status!=='all'&&o.status!==status)return false;
+   const price=Number(o.price),km=Number(o.km);
+   if((min!==null||max!==null)&&(!Number.isFinite(price)||o.price==null||o.price===''))return false;
+   if(min!==null&&price<min||max!==null&&price>max)return false;
+   if(distance!==null&&(!Number.isFinite(km)||km<=0||km>distance))return false;
+   if(date&&o.day!==date)return false;
+   const fields=[o.id,o.rest,o.price,'₪'+o.price];
+   // Preserve the prior private-address boundary for unaccepted deliveries.
+   if(!(o.privacyVersion===2&&(mode==='open'||!o.from)))fields.push(o.from,o.to);
+   const haystack=normalizeFilterText(fields.join(' '));return tokens.every(token=>haystack.includes(token));
+ });
+ const routeDistance=o=>Number(o.km)>0&&Number.isFinite(Number(o.km))?Number(o.km):Infinity;
+ switch(sort){case 'newest':filtered.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));break;case 'oldest':filtered.sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));break;case 'high':filtered.sort((a,b)=>(+b.price||0)-(+a.price||0));break;case 'low':filtered.sort((a,b)=>(+a.price||0)-(+b.price||0));break;case 'distance':filtered.sort((a,b)=>routeDistance(a)-routeDistance(b));break;}
+ const count=$(p+'ResultCount'),countText=labels.count(filtered.length,list.length);if(count.textContent!==countText)count.textContent=countText;
+ const clearLabel=esc(labels.reset);
+ $(listId).innerHTML=filtered.length?filtered.map(o=>card(o,mode)).join(''):active?stateCard(stateText(invalid?'invalid':'filtered'),stateText(invalid?'invalidHint':'filterHint'),'search',stateButton(labels.reset,`data-clear-delivery-filters="${p}"`)):emptyDelivery(p==='my'?'orders':'available');
+}
+for(const p of ['my','open']){
+ $(p+'FilterToggle').addEventListener('click',()=>setFilterPanel(p,$(p+'FilterPanel').hidden));
+ $(p+'FilterReset').addEventListener('click',()=>{resetDeliveryFilters(p);render();$(p+'Search').focus();});
+ $(p+'Search').addEventListener('input',render);
+ for(const field of ['Sort',...filterFields])$(p+field).addEventListener('change',()=>{saveFilterPreferences(p);render();});
+}
+$('myStatusChips').addEventListener('click',e=>{const b=e.target.closest('[data-filter-status]');if(!b)return;filterState.my.status=b.dataset.filterStatus;saveFilterPreferences('my');render();});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-clear-delivery-filters]');if(!b)return;const p=b.dataset.clearDeliveryFilters;resetDeliveryFilters(p);render();$(p+'Search').focus();});
 
 function render(){
   renderFavorites();
   if(!$('myList'))return;
+  const expanded=[...document.querySelectorAll('.order-menu[open]')].map(el=>el.closest('.order').id);
   const all=allOrders();
   const mine=all.filter(o=>o.by===me);
   let open=ROLE==='drv'?all.filter(o=>o.status==='open'&&o.by!==me):[];
   if(myPos){open=open.map(o=>({o,d:o.fromGeo?distKm(myPos,o.fromGeo):1e9})).filter(x=>!radius||x.d<=radius).sort((a,b)=>a.d-b.d).map(x=>x.o);}
   const jobs=all.filter(o=>o.courier===me&&o.status!=='delivered'&&(o.status!=='cancelled'||Date.now()-(o.cancelledAt||0)<30*60000));
   const done=all.filter(o=>o.courier===me&&o.status==='delivered').sort((a,b)=>(b.deliveredAt||0)-(a.deliveredAt||0));
-  renderEarn(done);
-renderWeeklyEarnings(done);
-renderDailyGoal(done);
+  if(feedState.mine==='ready'){
+    $('earn').removeAttribute('aria-busy');renderEarn(done);renderWeeklyEarnings(done);renderDailyGoal(done);
+  }else{
+    $('earn').setAttribute('aria-busy',String(feedState.mine==='loading'));$('earn').innerHTML=feedState.mine==='loading'?skeletonCards(stateText('earn'),1):stateCard(stateText('earnError'),stateText('hint'),'error',stateButton(stateText('retry'),'data-reload-deliveries'),'error');
+    $('weeklyEarnings').hidden=true;$('dailyGoal').hidden=true;
+  }
+  $('exportCSV').disabled=feedState.mine!=='ready';
 renderDash(done,open);
+if(feedState.mine!=='ready'){$('dEarn').textContent='—';$('dCash').textContent='—';}
+if(feedState.open!=='ready')$('dDemand').textContent=stateText(feedState.open==='loading'?'loading':'error');
 renderNear();
-if(ROLE==='drv')drawMap(open);
+if(ROLE==='drv'&&activeScreen==='home')drawMap(open);
   renderSearchList(mine, 'mySearch', 'myList', 'mine', 'emptyRest');
   renderSearchList(open, 'openSearch', 'openList', 'open', 'emptyOpen');
-  $('jobsWrap').classList.toggle('hide',!jobs.length);$('jobList').innerHTML=jobs.length?jobs.map(o=>card(o,'job')).join(''):`<div class="empty">${T('emptyJobs')}</div>`;
-  $('histList').innerHTML=done.length?done.slice(0,15).map(o=>card(o,'hist')).join(''):`<div class="empty">${T('emptyHist')}</div>`;
+  $('jobsWrap').classList.remove('hide');if(!feedPlaceholder('jobList','mine')){delete $('jobList').dataset.feedPlaceholder;$('jobList').innerHTML=jobs.length?jobs.map(o=>card(o,'job')).join(''):emptyDelivery('jobs');}
+  if(!feedPlaceholder('histList','mine')){delete $('histList').dataset.feedPlaceholder;$('histList').innerHTML=done.length?done.slice(0,15).map(o=>card(o,'hist')).join(''):emptyDelivery('history');}
+  expanded.forEach(id=>{const el=$(id)?.querySelector('.order-menu');if(el)el.open=true;});
   open.forEach(o=>seen.add(o.id));
 }
 function renderDash(done,open){if(!$('dEarn'))return;const t0=new Date();t0.setHours(0,0,0,0);
@@ -2410,11 +2819,11 @@ function renderDailyGoal(done) {
 
       render();
     } catch (e) {
-      alert({
+      void askDialog({title:'errorTitle',mode:'alert',ok:'ok',message:{
         he: 'לא ניתן לשמור את היעד במכשיר',
         ar: 'تعذّر حفظ الهدف على الجهاز',
         en: 'Could not save the goal on this device'
-      }[LANG]);
+      }[LANG]});
     }
   });
 }
@@ -2585,10 +2994,10 @@ function drawMap(open){loadLeaflet().then(()=>{const Lf=window.L;if(!$('map'))re
 /* suggested price */
 let sugT=null;
 async function suggest(){const f=$('fFrom').value.trim(),t=$('fTo').value.trim(),h=$('hint');if(!f||!t){h.classList.add('hide');return;}
-  const [a,b]=await Promise.all([geo(f),geo(t)]);const km=roadKm(a,b);if(km==null){h.classList.add('hide');return;}
+  const [a,b]=await Promise.all([geo(f),geo(t)]);const km=roadKm(a,b);if($('fFrom').value.trim()!==f||$('fTo').value.trim()!==t)return;if(km==null){h.classList.add('hide');return;}
   const pr=fairPrice(km),lo=Math.max(15,pr-5),hi=pr+10;if(h.dataset.k===pr+'/'+km&&!h.classList.contains('hide'))return;h.dataset.k=pr+'/'+km;
   h.innerHTML=`<span>${T('suggest')}: <b>₪${pr}</b> · ${T('about')} ${km} ${T('km')}<br><small>${T('range')} <bdi dir="ltr">₪${lo}–₪${hi}</bdi></small></span><button type="button" data-use="${pr}">${T('useIt')}</button>`;h.classList.remove('hide');
-  if(!$('fPrice').value)$('fPrice').value=pr;}
+  if($('fFrom').value.trim()!==f||$('fTo').value.trim()!==t){h.classList.add('hide');return;}if(!$('fPrice').value){$('fPrice').value=pr;saveDraft();}}
 ['fFrom','fTo'].forEach(id=>{$(id).addEventListener('change',suggest);$(id).addEventListener('input',()=>{clearTimeout(sugT);sugT=setTimeout(suggest,900);});});
 /* chat */
 function openChat(id){if(!api||!api.listenChat)return;chatId=id;const o=allOrders().find(x=>x.id===id)||{};
@@ -2615,20 +3024,25 @@ document.addEventListener(
   }
 );
 document.addEventListener('click',async e=>{
+  const nav=e.target.closest('[data-view-link]');if(nav){navigateScreen(nav.dataset.viewLink);return;}
+  const clickedMenu=e.target.closest('.order-menu');
+  document.querySelectorAll('.order-menu[open]').forEach(menu=>{if(menu!==clickedMenu)menu.open=false;});
+  if(!e.target.closest('#profileMenu'))$('profileMenu').open=false;
+  if(clickedMenu&&e.target.closest('.order-menu-panel button,.order-menu-panel a'))clickedMenu.open=false;
   const tk=e.target.closest('[data-take]');
-  if(tk){if(needVerify())return;if(!adultOk())return;tk.disabled=true;try{const r=await api.take(tk.dataset.take,profile);toast(r?T('gotIt'):T('taken'));if(!r)tk.disabled=false;}catch(err){console.error(err);toast(T('taken'));tk.disabled=false;}return;}
+  if(tk){if(needVerify())return;if(!(await adultOk()))return;tk.disabled=true;try{const r=await api.take(tk.dataset.take,profile);toast(r?T('gotIt'):T('taken'));if(r)navigateScreen('jobs');else tk.disabled=false;}catch(err){console.error(err);toast(T('taken'));tk.disabled=false;}return;}
   const sp=e.target.closest('[data-step]');
-  if(sp){let code;if(sp.dataset.step==='delivered'&&!confirm(sparkText('question')))return;
+  if(sp){let code;if(sp.dataset.step==='delivered'&&!(await askDialog({title:'deliveryTitle',message:sparkText('question'),ok:'deliveryOk'})))return;
     sp.disabled=true;try{const result=await api.step(sp.dataset.id,sp.dataset.step,code);if(result&&result.success===false){toast(T('badCode'));sp.disabled=false;}}catch(err){console.error(err);toast(T(err.code==='functions/resource-exhausted'?'tooManyAttempts':'errSend'));sp.disabled=false;}return;}
   const rt=e.target.closest('[data-rate]');
   if(rt){const o=allOrders().find(x=>x.id===rt.dataset.id);if(!o)return;rt.parentNode.querySelectorAll('button').forEach(b=>b.disabled=true);
     try{await api.rate(o.id,o.courier,+rt.dataset.rate);delete ratings[o.courier];toast(T('thanksRate'));}catch(err){console.error(err);toast(T('errSend'));render();}return;}
   const ch=e.target.closest('[data-chat]');if(ch){openChat(ch.dataset.chat);return;}
   const rp=e.target.closest('[data-report]');
-  if(rp){const why=prompt(T('reportQ'));if(!why||!why.trim())return;try{await api.report(rp.dataset.report,why.trim());toast(T('reportOk'));}catch(err){console.error(err);toast(T('errSend'));}return;}
+  if(rp){const why=await askDialog({title:'reportTitle',message:T('reportQ'),mode:'text',ok:'reportOk',required:true});if(!why||!why.trim())return;try{await api.report(rp.dataset.report,why.trim());toast(T('reportOk'));}catch(err){console.error(err);toast(T('errSend'));}return;}
   const ag=e.target.closest('[data-again]');if(ag){const o=allOrders().find(x=>x.id===ag.dataset.again);if(o)reorder(o);return;}
   const cn=e.target.closest('[data-cancel]');
-  if(cn){const why=prompt(T('cancelQ'));if(why===null)return;cn.disabled=true;try{await api.cancel(cn.dataset.cancel,why.trim());toast(T('cancelOk'));}catch(err){console.error(err);toast(T('errSend'));cn.disabled=false;}return;}
+  if(cn){const why=await askDialog({title:'cancelTitle',message:T('cancelQ'),mode:'text',ok:'cancelOk',danger:true});if(why===null)return;cn.disabled=true;try{await api.cancel(cn.dataset.cancel,why.trim());toast(T('cancelOk'));}catch(err){console.error(err);toast(T('errSend'));cn.disabled=false;}return;}
   const sr=e.target.closest('[data-srate]');
   if(sr){const o=allOrders().find(x=>x.id===sr.dataset.id);if(!o)return;sr.parentNode.querySelectorAll('button').forEach(b=>b.disabled=true);
     try{await api.rateSender(o.id,o.by,+sr.dataset.srate);delete sRatings[o.by];toast(T('thanksRate'));}catch(err){console.error(err);toast(T('errSend'));render();}return;}
@@ -2637,20 +3051,21 @@ document.addEventListener('click',async e=>{
     try{await navigator.clipboard.writeText(ph.replace(/[^0-9+]/g,''));}catch(_){toast(T('errSend'));return;}
     toast(T('bitOk').replace('{p}',ph).replace('{a}',o?o.price:''));return;}
   const tr=e.target.closest('[data-track]');if(tr){openTrack(tr.dataset.track);return;}
-  const us=e.target.closest('[data-use]');if(us){$('fPrice').value=us.dataset.use;return;}
+  const us=e.target.closest('[data-use]');if(us){$('fPrice').value=us.dataset.use;saveDraft();return;}
   const lc=e.target.closest('[data-loc]');
   if(lc){if(!navigator.geolocation){toast(T('locNo'));return;}navigator.geolocation.getCurrentPosition(p=>{myPos={lat:p.coords.latitude,lng:p.coords.longitude};toast(T('locOk'));render();},()=>toast(T('locNo')),{enableHighAccuracy:true,timeout:10000});return;}
   const rd=e.target.closest('[data-rad]');if(rd){radius=+rd.dataset.rad;render();return;}
   const dl=e.target.closest('[data-del]');
   if(dl){dl.disabled=true;try{await api.del(dl.dataset.del);toast(T('delOk'));}catch(err){console.error(err);toast(T('errSend'));dl.disabled=false;}}
 });
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){const el=[...document.querySelectorAll('.order-menu[open],#profileMenu[open]')].pop();if(el){el.open=false;el.querySelector('summary').focus();}}});
 $('form').addEventListener('submit',async e=>{e.preventDefault();unlock();if(!api||!me)return;if(needVerify())return;
   const v=id=>$(id).value.trim();const b=$('send');b.disabled=true;b.textContent=T('sending');
   try{saveAddr(v('fFrom'));saveAddr(v('fTo'));
     const [fg,tg]=await Promise.all([geo(v('fFrom')),geo(v('fTo'))]);
     const r=await api.add({rest:v('fRest'),from:v('fFrom'),to:v('fTo'),time:v('fTime'),day:v('fDay')||today(),price:Math.round(+v('fPrice')),cash:Math.round(+v('fCash')||0),
       notes:v('fNotes'),status:'open',by:me,byName:profile.name,courier:null,createdAt:Date.now(),fromGeo:fg||null,toGeo:tg||null,km:roadKm(fg,tg)},{phone:v('fPhone')||profile.phone});
-    ['fTo','fPrice','fCash','fNotes','fPhone'].forEach(id=>$(id).value='');$('hint').classList.add('hide');toast(T('sent'));try{if(api.pushReady&&api.enablePush&&'Notification'in window&&Notification.permission!=='denied')api.enablePush(false).catch(()=>{});}catch(_){}}
+    ['fTo','fPrice','fCash','fNotes','fPhone'].forEach(id=>$(id).value='');clearDraft();$('hint').classList.add('hide');toast(T('sent'));navigateScreen('orders');try{if(api.pushReady&&api.enablePush&&'Notification'in window&&Notification.permission!=='denied')api.enablePush(false).catch(()=>{});}catch(_){}}
   catch(err){console.error(err);toast(T('errSend'));}
   b.disabled=false;b.textContent=T('send');});
 /* Dakka - Remove legacy shared address data */
@@ -2915,7 +3330,7 @@ $('favoritesList').addEventListener('click', e => {
 });
 function reorder(o){$('fRest').value=o.rest||'';$('fFrom').value=o.from||'';$('fTo').value=o.to||'';$('fPrice').value=o.price||'';$('fCash').value=o.cash||'';$('fNotes').value=o.notes||'';
   $('fDay').value=today();const d=new Date(Date.now()+20*60000);$('fTime').value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
-  $('form').scrollIntoView({behavior:'smooth',block:'start'});toast(T('reorderOk'));}
+  saveDraft();navigateScreen('create');$('form').scrollIntoView({behavior:'smooth',block:'start'});toast(T('reorderOk'));}
 let posWatch=null;
 function stopPos(){if(posWatch!=null){navigator.geolocation.clearWatch(posWatch);posWatch=null;}myPos=null;}
 function startPos(){if(ROLE!=='drv'||!avail)return;if(posWatch!=null||!navigator.geolocation)return;posWatch=navigator.geolocation.watchPosition(p=>{const first=!myPos;myPos={lat:p.coords.latitude,lng:p.coords.longitude};if(first){mapKey='';pingMe();}render();},()=>{},{enableHighAccuracy:true,maximumAge:15000});}
@@ -2987,13 +3402,14 @@ $('acctBtn').onclick=()=>{const a=api.account;$('apInfo').innerHTML=`👤 <b>${e
 $('apX').onclick=()=>$('acctPanel').classList.add('hide');
 $('apEdit').onclick=()=>{$('acctPanel').classList.add('hide');askProfile();};
 $('apOut').onclick = async () => {
-  if (!confirm(T('outQ'))) return;
+  if (!(await askDialog({title:'logoutTitle',message:T('outQ'),ok:'logoutOk',danger:true}))) return;
 
   const b = $('apOut');
   b.disabled = true;
 
   try {
     await api.signOut();
+    clearDraft();
 
     try {
       localStorage.removeItem('shlihli-profile');
@@ -3018,14 +3434,147 @@ $('apOut').onclick = async () => {
   $('instX').onclick=()=>{box.classList.add('hide');try{localStorage.setItem('dakka-inst-x','1');}catch(e){}};
   addEventListener('appinstalled',()=>box.classList.add('hide'));})();
 function nameOf(id){const o=allOrders().find(x=>x.courier===id&&x.courierName);return o?o.courierName:T('someone');}
+/* Dakka 2.0 – Phase 8: account-scoped local draft recovery */
+const draftFields=['fRest','fFrom','fTo','fDay','fTime','fPrice','fCash'];
+const draftWords={
+ en:{label:'Automatically save draft',discard:'Discard draft',privacy:'Saved on this device for up to 24 hours. Phone number and notes are not saved. Signing out removes the draft.',ready:'Draft saving is on',saved:'Draft saved on this device',restored:'Unfinished delivery restored — review before sending.',off:'Draft saving is off',error:'Unable to save locally. Keep this page open.',title:'Discard delivery draft?',message:'This will clear your unfinished delivery form.'},
+ he:{label:'שמירת טיוטה אוטומטית',discard:'מחיקת טיוטה',privacy:'הטיוטה נשמרת במכשיר זה עד 24 שעות. מספר הטלפון וההערות אינם נשמרים. התנתקות מוחקת את הטיוטה.',ready:'שמירת טיוטה פעילה',saved:'הטיוטה נשמרה במכשיר',restored:'המשלוח הלא גמור שוחזר — יש לבדוק לפני השליחה.',off:'שמירת טיוטה כבויה',error:'לא ניתן לשמור במכשיר. השאירו את הדף פתוח.',title:'למחוק את הטיוטה?',message:'פעולה זו תנקה את טופס המשלוח הלא גמור.'},
+ ar:{label:'حفظ المسودة تلقائياً',discard:'حذف المسودة',privacy:'تُحفظ المسودة على هذا الجهاز لمدة تصل إلى 24 ساعة. لا يُحفظ رقم الهاتف أو الملاحظات. تسجيل الخروج يحذف المسودة.',ready:'حفظ المسودة مفعّل',saved:'تم حفظ المسودة على هذا الجهاز',restored:'تم استرجاع الطلب غير المكتمل — راجعه قبل الإرسال.',off:'حفظ المسودة متوقف',error:'تعذّر الحفظ محلياً. أبقِ الصفحة مفتوحة.',title:'حذف مسودة التوصيل؟',message:'سيتم مسح نموذج التوصيل غير المكتمل.'}
+};
+let draftKey=null,draftOptKey=null,draftState='ready',draftHas=false,draftTouched=false;
+function renderDraft(){
+ const w=draftWords[LANG]||draftWords.en;
+ $('draftPanel').hidden=!draftKey||ROLE!=='rest';$('draftLabel').textContent=w.label;$('draftDiscard').textContent=w.discard;$('draftPrivacy').textContent=w.privacy;$('draftStatus').textContent=w[draftState];$('draftDiscard').hidden=!draftHas;
+}
+function removeDraft(key=draftKey){
+ if(!key)return true;
+ try{localStorage.removeItem(key);return true;}catch(_){return false;}
+}
+function clearDraft(){draftHas=false;draftTouched=false;draftState=removeDraft()?($('draftEnabled').checked?'ready':'off'):'error';renderDraft();}
+function saveDraft(){
+ draftTouched=true;
+ if(!draftKey||ROLE!=='rest'||!$('draftEnabled').checked)return;
+ const values=Object.fromEntries(draftFields.map(id=>[id,$(id).value]));
+ if(!['fRest','fFrom','fTo','fPrice','fCash'].some(id=>values[id].trim())){clearDraft();return;}
+ try{localStorage.setItem(draftKey,JSON.stringify({version:1,at:Date.now(),values}));draftHas=true;draftState='saved';}catch(_){draftState='error';}
+ renderDraft();
+}
+function initDraft(){
+ if(!me||ROLE!=='rest'||!api.account||api.account.isAnon)return;
+ draftKey='dakka-delivery-draft-v1:'+me;draftOptKey=draftKey+':enabled';
+ try{
+  $('draftEnabled').checked=localStorage.getItem(draftOptKey)!=='0';
+  draftState=$('draftEnabled').checked?'ready':'off';
+  const raw=localStorage.getItem(draftKey);
+  if(raw){
+   let d;try{d=JSON.parse(raw);}catch(_){}
+   if(!d||d.version!==1||!Number.isFinite(d.at)||d.at>Date.now()||Date.now()-d.at>86400000||!d.values||!$('draftEnabled').checked){removeDraft();}
+   else if(!draftTouched){
+    for(const id of draftFields){if(typeof d.values[id]==='string')$(id).value=d.values[id];}
+    if(!$('fDay').value||$('fDay').value<today())$('fDay').value=today();
+    draftHas=true;draftState='restored';
+   }else{saveDraft();}
+  }else if(draftTouched){saveDraft();}
+ }catch(_){draftState='error';}
+ renderDraft();
+}
+$('form').addEventListener('input',e=>{if(draftFields.includes(e.target.id))saveDraft();});
+$('form').addEventListener('change',e=>{if(draftFields.includes(e.target.id))saveDraft();});
+$('draftEnabled').addEventListener('change',()=>{
+ if(!draftKey)return;
+ try{localStorage.setItem(draftOptKey,$('draftEnabled').checked?'1':'0');}catch(_){draftState='error';renderDraft();return;}
+ if($('draftEnabled').checked){draftState='ready';saveDraft();}else clearDraft();renderDraft();
+});
+$('draftDiscard').onclick=async()=>{
+ const w=draftWords[LANG]||draftWords.en;
+ if(!(await askDialog({title:w.title,message:w.message,ok:'confirm',danger:true})))return;
+ clearTimeout(sugT);
+ for(const id of [...draftFields,'fPhone','fNotes'])$(id).value='';
+ $('fDay').value=today();const d=new Date(Date.now()+20*60000);$('fTime').value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+ $('hint').classList.add('hide');$('hint').dataset.k='';clearDraft();$('fRest').focus();
+};
+
+
+/* Dakka 2.0 – Phase 9: role-specific, replayable onboarding */
+const tourWords={
+ en:{replay:'Guided tour',kicker:'Discover Dakka',skip:'Skip tour',back:'Back',next:'Next',finish:'Finish',step:'Step {n} of {total}',
+  create:['Create a delivery','Start here to enter pickup and drop-off addresses, pickup time and the courier fee. Your unfinished form can be saved as a local draft.'],
+  orders:['Manage your deliveries','Track your deliveries, search and filter by status. Open the three-dot menu on a delivery card to find additional actions.'],
+  home:['Your courier dashboard','Check your location and go online when you are ready to receive deliveries.'],
+  available:['Find available deliveries','Browse nearby jobs, search and filter by price, distance or date. Review a delivery before accepting it.'],
+  jobs:['Manage active jobs','Follow each delivery through pickup and handover. The three-dot menu gives quick access to secondary actions.'],
+  earnings:['Track your earnings','See your earnings and completed deliveries, review your progress and export your history.'],
+  quick:['Find anything quickly','Use the search icon or Ctrl / Command + K to find pages, actions and loaded deliveries.'],
+  profile:['Make Dakka yours','Open your profile to manage your account, change the language or switch between light and dark appearance.'],
+  more:['Help whenever you need it','Open More to find support and replay this guided tour at any time.']},
+ he:{replay:'מדריך שימוש',kicker:'הכירו את Dakka',skip:'דלג על ההדרכה',back:'הקודם',next:'הבא',finish:'סיום',step:'שלב {n} מתוך {total}',
+  create:['יצירת משלוח','כאן מזינים כתובות איסוף ומסירה, שעת איסוף ותשלום לשליח. ניתן לשמור טיוטה של טופס שלא הושלם במכשיר.'],
+  orders:['ניהול המשלוחים שלכם','עקבו אחר המשלוחים, חפשו וסננו לפי סטטוס. בתפריט שלוש הנקודות בכרטיס המשלוח תמצאו פעולות נוספות.'],
+  home:['מסך הבית של השליח','בדקו את המיקום שלכם והתחברו כאשר אתם מוכנים לקבל משלוחים.'],
+  available:['מציאת משלוחים פנויים','עיינו במשלוחים באזור, חפשו וסננו לפי מחיר, מרחק או תאריך. בדקו את פרטי המשלוח לפני קבלתו.'],
+  jobs:['ניהול משלוחים פעילים','עקבו אחר כל משלוח מאיסוף ועד מסירה. תפריט שלוש הנקודות מספק גישה מהירה לפעולות נוספות.'],
+  earnings:['מעקב אחר הכנסות','צפו בהכנסות ובמשלוחים שהושלמו, בדקו את ההתקדמות וייצאו את ההיסטוריה.'],
+  quick:['גישה מהירה לכל מקום','השתמשו בסמל החיפוש או בקיצור Ctrl / Command + K למציאת עמודים, פעולות ומשלוחים שכבר נטענו.'],
+  profile:['התאמה אישית של Dakka','פתחו את הפרופיל לניהול החשבון, שינוי שפה ומעבר בין מצב בהיר לכהה.'],
+  more:['עזרה בכל עת','פתחו את לשונית עוד לקבלת תמיכה ולהפעלה חוזרת של ההדרכה בכל עת.']},
+ ar:{replay:'جولة إرشادية',kicker:'اكتشف Dakka',skip:'تخطي الجولة',back:'السابق',next:'التالي',finish:'إنهاء',step:'الخطوة {n} من {total}',
+  create:['إنشاء طلب توصيل','أدخل عنوان الاستلام والتسليم ووقت الاستلام وأجرة المندوب. يمكنك حفظ مسودة النموذج غير المكتمل على جهازك.'],
+  orders:['إدارة طلباتك','تابع طلبات التوصيل وابحث وصفّ النتائج حسب الحالة. افتح قائمة النقاط الثلاث في بطاقة الطلب لإجراءات إضافية.'],
+  home:['لوحة المندوب','تحقق من موقعك واتصل عندما تكون جاهزًا لاستقبال طلبات التوصيل.'],
+  available:['البحث عن طلبات متاحة','تصفح الطلبات القريبة وابحث وصفّ النتائج حسب السعر أو المسافة أو التاريخ. راجع الطلب قبل قبوله.'],
+  jobs:['إدارة الطلبات النشطة','تابع كل طلب من الاستلام إلى التسليم. تتيح قائمة النقاط الثلاث الوصول السريع إلى الإجراءات الإضافية.'],
+  earnings:['متابعة الأرباح','اطلع على أرباحك والطلبات المكتملة وتقدمك وصدّر سجلك.'],
+  quick:['الوصول السريع','استخدم رمز البحث أو Ctrl / Command + K للعثور على الصفحات والإجراءات والطلبات المحمّلة.'],
+  profile:['خصص Dakka','افتح ملفك الشخصي لإدارة حسابك وتغيير اللغة والتبديل بين الوضع الفاتح والداكن.'],
+  more:['المساعدة في أي وقت','افتح المزيد للحصول على الدعم وإعادة تشغيل الجولة الإرشادية في أي وقت.']}
+};
+const tourW=()=>tourWords[LANG]||tourWords.en;
+let tourIndex=0,tourSteps=[],tourTarget=null,tourOrigin=null,tourOriginFocus=null,tourKey=null,tourSeenSession=new Set();
+const tourDialog=$('tourDialog');
+function updateTourLabels(){const w=tourW();$('tourReplayLabel').textContent=w.replay;$('tourKicker').textContent=w.kicker;$('tourSkip').textContent=w.skip;$('tourBack').textContent=w.back;}
+function clearTourHighlight(){if(tourTarget)tourTarget.classList.remove('tour-highlight');tourTarget=null;}
+function positionTour(){if(!tourTarget)return;const r=tourTarget.getBoundingClientRect();tourDialog.dataset.placement=r.top+r.height/2>innerHeight/2?'top':'bottom';}
+function showTourStep(){
+ clearTourHighlight();const key=tourSteps[tourIndex],w=tourW();
+ // Use real navigation buttons as targets, avoiding long form scrolling or fake sample deliveries.
+ if(navPages().includes(key)){navigateScreen(key);tourTarget=$('appNav').querySelector('[data-view-link="'+key+'"]');}
+ else if(key==='quick')tourTarget=$('quickOpen');
+ else if(key==='profile')tourTarget=$('profileMenu').querySelector('summary');
+ if(tourTarget)tourTarget.classList.add('tour-highlight');
+ positionTour();$('tourTitle').textContent=w[key][0];$('tourText').textContent=w[key][1];
+ $('tourStep').textContent=w.step.replace('{n}',String(tourIndex+1)).replace('{total}',String(tourSteps.length));
+ $('tourProgress').style.width=((tourIndex+1)/tourSteps.length*100)+'%';
+ $('tourBack').disabled=tourIndex===0;$('tourNext').textContent=tourIndex===tourSteps.length-1?w.finish:w.next;
+}
+function startTour(automatic=false){
+ if(typeof tourDialog.showModal!=='function'||tourDialog.open||!me||document.querySelector('.modal:not(.hide),dialog[open]'))return false;
+ tourKey='dakka-tour-v1:'+me+':'+ROLE;
+ if(automatic){if(tourSeenSession.has(tourKey)||!langSaved||!api?.account||api.account.isAnon||!api.account.verified||!api.role||draftHas||new URLSearchParams(location.search).has('o'))return false;
+  try{if(localStorage.getItem(tourKey))return false;}catch(_){return false;}}
+ tourOrigin=activeScreen;tourOriginFocus=document.activeElement;tourSteps=ROLE==='drv'?['home','available','jobs','earnings','quick','profile','more']:['create','orders','quick','profile','more'];tourIndex=0;
+ $('profileMenu').open=false;document.querySelectorAll('.order-menu[open]').forEach(el=>el.open=false);
+ updateTourLabels();showTourStep();tourDialog.showModal();$('tourTitle').focus();
+ // Record only the fact that the tour was offered, not any delivery or profile information.
+ tourSeenSession.add(tourKey);try{localStorage.setItem(tourKey,'seen');}catch(_){}
+ return true;
+}
+$('tourReplay').addEventListener('click',()=>startTour());
+$('tourSkip').addEventListener('click',()=>tourDialog.close());
+$('tourBack').addEventListener('click',()=>{if(tourIndex>0){tourIndex--;showTourStep();$('tourTitle').focus();}});
+$('tourNext').addEventListener('click',()=>{if(tourIndex===tourSteps.length-1)tourDialog.close();else{tourIndex++;showTourStep();$('tourTitle').focus();}});
+tourDialog.addEventListener('cancel',e=>{e.preventDefault();tourDialog.close();});
+tourDialog.addEventListener('close',()=>{clearTourHighlight();if(tourOrigin&&navPages().includes(tourOrigin))navigateScreen(tourOrigin);if(tourOriginFocus?.isConnected&&tourOriginFocus.getClientRects().length)tourOriginFocus.focus();else $('appNav').querySelector('[aria-current]')?.focus();tourOrigin=null;tourOriginFocus=null;});
+window.addEventListener('resize',()=>{if(tourDialog.open)positionTour();});
+
 applyLang();applyRole();
 (async function init(){
+  startFeedTimer('open');startFeedTimer('mine');
   showMe();
   const needP=()=>{if(!profile.name||!profile.age)askProfile();};
   if(!langSaved){$('langPick').classList.remove('hide');document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{LANG=b.dataset.pick;try{localStorage.setItem('shlihli-lang',LANG);}catch(e){}langSaved=true;applyLang();$('langPick').classList.add('hide');if(api&&api.account){if(api.account.isAnon)openAcct();}else needP();});}
   else needP();
   try{api=window.__mockApi||await (await import('./db.js')).connect();}
-  catch(err){console.error(err);$('status').className='banner warn';$('status').textContent=String(err&&err.message||'').includes('CONFIG')?T('noConfig'):T('noDb');return;}
+  catch(err){console.error(err);setFeedState('open','error');setFeedState('mine','error');$('status').className='banner warn';$('status').textContent=String(err&&err.message||'').includes('CONFIG')?T('noConfig'):T('noDb');render();return;}
   me=api.uid;
 renderNotifications();$('status').classList.add('hide');if(api.pushReady&&(!api.account||api.account.verified))$('pushBtn').classList.remove('hide');
   if(api.account){$('editMe').classList.add('hide');
@@ -3036,7 +3585,7 @@ renderNotifications();$('status').classList.add('hide');if(api.pushReady&&(!api.
     if(!api.role){
       $('rolePick').classList.remove('hide');
       document.querySelectorAll('[data-account-role]').forEach(b=>b.onclick=async()=>{
-        if(!confirm('نوع الحساب ثابت · סוג החשבון קבוע · Account type is permanent. Continue?'))return;
+        if(!(await askDialog({title:'roleTitle',message:dw('roleMessage'),ok:'roleOk'})))return;
         b.disabled=true;try{await api.chooseRole(b.dataset.accountRole,profile);location.reload();}catch(e){console.error(e);$('roleError').textContent=T('errSend');b.disabled=false;}
       });
       return;
@@ -3046,18 +3595,24 @@ renderNotifications();$('status').classList.add('hide');if(api.pushReady&&(!api.
     if(ROLE!=='drv')$('pushBtn').classList.add('hide');
     applyRole();
   }
+  initDraft();
+  setTimeout(()=>startTour(true),650);
+  startFeedTimer('open');startFeedTimer('mine');
   api.listen(list=>{
+    setFeedState('open','ready');
+    if(!api.listenMine)setFeedState('mine','ready');
     const prevIds=new Set(orders.map(o=>o.id));
     orders=list;
     if(!first)list.forEach(o=>{if(!prevIds.has(o.id)&&o.status==='open'&&o.by!==me&&ROLE==='drv'&&avail&&myPos&&o.fromGeo&&distKm(myPos,o.fromGeo)<=15){alertMe(T('newOne'));}});
-    render();syncLive();if(first){pingMe();pollOnline();const q=new URLSearchParams(location.search).get('o');if(q)setTimeout(()=>{const el=$('ord-'+q);if(el){el.classList.add('focus');el.scrollIntoView({behavior:'smooth',block:'center'});}else toast(T('waGone'));},300);}first=false;loadContacts();
-  },err=>{console.error(err);$('status').className='banner warn';$('status').textContent=T('noDb');});
+    render();syncLive();if(first){pingMe();pollOnline();const q=new URLSearchParams(location.search).get('o');if(q)setTimeout(()=>{let el=$('ord-'+q);if(!el){const order=allOrders().find(o=>o.id===q);if(order){const p=order.by===me?'my':order.status==='open'&&ROLE==='drv'?'open':null;if(p){resetDeliveryFilters(p,false);render();el=$('ord-'+q);}}}if(el){const page=el.closest('[data-screen]');if(page)navigateScreen(page.dataset.screen,false);el.classList.add('focus');el.scrollIntoView({behavior:'smooth',block:'center'});}else toast(T('waGone'));},300);}first=false;loadContacts();
+  },err=>{console.error(err);setFeedState('open','error');if(!api.listenMine)setFeedState('mine','error');render();});
   const lastSt={};let firstMine=true;
   if(api.listenMine)api.listenMine(list=>{
+    setFeedState('mine','ready');
     list.forEach(o=>{if(o.courier===me&&o.by!==me){const pk='c'+o.id,pc=lastSt[pk];lastSt[pk]=o.status;if(!firstMine&&pc&&pc!==o.status&&o.status==='cancelled')alertMe(T('alCancelled'));return;}
       if(o.by!==me)return;const p=lastSt[o.id];lastSt[o.id]=o.status;
       if(!firstMine&&p&&p!==o.status){const k={taken:'alTaken',picked:'alPicked',delivered:'alDone'}[o.status];if(k)alertMe(T(k));}});
-    firstMine=false;myOrders=list;setTimeout(syncLive,0);render();loadContacts();},err=>console.error(err));
+    firstMine=false;myOrders=list;setTimeout(syncLive,0);render();loadContacts();},err=>{console.error(err);setFeedState('mine','error');render();});
   if(api.isBlocked)api.isBlocked().then(b=>{if(!b)return;canWrite=false;$('send').disabled=true;$('status').className='banner warn';$('status').textContent=T('blockedMsg');$('status').classList.remove('hide');render();}).catch(()=>{});
 })();
 })();

@@ -1,0 +1,38 @@
+
+name: Firebase integration tests
+
+on:
+  push:
+    branches:
+      - dakka-ui-ux
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  firebase-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Syntax checks
+        run: npm test
+
+      - name: Firebase security and delivery tests
+        run: npx --yes firebase-tools@13 emulators:exec --only firestore --project demo-dakka "node tests/roles.cjs"
