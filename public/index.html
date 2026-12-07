@@ -1534,6 +1534,43 @@ html.dark #dakkaDialog[data-tone="danger"] .dialog-icon{color:#ffb1b6;background
 #tourTitle{font-size:21px;margin:18px 0 8px;line-height:1.3}#tourText{font-size:15px;line-height:1.6;margin:0 0 18px;color:var(--ink)}
 .tour-actions{display:flex;gap:8px}.tour-actions button{flex:1;min-height:44px;padding:10px 12px;font:inherit;font-weight:700;border-radius:10px}.tour-actions #tourBack{background:var(--soft);color:var(--ink)}.tour-actions #tourNext{background:#a3ff12;color:#0b0b0b}.tour-actions button:disabled{opacity:.45;cursor:default}
 @media(prefers-reduced-motion:reduce){.tour-track span{transition:none}}
+
+/* Dakka 2.0 – Phase 10: visual polish and accessibility */
+:root{--ui-radius:16px;--ui-small-radius:11px;--ui-shadow:0 2px 8px #101c1008;--ui-pop-shadow:0 12px 36px #101c1026;--ui-focus:#477500;--ui-hover:#edf2e9;--ui-nav-active:#e8f4d8;--ui-input-border:#a1aba0}
+html.dark{--ui-shadow:none;--ui-pop-shadow:0 12px 36px #0008;--ui-focus:#a3ff12;--ui-hover:#2c3327;--ui-nav-active:#26351c;--ui-input-border:#686e66}
+html{scroll-padding-top:120px}body{line-height:1.5;font-weight:400}main{min-width:0}
+main :where(.card,.delivery-filters,.order,.delivery-state){min-width:0}
+html:not(.dark) .card,html.dark .card{border:1px solid var(--line);border-radius:var(--ui-radius);box-shadow:var(--ui-shadow)}
+.card h2{font-size:1.25rem;line-height:1.35;margin-block-end:14px}
+.sec{gap:8px;margin:18px 2px 12px;line-height:1.4}
+.fl{margin-block:16px 7px;line-height:1.5;font-weight:650}
+.in{min-height:46px;border:1px solid var(--ui-input-border);border-radius:var(--ui-small-radius);line-height:1.5}
+.in::placeholder{color:var(--muted);opacity:1}.in:focus{border-color:var(--ui-focus)}
+textarea.in{min-height:90px}.filter-search .in{min-height:44px;border:0}.two{gap:12px}
+.btn,.cta,.soundbtn{border-radius:var(--ui-small-radius);line-height:1.45;min-height:44px}.btn,.cta{overflow-wrap:anywhere}.btn.ghost{border:1px solid var(--line)}
+html:not(.dark) .btn.red{color:#a91c29}html.dark .btn.red{color:#ffb1b6}
+html:not(.dark) .st.delivered{color:#116346}html:not(.dark) .st.open{color:#874600}html:not(.dark) .st.picked{color:#194fae}
+.live{color:var(--ui-accent)}.live::before{background:currentColor}
+.top{border-bottom-color:#30382c;box-shadow:0 3px 12px #0002}.top .logo{flex:0 0 40px}.header-tools{gap:8px}.header-icon{border:1px solid #3a3f36}
+#notificationBtn.header-icon{position:relative;width:44px;padding:0;flex-shrink:0}
+.notification-count{position:absolute;inset-block-start:-4px;inset-inline-end:-4px;border:2px solid #0b0b0b;border-radius:999px;padding:1px 4px;min-width:18px;font:700 10px/14px system-ui,sans-serif;background:#a3ff12;color:#0b0b0b;text-align:center}
+.profile-pop,.order-menu-panel{border-radius:var(--ui-radius);box-shadow:var(--ui-pop-shadow)}
+.profile-pop{max-height:min(75dvh,540px);overflow-y:auto;overscroll-behavior:contain}
+.profile-pop .themebtn{background:var(--soft);color:var(--ink);width:44px;height:44px;margin:0}
+.app-nav{box-shadow:0 -3px 18px #0000000a}.app-nav button[aria-current]{background:var(--ui-nav-active);color:var(--ui-accent)}.app-nav button svg{flex:none}
+.order.delivery-card{border-radius:var(--ui-radius)}.delivery-card .route{gap:12px}.delivery-card .order-menu-panel .btn{border:0}.delivery-card .delivery-identity-text{min-width:0}
+.delivery-filters,.delivery-state,.delivery-skeleton{border-radius:var(--ui-radius)}.filter-panel .in{min-height:44px}
+.modal .card{max-height:calc(100dvh - 36px);overflow-y:auto;overscroll-behavior:contain}.chathd button{min-width:44px;min-height:44px;border-radius:var(--ui-small-radius)}
+#accessBtn{box-shadow:0 4px 14px #0003}
+:where(button,a,summary,input,select,textarea,[tabindex]):focus-visible{outline:3px solid var(--ui-focus);outline-offset:3px}
+.top :where(button,summary):focus-visible{outline-color:#a3ff12}
+:where(button,a,summary):not(:disabled){touch-action:manipulation}
+:where(.btn,.cta,.header-icon,.app-nav button,.order-menu summary,.filter-toggle,.filter-reset,.quick-item,.gobtn,.soundbtn){transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease,opacity .16s ease}
+@media(hover:hover) and (pointer:fine){.app-nav button:not([aria-current]):hover,.btn.ghost:hover,.quick-item:hover,.order-menu summary:hover{background:var(--ui-hover)}.header-icon:hover,#notificationBtn.header-icon:hover{background:#333b2c}.btn.main:not(:disabled):hover,.btn.ok:not(:disabled):hover,.cta:not(:disabled):hover{filter:brightness(.94)}.order.delivery-card:hover{border-color:var(--ui-input-border)}}
+@media(min-width:900px){.app-nav{max-height:calc(100dvh - 168px);overflow-y:auto;overscroll-behavior:contain;box-shadow:var(--ui-shadow)}main{padding-block-start:28px}.card{padding:22px}.modal .card{padding:20px}}
+@media(max-width:899px){.app-nav{padding-inline:6px}main{padding-inline:12px}}
+@media(max-width:380px){.header-tools{gap:5px}.top .bar h1{font-size:18px}.top .logo{width:36px;height:36px;flex-basis:36px}.two{gap:8px}.card:not(.dash){padding:14px}.card h2{line-height:1.4}}
+@media(prefers-reduced-motion:reduce){:where(.btn,.cta,.header-icon,.app-nav button,.order-menu summary,.filter-toggle,.filter-reset,.quick-item,.gobtn,.soundbtn,.order){transition:none!important}.order.new,.live::before{animation:none!important}html{scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
@@ -1546,7 +1583,7 @@ html.dark #dakkaDialog[data-tone="danger"] .dialog-icon{color:#ffb1b6;background
   <div class="bar">
     <div class="logo">D</div>
     <div><h1>Dakka</h1><p data-t="tag"></p></div>
-    <div class="header-tools"><button type="button" class="header-icon" id="quickOpen" aria-label="Quick access" aria-haspopup="dialog" aria-controls="quickDialog" aria-keyshortcuts="Control+k Meta+k"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><kbd aria-hidden="true">Ctrl K</kbd></button><button type="button" id="notificationBtn" class="header-icon" aria-expanded="false" aria-controls="notificationPanel" hidden>🔔</button><details id="profileMenu" class="profile-menu"><summary class="header-icon" aria-label="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/></svg></summary><div class="profile-pop"><div class="me"><span id="meTxt"></span><button id="editMe" data-t="edit"></button><button id="acctBtn" class="hide" data-t="myAcct"></button></div><div class="settings-row"><span data-ui="appearance"></span><button id="themeBtn" class="themebtn" type="button" aria-label="theme"></button></div><span class="settings-label" data-ui="language"></span><div class="lng"><button data-lang="ar">ع</button><button data-lang="he">עב</button><button data-lang="en">EN</button></div><button type="button" class="settings-link" data-view-link="more" data-ui="more"></button></div></details></div>
+    <div class="header-tools"><button type="button" class="header-icon" id="quickOpen" aria-label="Quick access" aria-haspopup="dialog" aria-controls="quickDialog" aria-keyshortcuts="Control+k Meta+k"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><kbd aria-hidden="true">Ctrl K</kbd></button><button type="button" id="notificationBtn" class="header-icon" aria-expanded="false" aria-controls="notificationPanel" hidden><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></button><details id="profileMenu" class="profile-menu"><summary class="header-icon" aria-label="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/></svg></summary><div class="profile-pop"><div class="me"><span id="meTxt"></span><button id="editMe" data-t="edit"></button><button id="acctBtn" class="hide" data-t="myAcct"></button></div><div class="settings-row"><span data-ui="appearance"></span><button id="themeBtn" class="themebtn" type="button" aria-label="theme"></button></div><span class="settings-label" data-ui="language"></span><div class="lng"><button data-lang="ar">ع</button><button data-lang="he">עב</button><button data-lang="en">EN</button></div><button type="button" class="settings-link" data-view-link="more" data-ui="more"></button></div></details></div>
   </div>
   <div class="roles"><button data-role="rest" data-t="roleRest"></button><button data-role="drv" data-t="roleDrv"></button></div>
 </div>
@@ -2143,8 +2180,7 @@ function renderNotifications() {
 
   const unread = list.filter(n => !n.read).length;
 
-  $('notificationBtn').textContent =
-    '🔔' + (unread ? ' '+unread : '');
+  $('notificationBtn').innerHTML = `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>${unread ? `<span class="notification-count" aria-hidden="true">${unread>99?'99+':unread}</span>` : ''}`;
   $('notificationBtn').setAttribute('aria-label',labels[0]+(unread?' ('+unread+')':''));
 
   $('notificationTitle').textContent = labels[1];
@@ -2288,7 +2324,7 @@ function deliveryProgress(status) {
     return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[key]||''}</svg>`;
   }
   function card(o,mode){
-  const privateHidden = o.privacyVersion===2 && !o.from;
+  const privateHidden = o.privacyVersion===2 && (mode==='open' || !o.from);
   const hiddenLabel = {ar:'العنوان بعد قبول الطلب',he:'הכתובת לאחר קבלת המשלוח',en:'Address after acceptance'}[LANG];
   const st=`<span class="st ${esc(o.status)}">${T(stTxt[o.status]||'stOpen')}</span>`;
   let acts='',secondary='';
@@ -2340,7 +2376,7 @@ function deliveryProgress(status) {
       ${mode==='open'&&myPos&&o.fromGeo?tag('dropoff',`${Math.round(distKm(myPos,o.fromGeo)*10)/10} ${T('km')} ${T('far')}`,'time'):''}
       ${tag('clock',ago(o.createdAt))}
     </div>
-    ${o.notes?`<div class="notes">${cardIcon('note',18)}<div><strong>${esc(deliveryCardLabel('note'))}</strong><div dir="auto">${esc(o.notes)}</div></div></div>`:''}
+    ${!privateHidden&&o.notes?`<div class="notes">${cardIcon('note',18)}<div><strong>${esc(deliveryCardLabel('note'))}</strong><div dir="auto">${esc(o.notes)}</div></div></div>`:''}
     ${acts}</div>`;
 }
 /* Dakka 2.0 – Phase 4: localized search, sorting and filters */
