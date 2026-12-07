@@ -1344,6 +1344,24 @@ html.dark .notification-item {
   width: 100%;
   box-sizing: border-box;
 }
+
+/* Dakka - contextual delivery actions */
+.order .orow { align-items:flex-start; gap:9px; }
+.order .orow > div:first-child { flex:1; min-width:0; }
+.order-menu { position:relative; flex:none; }
+.order-menu summary { list-style:none; cursor:pointer; display:grid; place-items:center; min-width:44px; min-height:44px; border-radius:10px; background:var(--soft); color:var(--ink); }
+.order-menu summary::-webkit-details-marker { display:none; }
+.order-menu[open] summary, .order-menu summary:hover { background:#A3FF12; color:#0B0B0B; }
+.order-menu-panel { position:absolute; z-index:15; top:calc(100% + 6px); inset-inline-end:0; width:min(250px,calc(100vw - 64px)); background:#fff; color:var(--ink); border:1px solid var(--line); border-radius:14px; box-shadow:0 12px 36px #0003; padding:6px; }
+html.dark .order-menu-panel { background:#171b19; }
+.order-menu-panel .acts { display:flex; flex-direction:column; gap:0; margin:0; }
+.order .order-menu-panel .btn, .order .order-menu-panel .rep { width:100%; margin:0; padding:11px 12px; min-height:44px; text-align:start; font-size:14px; font-weight:600; background:transparent; box-shadow:none; display:block; border-radius:8px; line-height:1.4; white-space:normal; }
+.order .order-menu-panel .btn:not(.red) { color:var(--ink); }
+.order .order-menu-panel .rep, .order .order-menu-panel .btn.red { color:var(--warn); }
+.order .order-menu-panel .btn:hover, .order .order-menu-panel .rep:hover { background:var(--soft); }
+.order:has(.order-menu[open]) { position:relative; z-index:4; }
+.order-menu summary:focus-visible, .order-menu-panel :is(button,a):focus-visible { outline:2px solid #82CC0E; outline-offset:2px; }
+
 </style>
 </head>
 <body>
@@ -1899,38 +1917,54 @@ function deliveryProgress(status) {
   </div>`;
 }
   function sparkText(key){return ({ar:{waiting:'بانتظار تأكيد المطعم',request:'طلب تأكيد التسليم',confirm:'تأكيد التسليم بعد التحقق',question:'هل تحققت من التسليم الفعلي؟'},he:{waiting:'ממתין לאישור השולח',request:'בקשת אישור מסירה',confirm:'אישור מסירה לאחר בדיקה',question:'האם וידאת שהמשלוח נמסר?'},en:{waiting:'Waiting for sender confirmation',request:'Request delivery confirmation',confirm:'Confirm verified delivery',question:'Have you verified actual delivery?'}}[LANG]||{})[key]||key;}
+
+/* Dakka - contextual menu controls */
+document.addEventListener('click', e => {
+  const clickedMenu=e.target.closest('.order-menu');
+  document.querySelectorAll('.order-menu[open]').forEach(menu=>{if(menu!==clickedMenu)menu.open=false;});
+  if(clickedMenu&&e.target.closest('.order-menu-panel button,.order-menu-panel a'))clickedMenu.open=false;
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    const menu=document.querySelector('.order-menu[open]');
+    if(menu){menu.open=false;menu.querySelector('summary').focus();}
+  }
+});
+
   function card(o,mode){
   const privateHidden = o.privacyVersion===2 && !o.from;
   const hiddenLabel = {ar:'العنوان بعد قبول الطلب',he:'הכתובת לאחר קבלת המשלוח',en:'Address after acceptance'}[LANG];
   const st=`<span class="st ${esc(o.status)}">${T(stTxt[o.status]||'stOpen')}</span>`;
-  let acts='';
+  let acts='',secondary='';
   if(mode==='open'){loadSRating(o.by);}
-  if(mode==='open')acts=(sRatings[o.by]&&sRatings[o.by].count?`<div class="mini" style="margin:6px 0">${T('senderRating')} ${starTxt(sRatings[o.by])}</div>`:'')+`<div class="acts"><button class="btn ok" data-take="${esc(o.id)}" ${canWrite&&me?'':'disabled'}>${T('accept')}</button></div><button class="rep" data-report="${esc(o.id)}">${T('report')}</button>`;
+  if(mode==='open')acts=(sRatings[o.by]&&sRatings[o.by].count?`<div class="mini" style="margin:6px 0">${T('senderRating')} ${starTxt(sRatings[o.by])}</div>`:'')+`<div class="acts"><button class="btn ok" data-take="${esc(o.id)}" ${canWrite&&me?'':'disabled'}>${T('accept')}</button></div>`;
+  if(mode==='open')secondary=`<button class="rep" data-report="${esc(o.id)}">${T('report')}</button>`;
   else if(mode==='job'&&o.status==='cancelled'){acts=`<div class="notes">❌ ${T('cancelledBy')}${o.cancelReason?': '+esc(o.cancelReason):''}</div>`;}
   else if(mode==='job'){
-    acts=`<div class="acts"><a class="btn ghost" href="${o.status==='taken'?waze(o):'https://waze.com/ul?q='+encodeURIComponent(o.to)+'&navigate=yes'}" target="_blank" rel="noopener">🧭 ${T('waze')}</a><a class="btn ghost" href="${gmaps(o)}" target="_blank" rel="noopener">${T('map')}</a></div>`;
+    secondary=`<div class="acts"><a class="btn ghost" href="${o.status==='taken'?waze(o):'https://waze.com/ul?q='+encodeURIComponent(o.to)+'&navigate=yes'}" target="_blank" rel="noopener">🧭 ${T('waze')}</a><a class="btn ghost" href="${gmaps(o)}" target="_blank" rel="noopener">${T('map')}</a></div>`;
     if(o.status==='taken')acts+=`<div class="acts"><button class="btn main" data-step="picked" data-id="${esc(o.id)}">${T('picked')}</button></div>`;
     else if(o.status==='picked')acts+=o.deliveryRequestedAt?`<div class="notes">${sparkText('waiting')}</div>`:`<div class="acts"><button class="btn ok" data-step="requestDelivery" data-id="${esc(o.id)}">${sparkText('request')}</button></div>`;
-    acts+=`<div class="acts"><button class="btn ghost" data-chat="${esc(o.id)}">${T('chat')}</button></div><button class="rep" data-report="${esc(o.id)}">${T('report')}</button>`;
+    secondary+=`<div class="acts"><button class="btn ghost" data-chat="${esc(o.id)}">${T('chat')}</button></div><button class="rep" data-report="${esc(o.id)}">${T('report')}</button>`;
   } else if(mode==='hist'){
     if(o.courierRating)acts=`<div class="rate">${T('ratedS')} <span class="stars">${'⭐'.repeat(o.courierRating)}</span></div>`;
     else acts=`<div class="rate">${T('rateS')} <span>${[1,2,3,4,5].map(n=>`<button data-srate="${n}" data-id="${esc(o.id)}" aria-label="${n}">☆</button>`).join('')}</span></div>`;
   } else if(mode==='mine'){
     if(o.courier)loadRating(o.courier);
     if(o.status==='picked' && o.deliveryRequestedAt)acts+=`<div class="acts"><button class="btn ok" data-step="delivered" data-id="${esc(o.id)}">${sparkText('confirm')}</button></div>`;
-    if(o.status==='open')acts+=`<div class="acts"><a class="btn wa" href="${waShare(o)}" target="_blank" rel="noopener">${T('waShare')}</a></div>`;
+    if(o.status==='open')secondary+=`<div class="acts"><a class="btn wa" href="${waShare(o)}" target="_blank" rel="noopener">${T('waShare')}</a></div>`;
     if(o.courier)acts+=`<div class="who"><div class="av">${esc(nameOf(o.courier)[0])}</div><span>${T('by')} <b>${esc(nameOf(o.courier))}</b> ${starTxt(ratings[o.courier])}</span>${C(o).courierPhone?`<a class="tag" href="tel:${esc(C(o).courierPhone)}" dir="ltr" style="margin-inline-start:auto">📞 ${esc(C(o).courierPhone)}</a>`:''}</div>`;
-    if(o.courier&&['taken','picked'].includes(o.status))acts+=`<div class="acts"><button class="btn ghost" data-track="${esc(o.id)}">${T('trkBtn')}</button><button class="btn ghost" data-chat="${esc(o.id)}">${T('chat')}</button></div>`;
+    if(o.courier&&['taken','picked'].includes(o.status))secondary+=`<div class="acts"><button class="btn ghost" data-track="${esc(o.id)}">${T('trkBtn')}</button><button class="btn ghost" data-chat="${esc(o.id)}">${T('chat')}</button></div>`;
     if(o.status==='delivered'&&o.courier)acts+=o.rating?`<div class="rate">${T('rated')} <span class="stars">${'⭐'.repeat(o.rating)}</span></div>`:`<div class="rate">${T('rateQ')} <span>${[1,2,3,4,5].map(n=>`<button data-rate="${n}" data-id="${esc(o.id)}" aria-label="${n}">☆</button>`).join('')}</span></div>`;
-    if(o.courier&&C(o).courierPhone&&o.status!=='cancelled')acts+=`<div class="acts"><button class="btn bit" data-bit="${esc(o.id)}">${T('bitBtn')}</button></div>`;
+    if(o.courier&&C(o).courierPhone&&o.status!=='cancelled')secondary+=`<div class="acts"><button class="btn bit" data-bit="${esc(o.id)}">${T('bitBtn')}</button></div>`;
     if(o.status==='cancelled')acts+=`<div class="notes">❌ ${T('youCancelled')}${o.cancelReason?': '+esc(o.cancelReason):''}</div>`;
-    if(o.status==='taken')acts+=`<div class="acts"><button class="btn red" data-cancel="${esc(o.id)}">${T('cancelBtn')}</button></div>`;
-    if(o.status==='delivered'||o.status==='cancelled')acts+=`<div class="acts"><button class="btn ghost" data-again="${esc(o.id)}">${T('reorder')}</button></div>`;
-    else if(o.status==='open')acts+=`<div class="acts"><button class="btn red" data-cancel="${esc(o.id)}">${T('cancelBtn')}</button></div>`;
-    if(o.courier)acts+=`<button class="rep" data-report="${esc(o.id)}">${o.status==='delivered'?T('problem'):T('report')}</button>`;
+    if(o.status==='taken')secondary+=`<div class="acts"><button class="btn red" data-cancel="${esc(o.id)}">${T('cancelBtn')}</button></div>`;
+    if(o.status==='delivered'||o.status==='cancelled')secondary+=`<div class="acts"><button class="btn ghost" data-again="${esc(o.id)}">${T('reorder')}</button></div>`;
+    else if(o.status==='open')secondary+=`<div class="acts"><button class="btn red" data-cancel="${esc(o.id)}">${T('cancelBtn')}</button></div>`;
+    if(o.courier)secondary+=`<button class="rep" data-report="${esc(o.id)}">${o.status==='delivered'?T('problem'):T('report')}</button>`;
   }
+  const menu=secondary?`<details class="order-menu"><summary aria-label="${esc(({he:'פעולות נוספות',ar:'إجراءات إضافية',en:'More actions'}[LANG]||'More actions'))}" title="${esc(({he:'פעולות נוספות',ar:'إجراءات إضافية',en:'More actions'}[LANG]||'More actions'))}"><svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></summary><div class="order-menu-panel">${secondary}</div></details>`:'';
   return `<div id="ord-${esc(o.id)}" class="order ${mode==='open'&&!seen.has(o.id)&&!first?'new':''}">
-    <div class="orow"><div><div class="rname">${esc(o.rest)}</div><div style="margin-top:4px">${st}</div></div><div class="price">₪${esc(o.price)}<small>${T('forDrv')}</small></div></div>
+    <div class="orow"><div><div class="rname">${esc(o.rest)}</div><div style="margin-top:4px">${st}</div></div><div class="price">₪${esc(o.price)}<small>${T('forDrv')}</small></div>${menu}</div>
         ${deliveryProgress(o.status)}
         <ul class="route"><li><i></i><div>${esc(privateHidden?hiddenLabel:o.from)}</div></li><li><i></i><div>${esc(privateHidden?hiddenLabel:o.to)}</div></li></ul>
     <div class="meta">${dayTxt(o.day)?`<span class="tag cash">📅 ${esc(dayTxt(o.day))}</span>`:''}<span class="tag time">⏰ ${T('ready')} ${esc(o.time)}</span>${+o.cash?`<span class="tag cash">💵 ${T('collect')} ₪${esc(o.cash)}</span>`:''}${C(o).phone&&mode!=='open'?`<a class="tag" href="tel:${esc(C(o).phone)}" dir="ltr">📞 ${esc(C(o).phone)}</a>`:''}${o.km?`<span class="tag">🛣️ ${T('trip')} ${T('about')} ${esc(o.km)} ${T('km')}</span>`:''}${mode==='open'&&myPos&&o.fromGeo?`<span class="tag time">📍 ${Math.round(distKm(myPos,o.fromGeo)*10)/10} ${T('km')} ${T('far')}</span>`:''}<span class="tag">🕒 ${ago(o.createdAt)}</span></div>
@@ -2103,6 +2137,7 @@ $('mySearch').addEventListener('input', render);
 $('openSearch').addEventListener('input', render);
 
 function render(){
+  const expandedMenus=[...document.querySelectorAll('.order-menu[open]')].map(el=>el.closest('.order').id);
   renderFavorites();
   if(!$('myList'))return;
   const all=allOrders();
@@ -2121,6 +2156,7 @@ if(ROLE==='drv')drawMap(open);
   renderSearchList(open, 'openSearch', 'openList', 'open', 'emptyOpen');
   $('jobsWrap').classList.toggle('hide',!jobs.length);$('jobList').innerHTML=jobs.length?jobs.map(o=>card(o,'job')).join(''):`<div class="empty">${T('emptyJobs')}</div>`;
   $('histList').innerHTML=done.length?done.slice(0,15).map(o=>card(o,'hist')).join(''):`<div class="empty">${T('emptyHist')}</div>`;
+  expandedMenus.forEach(id=>{const menu=$(id)?.querySelector('.order-menu');if(menu)menu.open=true;});
   open.forEach(o=>seen.add(o.id));
 }
 function renderDash(done,open){if(!$('dEarn'))return;const t0=new Date();t0.setHours(0,0,0,0);
@@ -3373,3 +3409,7 @@ renderNotifications();$('status').classList.add('hide');if(api.pushReady&&(!api.
 </script>
 </body>
 </html>
+
+
+
+
