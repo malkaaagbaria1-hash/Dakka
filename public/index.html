@@ -1461,6 +1461,16 @@ html.font-large .delivery-card .route li,html.font-xl .delivery-card .route li {
 .filter-error{grid-column:1/-1;color:#b42318;font-size:13px;margin:0}html.dark .filter-error{color:#ff9b9b}
 .delivery-filters :is(button,input,select):focus-visible{outline:2px solid var(--ui-accent);outline-offset:2px}
 @media(max-width:380px){.delivery-filters{padding:9px}.filter-panel{grid-template-columns:minmax(0,1fr)}.filter-search{flex-basis:140px}.filter-toggle{padding-inline:8px}}
+/* Dakka 2.0 – Phase 5: loading, empty and connection states */
+.delivery-state{border:1px solid var(--line);border-radius:18px;background:var(--ui-surface);padding:26px 16px;text-align:center;color:var(--ink);margin-block:10px 14px;display:grid;justify-items:center;gap:9px;min-width:0;overflow-wrap:anywhere}
+.delivery-state-icon{width:56px;height:56px;display:grid;place-items:center;border-radius:18px;background:var(--soft);color:var(--ui-accent)}
+.delivery-state-icon svg{width:28px;height:28px}.delivery-state strong{font-size:16px}.delivery-state p{color:var(--muted);font-size:14px;line-height:1.55;margin:0;max-width:34ch}.delivery-state .btn{width:auto;min-height:44px;margin:5px 0 0;max-width:100%}
+.delivery-state.error .delivery-state-icon{color:#b42318}html.dark .delivery-state.error .delivery-state-icon{color:#ff9b9b}
+.delivery-loading{display:grid;gap:10px;margin-block:10px 14px}.delivery-loading-label{font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:center;margin:0 2px}
+.delivery-skeleton{border:1px solid var(--line);background:var(--ui-surface);border-radius:18px;padding:16px;display:grid;gap:14px;min-width:0}
+.skel-row{display:flex;gap:10px;align-items:center}.skel-col{flex:1;display:grid;gap:8px;min-width:0}.skel{display:block;background:var(--soft);border:1px solid var(--line);border-radius:7px;height:12px;animation:dakka-skel 1.45s ease-in-out infinite}.skel-avatar{width:42px;height:42px;flex:none;border-radius:12px}.skel-price{width:48px;height:22px;flex:none}.skel-route{background:var(--soft);border-radius:12px;padding:12px;display:grid;gap:12px}.skel-route .skel{background:var(--ui-surface)}.skel-action{height:38px;width:100%}.skel-short{width:46%}.skel-long{width:84%}.skel-medium{width:65%}
+@keyframes dakka-skel{0%,100%{opacity:1}50%{opacity:.48}}
+@media(prefers-reduced-motion:reduce){.skel{animation:none}}
 </style>
 </head>
 <body>
@@ -2148,8 +2158,43 @@ function resetDeliveryFilters(p,persist=true){
  if(persist)saveFilterPreferences(p);
 }
 function normalizeFilterText(v){return String(v??'').normalize('NFKC').toLowerCase().trim().replace(/[\u0591-\u05C7\u064B-\u065F\u0670]/g,'').replace(/\s+/g,' ');}
+/* Dakka 2.0 – Phase 5: independent feed states */
+const feedState={open:'loading',mine:'loading'};
+const feedTimers={};
+const stateLabels={
+ en:{loading:'Loading deliveries…',error:'Could not load deliveries',hint:'Check your connection and try again.',retry:'Reload page',orders:'No deliveries yet',ordersHint:'Create your first delivery to get started.',available:'No available deliveries',availableHint:'New deliveries will appear here automatically. You can also adjust your distance range.',jobs:'No active deliveries',jobsHint:'Accept an available delivery to get started.',history:'No completed deliveries',historyHint:'Completed deliveries and their earnings will appear here.',browse:'Browse deliveries',filtered:'No matching deliveries',invalid:'Check your filters',filterHint:'Adjust your search or clear the filters to see more deliveries.',invalidHint:'Correct the price or distance fields, or reset your filters.',earn:'Loading earnings…',earnError:'Could not load earnings'},
+ he:{loading:'טוען משלוחים…',error:'לא ניתן לטעון משלוחים',hint:'בדוק את החיבור לאינטרנט ונסה שוב.',retry:'טען דף מחדש',orders:'אין משלוחים עדיין',ordersHint:'צור את המשלוח הראשון שלך כדי להתחיל.',available:'אין משלוחים פנויים',availableHint:'משלוחים חדשים יופיעו כאן אוטומטית. ניתן גם לשנות את טווח המרחק.',jobs:'אין משלוחים פעילים',jobsHint:'קבל משלוח פנוי כדי להתחיל.',history:'אין משלוחים שהושלמו',historyHint:'משלוחים שהושלמו וההכנסות מהם יופיעו כאן.',browse:'למשלוחים פנויים',filtered:'לא נמצאו משלוחים מתאימים',invalid:'בדוק את המסננים',filterHint:'שנה את החיפוש או נקה את המסננים כדי לראות עוד משלוחים.',invalidHint:'תקן את שדות המחיר או המרחק, או אפס את המסננים.',earn:'טוען הכנסות…',earnError:'לא ניתן לטעון הכנסות'},
+ ar:{loading:'جارٍ تحميل الطلبات…',error:'تعذّر تحميل الطلبات',hint:'تحقّق من اتصالك بالإنترنت وحاول مرة أخرى.',retry:'إعادة تحميل الصفحة',orders:'لا توجد طلبات بعد',ordersHint:'أنشئ طلبك الأول للبدء.',available:'لا توجد طلبات متاحة',availableHint:'ستظهر الطلبات الجديدة هنا تلقائياً. يمكنك أيضاً تعديل نطاق المسافة.',jobs:'لا توجد طلبات نشطة',jobsHint:'اقبل طلباً متاحاً للبدء.',history:'لا توجد طلبات مكتملة',historyHint:'ستظهر الطلبات المكتملة وأرباحها هنا.',browse:'تصفح الطلبات',filtered:'لا توجد طلبات مطابقة',invalid:'تحقّق من عوامل التصفية',filterHint:'عدّل البحث أو امسح عوامل التصفية لرؤية المزيد من الطلبات.',invalidHint:'صحّح حقول السعر أو المسافة أو أعد ضبط عوامل التصفية.',earn:'جارٍ تحميل الأرباح…',earnError:'تعذّر تحميل الأرباح'}
+};
+const stateText=k=>stateLabels[LANG]?.[k]||stateLabels.en[k]||k;
+const stateIcons={box:'<path d="m3 7 9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>',search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',error:'<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 17h.01"/>',history:'<path d="M3 12a9 9 0 1 1 3 7M3 4v8h8M12 7v5l3 2"/>'};
+function stateCard(title,hint,icon,action='',kind=''){
+ return `<div class="delivery-state ${kind}"><span class="delivery-state-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${stateIcons[icon]}</svg></span><strong>${esc(title)}</strong><p>${esc(hint)}</p>${action}</div>`;
+}
+function skeletonCards(label,count=2){
+ const card=`<div class="delivery-skeleton" aria-hidden="true"><div class="skel-row"><span class="skel skel-avatar"></span><div class="skel-col"><span class="skel skel-long"></span><span class="skel skel-short"></span></div><span class="skel skel-price"></span></div><div class="skel-route"><span class="skel skel-long"></span><span class="skel skel-medium"></span></div><span class="skel skel-action"></span></div>`;
+ return `<div class="delivery-loading"><p class="delivery-loading-label">${esc(label)}</p>${card.repeat(count)}</div>`;
+}
+function stateButton(label,attr){return `<button type="button" class="btn ghost empty-cta" ${attr}>${esc(label)}</button>`;}
+function feedPlaceholder(id,feed){
+ const el=$(id),status=feedState[feed];el.setAttribute('aria-busy',String(status==='loading'));
+ if(status==='ready')return false;
+ const key=feed+':'+status+':'+LANG;
+ if(el.dataset.feedPlaceholder!==key){el.dataset.feedPlaceholder=key;el.innerHTML=status==='loading'?skeletonCards(stateText('loading')):stateCard(stateText('error'),stateText('hint'),'error',stateButton(stateText('retry'),'data-reload-deliveries'),'error');}
+ return true;
+}
+function setFeedState(feed,status){clearTimeout(feedTimers[feed]);feedState[feed]=status;}
+function startFeedTimer(feed){clearTimeout(feedTimers[feed]);feedTimers[feed]=setTimeout(()=>{if(feedState[feed]==='loading'){setFeedState(feed,'error');render();}},15000);}
+function emptyDelivery(kind){
+ const action=kind==='orders'?stateButton(uiText('create'),'data-view-link="create"'):kind==='jobs'?stateButton(stateText('browse'),'data-view-link="available"'):'';
+ return stateCard(stateText(kind),stateText(kind+'Hint'),kind==='history'?'history':'box',action);
+}
+document.addEventListener('click',e=>{if(e.target.closest('[data-reload-deliveries]'))location.reload();});
+
 function renderSearchList(list,inputId,listId,mode,emptyKey){
  const p=mode==='mine'?'my':'open',labels=filterText();refreshFilterControls(p);
+ if(feedPlaceholder(listId,p==='my'?'mine':'open')){const count=$(p+'ResultCount');const text=stateText(feedState[p==='my'?'mine':'open']==='loading'?'loading':'error');if(count.textContent!==text)count.textContent=text;return;}
+ delete $(listId).dataset.feedPlaceholder;
  const search=normalizeFilterText($(inputId).value),tokens=search.split(' ').filter(Boolean),status=filterState[p].status;
  const sort=$(p+'Sort').value;
  const numberField=field=>$(p+field).value===''?null:Number($(p+field).value);
@@ -2181,7 +2226,7 @@ function renderSearchList(list,inputId,listId,mode,emptyKey){
  switch(sort){case 'newest':filtered.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));break;case 'oldest':filtered.sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));break;case 'high':filtered.sort((a,b)=>(+b.price||0)-(+a.price||0));break;case 'low':filtered.sort((a,b)=>(+a.price||0)-(+b.price||0));break;case 'distance':filtered.sort((a,b)=>routeDistance(a)-routeDistance(b));break;}
  const count=$(p+'ResultCount'),countText=labels.count(filtered.length,list.length);if(count.textContent!==countText)count.textContent=countText;
  const clearLabel=esc(labels.reset);
- $(listId).innerHTML=filtered.length?filtered.map(o=>card(o,mode)).join(''):active?`<div class="empty">${esc(invalid?labels.invalid:labels.none)}<br><button type="button" class="btn ghost empty-cta" data-clear-delivery-filters="${p}">${clearLabel}</button></div>`:`<div class="empty">${T(emptyKey)}</div>`;
+ $(listId).innerHTML=filtered.length?filtered.map(o=>card(o,mode)).join(''):active?stateCard(stateText(invalid?'invalid':'filtered'),stateText(invalid?'invalidHint':'filterHint'),'search',stateButton(labels.reset,`data-clear-delivery-filters="${p}"`)):emptyDelivery(p==='my'?'orders':'available');
 }
 for(const p of ['my','open']){
  $(p+'FilterToggle').addEventListener('click',()=>setFilterPanel(p,$(p+'FilterPanel').hidden));
@@ -2202,16 +2247,22 @@ function render(){
   if(myPos){open=open.map(o=>({o,d:o.fromGeo?distKm(myPos,o.fromGeo):1e9})).filter(x=>!radius||x.d<=radius).sort((a,b)=>a.d-b.d).map(x=>x.o);}
   const jobs=all.filter(o=>o.courier===me&&o.status!=='delivered'&&(o.status!=='cancelled'||Date.now()-(o.cancelledAt||0)<30*60000));
   const done=all.filter(o=>o.courier===me&&o.status==='delivered').sort((a,b)=>(b.deliveredAt||0)-(a.deliveredAt||0));
-  renderEarn(done);
-renderWeeklyEarnings(done);
-renderDailyGoal(done);
+  if(feedState.mine==='ready'){
+    $('earn').removeAttribute('aria-busy');renderEarn(done);renderWeeklyEarnings(done);renderDailyGoal(done);
+  }else{
+    $('earn').setAttribute('aria-busy',String(feedState.mine==='loading'));$('earn').innerHTML=feedState.mine==='loading'?skeletonCards(stateText('earn'),1):stateCard(stateText('earnError'),stateText('hint'),'error',stateButton(stateText('retry'),'data-reload-deliveries'),'error');
+    $('weeklyEarnings').hidden=true;$('dailyGoal').hidden=true;
+  }
+  $('exportCSV').disabled=feedState.mine!=='ready';
 renderDash(done,open);
+if(feedState.mine!=='ready'){$('dEarn').textContent='—';$('dCash').textContent='—';}
+if(feedState.open!=='ready')$('dDemand').textContent=stateText(feedState.open==='loading'?'loading':'error');
 renderNear();
 if(ROLE==='drv'&&activeScreen==='home')drawMap(open);
-  renderSearchList(mine, 'mySearch', 'myList', 'mine', 'emptyRest');if(!mine.length&&$('myFilterReset').hidden)$('myList').innerHTML=`<div class="empty">${esc(uiText('emptyOrders'))}<br><button type="button" class="btn main empty-cta" data-view-link="create">${esc(uiText('create'))}</button></div>`;
+  renderSearchList(mine, 'mySearch', 'myList', 'mine', 'emptyRest');
   renderSearchList(open, 'openSearch', 'openList', 'open', 'emptyOpen');
-  $('jobsWrap').classList.remove('hide');$('jobList').innerHTML=jobs.length?jobs.map(o=>card(o,'job')).join(''):`<div class="empty">${T('emptyJobs')}</div>`;
-  $('histList').innerHTML=done.length?done.slice(0,15).map(o=>card(o,'hist')).join(''):`<div class="empty">${T('emptyHist')}</div>`;
+  $('jobsWrap').classList.remove('hide');if(!feedPlaceholder('jobList','mine')){delete $('jobList').dataset.feedPlaceholder;$('jobList').innerHTML=jobs.length?jobs.map(o=>card(o,'job')).join(''):emptyDelivery('jobs');}
+  if(!feedPlaceholder('histList','mine')){delete $('histList').dataset.feedPlaceholder;$('histList').innerHTML=done.length?done.slice(0,15).map(o=>card(o,'hist')).join(''):emptyDelivery('history');}
   expanded.forEach(id=>{const el=$(id)?.querySelector('.order-menu');if(el)el.open=true;});
   open.forEach(o=>seen.add(o.id));
 }
@@ -3118,12 +3169,13 @@ $('apOut').onclick = async () => {
 function nameOf(id){const o=allOrders().find(x=>x.courier===id&&x.courierName);return o?o.courierName:T('someone');}
 applyLang();applyRole();
 (async function init(){
+  startFeedTimer('open');startFeedTimer('mine');
   showMe();
   const needP=()=>{if(!profile.name||!profile.age)askProfile();};
   if(!langSaved){$('langPick').classList.remove('hide');document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{LANG=b.dataset.pick;try{localStorage.setItem('shlihli-lang',LANG);}catch(e){}langSaved=true;applyLang();$('langPick').classList.add('hide');if(api&&api.account){if(api.account.isAnon)openAcct();}else needP();});}
   else needP();
   try{api=window.__mockApi||await (await import('./db.js')).connect();}
-  catch(err){console.error(err);$('status').className='banner warn';$('status').textContent=String(err&&err.message||'').includes('CONFIG')?T('noConfig'):T('noDb');return;}
+  catch(err){console.error(err);setFeedState('open','error');setFeedState('mine','error');$('status').className='banner warn';$('status').textContent=String(err&&err.message||'').includes('CONFIG')?T('noConfig'):T('noDb');render();return;}
   me=api.uid;
 renderNotifications();$('status').classList.add('hide');if(api.pushReady&&(!api.account||api.account.verified))$('pushBtn').classList.remove('hide');
   if(api.account){$('editMe').classList.add('hide');
@@ -3144,18 +3196,22 @@ renderNotifications();$('status').classList.add('hide');if(api.pushReady&&(!api.
     if(ROLE!=='drv')$('pushBtn').classList.add('hide');
     applyRole();
   }
+  startFeedTimer('open');startFeedTimer('mine');
   api.listen(list=>{
+    setFeedState('open','ready');
+    if(!api.listenMine)setFeedState('mine','ready');
     const prevIds=new Set(orders.map(o=>o.id));
     orders=list;
     if(!first)list.forEach(o=>{if(!prevIds.has(o.id)&&o.status==='open'&&o.by!==me&&ROLE==='drv'&&avail&&myPos&&o.fromGeo&&distKm(myPos,o.fromGeo)<=15){alertMe(T('newOne'));}});
     render();syncLive();if(first){pingMe();pollOnline();const q=new URLSearchParams(location.search).get('o');if(q)setTimeout(()=>{let el=$('ord-'+q);if(!el){const order=allOrders().find(o=>o.id===q);if(order){const p=order.by===me?'my':order.status==='open'&&ROLE==='drv'?'open':null;if(p){resetDeliveryFilters(p,false);render();el=$('ord-'+q);}}}if(el){const page=el.closest('[data-screen]');if(page)navigateScreen(page.dataset.screen,false);el.classList.add('focus');el.scrollIntoView({behavior:'smooth',block:'center'});}else toast(T('waGone'));},300);}first=false;loadContacts();
-  },err=>{console.error(err);$('status').className='banner warn';$('status').textContent=T('noDb');});
+  },err=>{console.error(err);setFeedState('open','error');if(!api.listenMine)setFeedState('mine','error');render();});
   const lastSt={};let firstMine=true;
   if(api.listenMine)api.listenMine(list=>{
+    setFeedState('mine','ready');
     list.forEach(o=>{if(o.courier===me&&o.by!==me){const pk='c'+o.id,pc=lastSt[pk];lastSt[pk]=o.status;if(!firstMine&&pc&&pc!==o.status&&o.status==='cancelled')alertMe(T('alCancelled'));return;}
       if(o.by!==me)return;const p=lastSt[o.id];lastSt[o.id]=o.status;
       if(!firstMine&&p&&p!==o.status){const k={taken:'alTaken',picked:'alPicked',delivered:'alDone'}[o.status];if(k)alertMe(T(k));}});
-    firstMine=false;myOrders=list;setTimeout(syncLive,0);render();loadContacts();},err=>console.error(err));
+    firstMine=false;myOrders=list;setTimeout(syncLive,0);render();loadContacts();},err=>{console.error(err);setFeedState('mine','error');render();});
   if(api.isBlocked)api.isBlocked().then(b=>{if(!b)return;canWrite=false;$('send').disabled=true;$('status').className='banner warn';$('status').textContent=T('blockedMsg');$('status').classList.remove('hide');render();}).catch(()=>{});
 })();
 })();
