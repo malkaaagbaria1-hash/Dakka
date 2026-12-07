@@ -1471,6 +1471,27 @@ html.font-large .delivery-card .route li,html.font-xl .delivery-card .route li {
 .skel-row{display:flex;gap:10px;align-items:center}.skel-col{flex:1;display:grid;gap:8px;min-width:0}.skel{display:block;background:var(--soft);border:1px solid var(--line);border-radius:7px;height:12px;animation:dakka-skel 1.45s ease-in-out infinite}.skel-avatar{width:42px;height:42px;flex:none;border-radius:12px}.skel-price{width:48px;height:22px;flex:none}.skel-route{background:var(--soft);border-radius:12px;padding:12px;display:grid;gap:12px}.skel-route .skel{background:var(--ui-surface)}.skel-action{height:38px;width:100%}.skel-short{width:46%}.skel-long{width:84%}.skel-medium{width:65%}
 @keyframes dakka-skel{0%,100%{opacity:1}50%{opacity:.48}}
 @media(prefers-reduced-motion:reduce){.skel{animation:none}}
+
+/* Dakka 2.0 – Phase 6: accessible confirmation dialogs */
+#dakkaDialog{box-sizing:border-box;width:min(440px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;margin:auto;padding:0;border:1px solid var(--line);border-radius:22px;background:var(--ui-surface);color:var(--ink);box-shadow:0 24px 80px #0005;text-align:start}
+#dakkaDialog::backdrop{background:rgba(10,15,12,.62)}
+#dakkaDialog form{padding:24px;display:flex;flex-direction:column;gap:16px}
+#dakkaDialog .dialog-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:14px;background:var(--soft);color:var(--ui-accent)}
+#dakkaDialog[data-tone="danger"] .dialog-icon{color:#d13e48;background:#ffe8e9}
+html.dark #dakkaDialog[data-tone="danger"] .dialog-icon{color:#ffb1b6;background:#462328}
+#dakkaDialog h2{font-size:21px;line-height:1.35;margin:0;color:var(--ink)}
+#dakkaDialog p{margin:0;color:var(--muted);font-size:15px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+#dakkaDialog label{display:block;font-weight:700;font-size:13px;margin-bottom:8px}
+#dakkaDialog textarea{box-sizing:border-box;width:100%;min-height:100px;resize:vertical;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--ui-surface);color:var(--ink);font-size:16px;line-height:1.5}
+#dakkaDialog .dialog-actions{display:flex;gap:10px;flex-wrap:wrap}
+#dakkaDialog .dialog-actions button{flex:1 1 120px;min-height:46px;border-radius:12px;padding:10px 14px;font-size:14px;font-weight:750;line-height:1.4}
+#dakkaDialogCancel{background:var(--soft);color:var(--ink)}
+#dakkaDialogOk{background:#a3ff12;color:#111}
+#dakkaDialog[data-tone="danger"] #dakkaDialogOk{background:#bb2635;color:#fff}
+#dakkaDialog[open]{animation:dakka-dialog-in .16s ease-out}
+@keyframes dakka-dialog-in{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#dakkaDialog[open]{animation:none}}
+@media(max-width:380px){#dakkaDialog form{padding:18px;gap:13px}}
 </style>
 </head>
 <body>
@@ -1688,6 +1709,17 @@ html.font-large .delivery-card .route li,html.font-xl .delivery-card .route li {
   <button class="cta" type="submit" data-t="pSave"></button>
 </form></div>
 
+
+<dialog id="dakkaDialog" aria-labelledby="dakkaDialogTitle" aria-describedby="dakkaDialogMessage">
+  <form id="dakkaDialogForm">
+    <div class="dialog-icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5m0 4h.01"/></svg></div>
+    <h2 id="dakkaDialogTitle"></h2>
+    <p id="dakkaDialogMessage"></p>
+    <div id="dakkaDialogField" hidden><label for="dakkaDialogInput" id="dakkaDialogLabel"></label><textarea id="dakkaDialogInput" rows="3" dir="auto"></textarea></div>
+    <div class="dialog-actions"><button id="dakkaDialogCancel" type="button"></button><button id="dakkaDialogOk" type="submit"></button></div>
+  </form>
+</dialog>
+
 <script type="module">
 (function(){
 "use strict";
@@ -1804,8 +1836,62 @@ function applyLang(){document.documentElement.lang=LANG;document.documentElement
 function applyRole(){document.querySelectorAll('[data-role]').forEach(b=>b.classList.toggle('on',b.dataset.role===ROLE));
   $('restView').classList.toggle('hide',ROLE!=='rest');$('drvView').classList.toggle('hide',ROLE!=='drv');updateNav();render();pingMe();pollOnline();if(ROLE==='drv'&&avail)startPos();else{stopPos();if(api&&api.offline)Promise.resolve(api.offline()).catch(()=>{});}}
 document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{LANG=b.dataset.lang;try{localStorage.setItem('shlihli-lang',LANG);}catch(e){}applyLang();});
-function adultOk(){if(profile.adult)return true;if(!confirm(T('adult18')))return false;profile.adult=true;try{localStorage.setItem('shlihli-profile',JSON.stringify(profile));}catch(_){}return true;}
-document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{if(api&&api.role&&b.dataset.role!==api.role)return;if(b.dataset.role==='drv'&&!adultOk())return;ROLE=b.dataset.role;try{localStorage.setItem('shlihli-role',ROLE);}catch(e){}applyRole();});
+
+/* Dakka 2.0 – Phase 6: dialog controller */
+const dialogWords={
+ en:{cancel:'Go back',ok:'OK',confirm:'Continue',ageTitle:'Age confirmation',ageOk:'I am 18 or older',deliveryTitle:'Confirm delivery',deliveryOk:'Confirm delivery',reportTitle:'Report a problem',reportOk:'Send report',cancelTitle:'Cancel delivery',cancelOk:'Cancel delivery',reason:'Reason',optional:'Reason (optional)',required:'Please enter a reason.',logoutTitle:'Sign out?',logoutOk:'Sign out',roleTitle:'Choose account type',roleMessage:'Your account type is permanent. Do you want to continue?',roleOk:'Confirm account type',errorTitle:'Something went wrong'},
+ he:{cancel:'חזרה',ok:'אישור',confirm:'המשך',ageTitle:'אימות גיל',ageOk:'אני בן/בת 18 ומעלה',deliveryTitle:'אישור מסירה',deliveryOk:'אישור מסירה',reportTitle:'דיווח על בעיה',reportOk:'שליחת דיווח',cancelTitle:'ביטול משלוח',cancelOk:'ביטול משלוח',reason:'סיבה',optional:'סיבה (לא חובה)',required:'יש להזין סיבה.',logoutTitle:'התנתקות?',logoutOk:'התנתקות',roleTitle:'בחירת סוג חשבון',roleMessage:'סוג החשבון קבוע. האם להמשיך?',roleOk:'אישור סוג חשבון',errorTitle:'משהו השתבש'},
+ ar:{cancel:'رجوع',ok:'حسناً',confirm:'متابعة',ageTitle:'تأكيد العمر',ageOk:'عمري 18 عاماً أو أكثر',deliveryTitle:'تأكيد التسليم',deliveryOk:'تأكيد التسليم',reportTitle:'الإبلاغ عن مشكلة',reportOk:'إرسال البلاغ',cancelTitle:'إلغاء التوصيل',cancelOk:'إلغاء التوصيل',reason:'السبب',optional:'السبب (اختياري)',required:'يرجى إدخال السبب.',logoutTitle:'تسجيل الخروج؟',logoutOk:'تسجيل الخروج',roleTitle:'اختيار نوع الحساب',roleMessage:'نوع الحساب ثابت. هل تريد المتابعة؟',roleOk:'تأكيد نوع الحساب',errorTitle:'حدث خطأ'}
+};
+const dw=k=>dialogWords[LANG][k]||dialogWords.en[k]||k;
+let dialogPending=null;
+function askDialog({title,message,mode='confirm',ok='confirm',danger=false,required=false}){
+  const dialog=$('dakkaDialog'),input=$('dakkaDialogInput'),cancel=$('dakkaDialogCancel');
+  const dismissed=mode==='text'?null:false;
+  if(dialogPending)return Promise.resolve(dismissed);
+  // Older browsers retain their original native behavior.
+  if(typeof dialog.showModal!=='function'){
+    if(mode==='text')return Promise.resolve(window.prompt(message));
+    if(mode==='alert'){window.alert(message);return Promise.resolve(true);}
+    return Promise.resolve(window.confirm(message));
+  }
+  const previous=document.activeElement;
+  $('dakkaDialogTitle').textContent=dw(title);
+  $('dakkaDialogMessage').textContent=message;
+  $('dakkaDialogOk').textContent=dw(ok);
+  cancel.textContent=dw('cancel');cancel.hidden=mode==='alert';
+  $('dakkaDialogField').hidden=mode!=='text';
+  $('dakkaDialogLabel').textContent=dw(required?'reason':'optional');
+  input.value='';input.required=mode==='text'&&required;input.setCustomValidity('');
+  dialog.dataset.tone=danger?'danger':'normal';
+  return new Promise(resolve=>{
+    dialogPending={mode,required,dismissed,resolve,previous};
+    try{dialog.showModal();(mode==='text'?input:mode==='alert'?$('dakkaDialogOk'):cancel).focus();}
+    catch(error){dialogPending=null;console.error(error);resolve(dismissed);}
+  });
+}
+function finishDialog(value){
+  const pending=dialogPending;if(!pending)return;
+  dialogPending=null;
+  const dialog=$('dakkaDialog');if(dialog.open)dialog.close();
+  if(pending.previous?.isConnected&&pending.previous.getClientRects().length)pending.previous.focus();
+  pending.resolve(value);
+}
+$('dakkaDialogForm').addEventListener('submit',e=>{
+  e.preventDefault();const pending=dialogPending;if(!pending)return;
+  const input=$('dakkaDialogInput');
+  if(pending.mode==='text'&&pending.required&&!input.value.trim()){
+    input.setCustomValidity(dw('required'));input.reportValidity();return;
+  }
+  finishDialog(pending.mode==='text'?input.value:true);
+});
+$('dakkaDialogInput').addEventListener('input',e=>e.target.setCustomValidity(''));
+$('dakkaDialogCancel').addEventListener('click',()=>{if(dialogPending)finishDialog(dialogPending.dismissed);});
+$('dakkaDialog').addEventListener('cancel',e=>{e.preventDefault();if(dialogPending)finishDialog(dialogPending.dismissed);});
+$('dakkaDialog').addEventListener('close',()=>{if(dialogPending&&!$('dakkaDialog').open)finishDialog(dialogPending.dismissed);});
+
+async function adultOk(){if(profile.adult)return true;if(!(await askDialog({title:'ageTitle',message:T('adult18'),ok:'ageOk'})))return false;profile.adult=true;try{localStorage.setItem('shlihli-profile',JSON.stringify(profile));}catch(_){}return true;}
+document.querySelectorAll('[data-role]').forEach(b=>b.onclick=async()=>{if(api&&api.role&&b.dataset.role!==api.role)return;if(b.dataset.role==='drv'&&!(await adultOk()))return;ROLE=b.dataset.role;try{localStorage.setItem('shlihli-role',ROLE);}catch(e){}applyRole();});
 function toast(m){const t=$('toast');t.textContent=m;t.classList.remove('hide');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.add('hide'),3200);}
 function ring(){if(!sound)return;try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();
   [[880,0],[1175,.18],[880,.36],[1175,.54]].forEach(([f,t])=>{const o=actx.createOscillator(),g=actx.createGain(),T0=actx.currentTime+t;o.frequency.value=f;g.gain.setValueAtTime(.0001,T0);g.gain.exponentialRampToValueAtTime(.25,T0+.02);g.gain.exponentialRampToValueAtTime(.0001,T0+.16);o.connect(g).connect(actx.destination);o.start(T0);o.stop(T0+.18);});}catch(e){}
@@ -2553,11 +2639,11 @@ function renderDailyGoal(done) {
 
       render();
     } catch (e) {
-      alert({
+      void askDialog({title:'errorTitle',mode:'alert',ok:'ok',message:{
         he: 'לא ניתן לשמור את היעד במכשיר',
         ar: 'تعذّر حفظ الهدف على الجهاز',
         en: 'Could not save the goal on this device'
-      }[LANG]);
+      }[LANG]});
     }
   });
 }
@@ -2764,19 +2850,19 @@ document.addEventListener('click',async e=>{
   if(!e.target.closest('#profileMenu'))$('profileMenu').open=false;
   if(clickedMenu&&e.target.closest('.order-menu-panel button,.order-menu-panel a'))clickedMenu.open=false;
   const tk=e.target.closest('[data-take]');
-  if(tk){if(needVerify())return;if(!adultOk())return;tk.disabled=true;try{const r=await api.take(tk.dataset.take,profile);toast(r?T('gotIt'):T('taken'));if(r)navigateScreen('jobs');else tk.disabled=false;}catch(err){console.error(err);toast(T('taken'));tk.disabled=false;}return;}
+  if(tk){if(needVerify())return;if(!(await adultOk()))return;tk.disabled=true;try{const r=await api.take(tk.dataset.take,profile);toast(r?T('gotIt'):T('taken'));if(r)navigateScreen('jobs');else tk.disabled=false;}catch(err){console.error(err);toast(T('taken'));tk.disabled=false;}return;}
   const sp=e.target.closest('[data-step]');
-  if(sp){let code;if(sp.dataset.step==='delivered'&&!confirm(sparkText('question')))return;
+  if(sp){let code;if(sp.dataset.step==='delivered'&&!(await askDialog({title:'deliveryTitle',message:sparkText('question'),ok:'deliveryOk'})))return;
     sp.disabled=true;try{const result=await api.step(sp.dataset.id,sp.dataset.step,code);if(result&&result.success===false){toast(T('badCode'));sp.disabled=false;}}catch(err){console.error(err);toast(T(err.code==='functions/resource-exhausted'?'tooManyAttempts':'errSend'));sp.disabled=false;}return;}
   const rt=e.target.closest('[data-rate]');
   if(rt){const o=allOrders().find(x=>x.id===rt.dataset.id);if(!o)return;rt.parentNode.querySelectorAll('button').forEach(b=>b.disabled=true);
     try{await api.rate(o.id,o.courier,+rt.dataset.rate);delete ratings[o.courier];toast(T('thanksRate'));}catch(err){console.error(err);toast(T('errSend'));render();}return;}
   const ch=e.target.closest('[data-chat]');if(ch){openChat(ch.dataset.chat);return;}
   const rp=e.target.closest('[data-report]');
-  if(rp){const why=prompt(T('reportQ'));if(!why||!why.trim())return;try{await api.report(rp.dataset.report,why.trim());toast(T('reportOk'));}catch(err){console.error(err);toast(T('errSend'));}return;}
+  if(rp){const why=await askDialog({title:'reportTitle',message:T('reportQ'),mode:'text',ok:'reportOk',required:true});if(!why||!why.trim())return;try{await api.report(rp.dataset.report,why.trim());toast(T('reportOk'));}catch(err){console.error(err);toast(T('errSend'));}return;}
   const ag=e.target.closest('[data-again]');if(ag){const o=allOrders().find(x=>x.id===ag.dataset.again);if(o)reorder(o);return;}
   const cn=e.target.closest('[data-cancel]');
-  if(cn){const why=prompt(T('cancelQ'));if(why===null)return;cn.disabled=true;try{await api.cancel(cn.dataset.cancel,why.trim());toast(T('cancelOk'));}catch(err){console.error(err);toast(T('errSend'));cn.disabled=false;}return;}
+  if(cn){const why=await askDialog({title:'cancelTitle',message:T('cancelQ'),mode:'text',ok:'cancelOk',danger:true});if(why===null)return;cn.disabled=true;try{await api.cancel(cn.dataset.cancel,why.trim());toast(T('cancelOk'));}catch(err){console.error(err);toast(T('errSend'));cn.disabled=false;}return;}
   const sr=e.target.closest('[data-srate]');
   if(sr){const o=allOrders().find(x=>x.id===sr.dataset.id);if(!o)return;sr.parentNode.querySelectorAll('button').forEach(b=>b.disabled=true);
     try{await api.rateSender(o.id,o.by,+sr.dataset.srate);delete sRatings[o.by];toast(T('thanksRate'));}catch(err){console.error(err);toast(T('errSend'));render();}return;}
@@ -3136,7 +3222,7 @@ $('acctBtn').onclick=()=>{const a=api.account;$('apInfo').innerHTML=`👤 <b>${e
 $('apX').onclick=()=>$('acctPanel').classList.add('hide');
 $('apEdit').onclick=()=>{$('acctPanel').classList.add('hide');askProfile();};
 $('apOut').onclick = async () => {
-  if (!confirm(T('outQ'))) return;
+  if (!(await askDialog({title:'logoutTitle',message:T('outQ'),ok:'logoutOk',danger:true}))) return;
 
   const b = $('apOut');
   b.disabled = true;
@@ -3186,7 +3272,7 @@ renderNotifications();$('status').classList.add('hide');if(api.pushReady&&(!api.
     if(!api.role){
       $('rolePick').classList.remove('hide');
       document.querySelectorAll('[data-account-role]').forEach(b=>b.onclick=async()=>{
-        if(!confirm('نوع الحساب ثابت · סוג החשבון קבוע · Account type is permanent. Continue?'))return;
+        if(!(await askDialog({title:'roleTitle',message:dw('roleMessage'),ok:'roleOk'})))return;
         b.disabled=true;try{await api.chooseRole(b.dataset.accountRole,profile);location.reload();}catch(e){console.error(e);$('roleError').textContent=T('errSend');b.disabled=false;}
       });
       return;
