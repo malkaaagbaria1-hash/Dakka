@@ -1492,6 +1492,25 @@ html.dark #dakkaDialog[data-tone="danger"] .dialog-icon{color:#ffb1b6;background
 @keyframes dakka-dialog-in{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#dakkaDialog[open]{animation:none}}
 @media(max-width:380px){#dakkaDialog form{padding:18px;gap:13px}}
+
+/* Dakka 2.0 – Phase 7: global quick access */
+#quickOpen{gap:7px;padding:0 10px;flex-shrink:0}
+#quickOpen kbd{font:600 11px system-ui;white-space:nowrap;color:#ddd;border:1px solid #555;border-radius:5px;padding:3px 5px}
+#quickDialog{box-sizing:border-box;width:min(560px,calc(100% - 24px));max-height: min(78dvh,640px);padding:0;margin:auto;border:1px solid var(--line);border-radius:18px;background:var(--ui-surface);color:var(--ink);box-shadow:0 24px 80px #0005;overflow:hidden}
+#quickDialog::backdrop{background:#0b0b0b88;backdrop-filter:blur(3px)}
+.quick-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;gap:8px;border-bottom:1px solid var(--line)}
+.quick-head h2{font-size:17px;margin:0;min-width:0}.quick-close{width:44px;height:44px;flex:none;border-radius:10px;background:var(--soft);color:var(--ink);font-size:23px}
+.quick-search{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.quick-search svg,.quick-item svg{flex:none}.quick-search input{min-width:0;flex:1;border:0;background:transparent;color:var(--ink);font:inherit;padding:10px 0;outline-offset:3px}
+#quickResults{max-height:min(48dvh,390px);overflow:auto;overscroll-behavior:contain;padding:8px;scroll-padding:8px}
+.quick-group{font-size:12px;font-weight:700;color:var(--muted);padding:10px 10px 5px;margin:0}
+.quick-item{width:100%;display:flex;align-items:center;gap:12px;min-height:48px;text-align:start;padding:10px 12px;border-radius:10px;color:var(--ink);background:transparent;font:inherit}
+.quick-item:hover,.quick-item:focus-visible{background:var(--soft)}.quick-item .quick-text{flex:1;min-width:0;overflow-wrap:anywhere}.quick-item b{display:block;font-size:14px}.quick-item small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.quick-empty{padding:25px 12px;text-align:center;color:var(--muted);font-size:14px}.quick-footer{padding:12px 16px;color:var(--muted);font-size:12px;border-top:1px solid var(--line);line-height:1.5}
+.order.quick-focus{outline:3px solid #82cc0e;outline-offset:3px;scroll-margin-top:150px}
+@media(max-width:700px){#quickOpen kbd{display:none}#quickOpen{padding:0 8px}#quickDialog{max-height:85dvh}#quickResults{max-height:55dvh}}
+@media(prefers-reduced-motion:reduce){.order.quick-focus{transition:none}}
+
 </style>
 </head>
 <body>
@@ -1504,7 +1523,7 @@ html.dark #dakkaDialog[data-tone="danger"] .dialog-icon{color:#ffb1b6;background
   <div class="bar">
     <div class="logo">D</div>
     <div><h1>Dakka</h1><p data-t="tag"></p></div>
-    <div class="header-tools"><button type="button" id="notificationBtn" class="header-icon" aria-expanded="false" aria-controls="notificationPanel" hidden>🔔</button><details id="profileMenu" class="profile-menu"><summary class="header-icon" aria-label="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/></svg></summary><div class="profile-pop"><div class="me"><span id="meTxt"></span><button id="editMe" data-t="edit"></button><button id="acctBtn" class="hide" data-t="myAcct"></button></div><div class="settings-row"><span data-ui="appearance"></span><button id="themeBtn" class="themebtn" type="button" aria-label="theme"></button></div><span class="settings-label" data-ui="language"></span><div class="lng"><button data-lang="ar">ع</button><button data-lang="he">עב</button><button data-lang="en">EN</button></div><button type="button" class="settings-link" data-view-link="more" data-ui="more"></button></div></details></div>
+    <div class="header-tools"><button type="button" class="header-icon" id="quickOpen" aria-label="Quick access" aria-haspopup="dialog" aria-controls="quickDialog" aria-keyshortcuts="Control+k Meta+k"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><kbd aria-hidden="true">Ctrl K</kbd></button><button type="button" id="notificationBtn" class="header-icon" aria-expanded="false" aria-controls="notificationPanel" hidden>🔔</button><details id="profileMenu" class="profile-menu"><summary class="header-icon" aria-label="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/></svg></summary><div class="profile-pop"><div class="me"><span id="meTxt"></span><button id="editMe" data-t="edit"></button><button id="acctBtn" class="hide" data-t="myAcct"></button></div><div class="settings-row"><span data-ui="appearance"></span><button id="themeBtn" class="themebtn" type="button" aria-label="theme"></button></div><span class="settings-label" data-ui="language"></span><div class="lng"><button data-lang="ar">ع</button><button data-lang="he">עב</button><button data-lang="en">EN</button></div><button type="button" class="settings-link" data-view-link="more" data-ui="more"></button></div></details></div>
   </div>
   <div class="roles"><button data-role="rest" data-t="roleRest"></button><button data-role="drv" data-t="roleDrv"></button></div>
 </div>
@@ -1720,6 +1739,14 @@ html.dark #dakkaDialog[data-tone="danger"] .dialog-icon{color:#ffb1b6;background
   </form>
 </dialog>
 
+
+<dialog id="quickDialog" aria-labelledby="quickTitle" aria-describedby="quickHint">
+ <div class="quick-head"><h2 id="quickTitle">Quick access</h2><button type="button" id="quickClose" class="quick-close" aria-label="Close">×</button></div>
+ <div class="quick-search"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><input id="quickSearch" type="search" autocomplete="off" maxlength="120" dir="auto" aria-label="Search pages and deliveries"></div>
+ <div id="quickResults"></div>
+ <div id="quickHint" class="quick-footer"></div>
+</dialog>
+
 <script type="module">
 (function(){
 "use strict";
@@ -1829,10 +1856,92 @@ function updateNav(){
  document.querySelectorAll('[data-screen]').forEach(el=>el.hidden=el.dataset.screen!==activeScreen);
 }
 function navigateScreen(k,scroll=true){if(!navPages().includes(k))return;activeScreen=k;document.querySelectorAll('.order-menu[open]').forEach(menu=>menu.open=false);updateNav();$('profileMenu').open=false;if(k==='home'&&ROLE==='drv'){mapKey='';render();}if(k==='more'&&$('supportPanel').hidden)$('supportToggle').click();if(scroll)window.scrollTo({top:0,behavior:'instant'});}
+
+/* Dakka 2.0 – Phase 7: quick access / command palette */
+const quickWords={
+ en:{title:'Quick access',search:'Search pages, actions or deliveries…',pages:'Pages',actions:'Quick actions',deliveries:'Deliveries',none:'No matching results. Try another search.',close:'Close',help:'Help & support',theme:'Change appearance',account:'My account',profile:'Edit profile',language:'Language settings',filter:'Search deliveries',hint:'↑ ↓ Navigate · Enter Select · Esc Close. Delivery search uses loaded names and IDs.',missing:'This delivery is no longer available.'},
+ he:{title:'גישה מהירה',search:'חיפוש עמודים, פעולות או משלוחים…',pages:'עמודים',actions:'פעולות מהירות',deliveries:'משלוחים',none:'לא נמצאו תוצאות. נסו חיפוש אחר.',close:'סגירה',help:'עזרה ותמיכה',theme:'שינוי תצוגה',account:'החשבון שלי',profile:'עריכת פרופיל',language:'הגדרות שפה',filter:'חיפוש משלוחים',hint:'↑ ↓ ניווט · Enter בחירה · Esc סגירה. חיפוש משלוחים לפי שמות ומזהים שנטענו.',missing:'המשלוח אינו זמין עוד.'},
+ ar:{title:'وصول سريع',search:'ابحث عن صفحات أو إجراءات أو طلبات…',pages:'الصفحات',actions:'إجراءات سريعة',deliveries:'الطلبات',none:'لا توجد نتائج مطابقة. جرّب بحثاً آخر.',close:'إغلاق',help:'المساعدة والدعم',theme:'تغيير المظهر',account:'حسابي',profile:'تعديل الملف الشخصي',language:'إعدادات اللغة',filter:'البحث عن الطلبات',hint:'↑ ↓ للتنقل · Enter للاختيار · Esc للإغلاق. البحث في أسماء ومعرّفات الطلبات المحمّلة.',missing:'هذا الطلب لم يعد متاحاً.'}
+};
+const qw=k=>quickWords[LANG][k]||quickWords.en[k]||k;
+const quickDialog=$('quickDialog'),quickInput=$('quickSearch'),quickResults=$('quickResults');
+let quickActions=[],quickPrevious=null,quickAfterClose=null;
+function updateQuickLabels(){
+ $('quickTitle').textContent=qw('title');quickInput.placeholder=qw('search');quickInput.setAttribute('aria-label',qw('search'));$('quickOpen').setAttribute('aria-label',qw('title'));$('quickOpen').title=qw('title')+' (Ctrl / ⌘ + K)';$('quickClose').setAttribute('aria-label',qw('close'));$('quickHint').textContent=qw('hint');
+}
+function quickIcon(k){return `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${navIcons[k]||navIcons.more}</svg>`;}
+function quickDeliveryPage(o){
+ if(!me)return null;
+ if(ROLE==='rest')return feedState.mine==='ready'&&o.by===me?'orders':null;
+ if(o.courier===me&&feedState.mine==='ready'){
+  if(o.status==='delivered')return 'earnings';
+  if(o.status!=='cancelled'||Date.now()-(o.cancelledAt||0)<30*60000)return 'jobs';
+ }
+ if(feedState.open==='ready'&&o.status==='open'&&o.by!==me&&(!myPos||!radius||(o.fromGeo&&distKm(myPos,o.fromGeo)<=radius)))return 'available';
+ return null;
+}
+function quickGoDelivery(id,page){
+ const order=allOrders().find(o=>o.id===id);
+ if(!order||quickDeliveryPage(order)!==page){toast(qw('missing'));return;}
+ navigateScreen(page,false);
+ let el=$('ord-'+id);
+ if(!el&&(page==='orders'||page==='available')){resetDeliveryFilters(page==='orders'?'my':'open',false);render();el=$('ord-'+id);}
+ if(!el){toast(qw('missing'));return;}
+ el.classList.add('quick-focus');el.setAttribute('tabindex','-1');el.focus({preventScroll:true});el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'center'});setTimeout(()=>el.classList.remove('quick-focus'),2400);
+}
+function quickProfile(focusId){$('profileMenu').open=true;$(focusId).focus();}
+function renderQuick(){
+ updateQuickLabels();
+ const tokens=normalizeFilterText(quickInput.value).split(' ').filter(Boolean),rows=[];
+ const add=(group,label,icon,run,sub='',keywords='')=>rows.push({group,label,icon,run,sub,keywords});
+ for(const k of navPages())add('pages',uiText(k),k,()=>navigateScreen(k),'',Object.values(uiLabels).map(l=>l[k]).join(' '));
+ add('actions',qw('help'),'more',()=>navigateScreen('more'),'','support help faq עזרה תמיכה مساعدة دعم');
+ add('actions',qw('theme'),'more',()=>{$('themeBtn').click();quickProfile('themeBtn');},'','dark light theme מצב כהה مظهر');
+ add('actions',qw('language'),'more',()=>{const b=document.querySelector('[data-lang="'+LANG+'"]');$('profileMenu').open=true;b.focus();},'','language hebrew arabic english שפה لغة');
+ if(me&&!$('notificationBtn').hidden)add('actions',uiText('notifications'),'more',()=>{if($('notificationPanel').hidden)$('notificationBtn').click();else window.scrollTo({top:0,behavior:'instant'});$('notificationBtn').focus();});
+ if(!$('acctBtn').classList.contains('hide'))add('actions',qw('account'),'more',()=>$('acctBtn').click());
+ else if(!$('editMe').classList.contains('hide'))add('actions',qw('profile'),'more',()=>$('editMe').click());
+ add('actions',qw('filter'),'orders',()=>{const k=ROLE==='drv'?'available':'orders';navigateScreen(k);$(ROLE==='drv'?'openSearch':'mySearch').focus();});
+ if(tokens.length){
+  const all=allOrders(),history=new Set(all.filter(o=>o.courier===me&&o.status==='delivered').sort((a,b)=>(b.deliveredAt||0)-(a.deliveredAt||0)).slice(0,15).map(o=>o.id));
+  for(const o of all){const page=quickDeliveryPage(o);if(!page||(page==='earnings'&&!history.has(o.id)))continue;
+   // Do not index private addresses, notes, or contact details.
+   add('deliveries',String(o.rest||o.id),'orders',()=>quickGoDelivery(o.id,page),uiText(page)+' · '+T(stTxt[o.status]||'stOpen')+' · '+o.id,String(o.id));
+  }
+ }
+ quickActions=rows.filter(r=>tokens.every(t=>normalizeFilterText([r.label,r.sub,r.keywords].join(' ')).includes(t))).slice(0,40);
+ quickResults.replaceChildren();let last='';
+ quickActions.forEach((r,i)=>{if(r.group!==last){last=r.group;const h=document.createElement('p');h.className='quick-group';h.textContent=qw(last);quickResults.append(h);}
+  const b=document.createElement('button');b.type='button';b.className='quick-item';b.dataset.quickIndex=String(i);b.innerHTML=quickIcon(r.icon);const t=document.createElement('span');t.className='quick-text';const name=document.createElement('b');name.textContent=r.label;t.append(name);if(r.sub){const sub=document.createElement('small');sub.textContent=r.sub;t.append(sub);}b.append(t);quickResults.append(b);
+ });
+ if(!quickActions.length){const msg=document.createElement('p');msg.className='quick-empty';msg.setAttribute('role','status');msg.textContent=qw('none');quickResults.append(msg);}
+ quickResults.scrollTop=0;
+}
+function openQuick(){
+ if(quickDialog.open)return;
+ if(document.querySelector('.modal:not(.hide),#dakkaDialog[open]')||typeof quickDialog.showModal!=='function')return;
+ quickPrevious=document.activeElement;quickAfterClose=null;$('profileMenu').open=false;document.querySelectorAll('.order-menu[open]').forEach(m=>m.open=false);quickInput.value='';renderQuick();quickDialog.showModal();quickInput.focus();
+}
+function runQuick(index){const item=quickActions[index];if(!item)return;quickAfterClose=item.run;quickDialog.close();}
+$('quickOpen').addEventListener('click',openQuick);
+$('quickClose').addEventListener('click',()=>quickDialog.close());
+quickInput.addEventListener('input',renderQuick);
+quickResults.addEventListener('click',e=>{const b=e.target.closest('[data-quick-index]');if(b)runQuick(Number(b.dataset.quickIndex));});
+quickDialog.addEventListener('click',e=>{if(e.target===quickDialog){const r=quickDialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)quickDialog.close();}});
+quickDialog.addEventListener('close',()=>{const action=quickAfterClose;quickAfterClose=null;quickInput.value='';quickResults.replaceChildren();quickActions=[];if(quickPrevious?.isConnected)quickPrevious.focus();quickPrevious=null;if(action)action();});
+quickDialog.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){e.preventDefault();e.stopPropagation();quickDialog.close();return;}
+ const buttons=[...quickResults.querySelectorAll('button')],i=buttons.indexOf(document.activeElement);
+ if(e.key==='ArrowDown'&&buttons.length){e.preventDefault();buttons[(i+1)%buttons.length].focus();}
+ if(e.key==='ArrowUp'&&i>=0){e.preventDefault();if(i===0)quickInput.focus();else buttons[i-1].focus();}
+ if(e.key==='Enter'&&document.activeElement===quickInput&&buttons.length){e.preventDefault();runQuick(0);}
+});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='k'&&!e.isComposing){if(document.querySelector('.modal:not(.hide),#dakkaDialog[open]')||typeof quickDialog.showModal!=='function')return;e.preventDefault();if(quickDialog.open)quickDialog.close();else openQuick();}});
+
 function applyLang(){document.documentElement.lang=LANG;document.documentElement.dir=LANG==='en'?'ltr':'rtl';
   document.querySelectorAll('[data-t]').forEach(e=>{e.innerHTML=T(e.dataset.t);});
   document.querySelectorAll('[data-lang]').forEach(b=>b.classList.toggle('on',b.dataset.lang===LANG));
-  updateNav();renderNotifications();if(sound)$('soundBtn').textContent=T('soundIsOn');if($('avail'))showAvail();try{pollOnline();showVerify();showMe();const h=$('hint');if(h){h.dataset.k='';if(!h.classList.contains('hide'))suggest();}if(!$('acct').classList.contains('hide'))showTab($('inForm').classList.contains('hide')?'up':'in');}catch(_){}render();}
+  updateNav();updateQuickLabels();renderNotifications();if(sound)$('soundBtn').textContent=T('soundIsOn');if($('avail'))showAvail();try{pollOnline();showVerify();showMe();const h=$('hint');if(h){h.dataset.k='';if(!h.classList.contains('hide'))suggest();}if(!$('acct').classList.contains('hide'))showTab($('inForm').classList.contains('hide')?'up':'in');}catch(_){}render();}
 function applyRole(){document.querySelectorAll('[data-role]').forEach(b=>b.classList.toggle('on',b.dataset.role===ROLE));
   $('restView').classList.toggle('hide',ROLE!=='rest');$('drvView').classList.toggle('hide',ROLE!=='drv');updateNav();render();pingMe();pollOnline();if(ROLE==='drv'&&avail)startPos();else{stopPos();if(api&&api.offline)Promise.resolve(api.offline()).catch(()=>{});}}
 document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{LANG=b.dataset.lang;try{localStorage.setItem('shlihli-lang',LANG);}catch(e){}applyLang();});
