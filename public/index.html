@@ -1571,6 +1571,36 @@ html:not(.dark) .st.delivered{color:#116346}html:not(.dark) .st.open{color:#8746
 @media(max-width:899px){.app-nav{padding-inline:6px}main{padding-inline:12px}}
 @media(max-width:380px){.header-tools{gap:5px}.top .bar h1{font-size:18px}.top .logo{width:36px;height:36px;flex-basis:36px}.two{gap:8px}.card:not(.dash){padding:14px}.card h2{line-height:1.4}}
 @media(prefers-reduced-motion:reduce){:where(.btn,.cta,.header-icon,.app-nav button,.order-menu summary,.filter-toggle,.filter-reset,.quick-item,.gobtn,.soundbtn,.order){transition:none!important}.order.new,.live::before{animation:none!important}html{scroll-behavior:auto!important}}
+
+/* Dakka: iOS pickup date/time sizing */
+#form .pickup-datetime {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+}
+#form .pickup-datetime > div { min-width: 0; }
+#form :is(#fDay, #fTime) {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: 48px;
+  min-height: 48px;
+  padding: 8px 10px;
+  font-size: 16px;
+  text-align: center;
+}
+#form :is(#fDay, #fTime)::-webkit-date-and-time-value {
+  margin: 0;
+  min-width: 0;
+  text-align: center;
+}
+@media (max-width: 360px) {
+  #form .pickup-datetime { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
 </style>
 </head>
 <body>
@@ -1624,7 +1654,7 @@ html:not(.dark) .st.delivered{color:#116346}html:not(.dark) .st.open{color:#8746
         <div><label class="fl" data-t="fFrom"></label><input class="in" id="fFrom" required maxlength="80" list="dlAddr" autocomplete="off"></div>
         <div><label class="fl" data-t="fTo"></label><input class="in" id="fTo" required maxlength="80" list="dlAddr" autocomplete="off"><datalist id="dlAddr"></datalist></div>
       </div>
-      <div class="two">
+      <div class="two pickup-datetime">
         <div><label class="fl" data-t="fDay"></label><input class="in" id="fDay" type="date"></div>
         <div><label class="fl" data-t="fTime"></label><input class="in" id="fTime" type="time" required></div>
       </div>
