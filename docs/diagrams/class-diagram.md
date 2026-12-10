@@ -17,10 +17,12 @@ classDiagram
 
     class Sender {
         +publishDelivery()
-        +selectDeliveryConfirmationMethod()
+        +selectPaymentMethod()
+        +viewPaymentDetails()
         +cancelDelivery()
         +trackDelivery()
         +rateCourier()
+        +reportDeliveryProblem()
     }
 
     class Courier {
@@ -29,8 +31,7 @@ classDiagram
         +viewAvailableDeliveries()
         +acceptDelivery()
         +updateStatus()
-        +verifyDeliveryCode()
-        +confirmDeliveryWithoutCode()
+        +completeDelivery()
         +viewEarnings()
         +rateSender()
     }
@@ -40,6 +41,7 @@ classDiagram
         +blockUser()
         +handleReports()
         +viewStatistics()
+        +viewPaymentDetails()
     }
 
     class Delivery {
@@ -52,7 +54,6 @@ classDiagram
         +Float price
         +String pickupTime
         +String status
-        +String confirmationMethod
         +DateTime deliveredAt
         +create()
         +accept()
@@ -69,17 +70,38 @@ classDiagram
         +checkAccess()
     }
 
-   class DeliveryVerification {
-    -String deliveryCode
-    -Integer failedAttempts
-    -Integer maxAttempts = 5
-    +verifyCode()
-    +checkAttempts()
-    +checkConfirmationMethod()
-    +checkCourierAuthorization()
-    +checkDeliveryStatus()
-    +confirmWithoutCode()
-}
+    class DeliveryVerification {
+        +checkCourierAuthorization()
+        +checkDeliveryStatus()
+        +checkVerifiedUser()
+        +checkBlockedUser()
+        +completeDelivery()
+    }
+
+    class Payment {
+        +String orderId
+        +String ownerUid
+        +String paymentMethod
+        +String paymentStatus
+        +Integer amount
+        +String currency
+        +String receiptEmail
+        +String receiptId
+        +String confirmedBy
+        +DateTime createdAt
+        +DateTime updatedAt
+        +DateTime paidAt
+    }
+
+    class PaymentService {
+        +initializePayment()
+        +confirmCashPayment()
+        +validatePaymentAmount()
+        +validateReceiptEmail()
+        +requireVerifiedUser()
+        +requireOrderOwner()
+        +createPaymentRecord()
+    }
 
     class Message {
         +String messageId
@@ -133,9 +155,19 @@ classDiagram
     Courier "0..1" --> "0..*" Delivery : accepts
 
     Delivery "1" *-- "1" PrivateDeliveryDetails : contains
-    Delivery "1" *-- "1" DeliveryVerification : verifies
+    Delivery ..> DeliveryVerification : verifies
+    Delivery "1" *-- "0..1" Payment : payment record
     Delivery "1" *-- "0..*" Message : contains
     Delivery "1" *-- "0..2" Rating : receives
+
+    Sender "1" --> "0..*" Payment : owns
+    Sender ..> PaymentService : initializes
+    Courier ..> PaymentService : completes cash delivery
+    Administrator ..> Payment : authorized access
+
+    PaymentService ..> Payment : manages
+    PaymentService ..> Delivery : updates atomically
+    PaymentService ..> DeliveryVerification : authorization
 
     User "1" --> "0..*" Message : sends
     User "1" --> "0..*" Rating : submits
@@ -168,6 +200,8 @@ classDiagram
 
 כל משלוח משויך לשולח אחד ויכול להיות משויך לכל היותר לשליח אחד.
 
+השלמת המסירה מתבצעת על ידי השליח המשויך לאחר איסוף המשלוח ובדיקת הרשאותיו בצד השרת.
+
 ### פרטיות ואבטחת מידע
 
 במסגרת שיפור אבטחת המערכת מתוכננת הפרדה בין הנתונים הכלליים של המשלוח לבין הנתונים הפרטיים.
@@ -178,13 +212,39 @@ classDiagram
 
 בהתאם לתכנון המעודכן, הגישה למידע הפרטי תוגבל באמצעות הרשאות Firebase לשולח שיצר את המשלוח, לשליח ששויך אליו ולמנהל מערכת מורשה, בהתאם להרשאות הנדרשות.
 
-ישות DeliveryVerification אחראית על בדיקת שיטת אישור המסירה, הרשאות השליח ומצב המשלוח בצד השרת.
+ישות DeliveryVerification מייצגת באופן לוגי את בדיקות ההרשאה, זהות השליח, אימות המשתמש, חסימת משתמשים ומצב המשלוח בצד השרת.
 
-כאשר נבחרה מסירה עם קוד, המערכת נדרשת לאמת את הקוד ולהגביל את מספר הניסיונות השגויים לחמישה.
+המערכת נדרשת למנוע השלמת מסירה לפני איסוף המשלוח או על ידי משתמש שאינו מורשה.
 
-כאשר נבחרה מסירה ללא קוד, המערכת נדרשת לבדוק שהאפשרות אכן נבחרה על ידי השולח ולמנוע השלמת מסירה בלתי מורשית.
+בתכנון הקודם נבחנו מנגנוני מסירה עם קוד אימות וללא קוד. בתכנון החדש המוצע, השליח משלים את המסירה ישירות ללא אישור נוסף מצד השולח.
 
-שיטת אישור המסירה נשמרת בישות Delivery ואינה ניתנת לשינוי לאחר פרסום המשלוח.
+### מערכת התשלומים
+
+ישות Payment מייצגת רשומת תשלום המשויכת למשלוח ולשולח שיצר אותו.
+
+רשומת התשלום כוללת את אמצעי התשלום, מצב התשלום, סכום התשלום באגורות, מטבע ILS וזמני היצירה, העדכון והתשלום.
+
+ישות PaymentService מייצגת את הלוגיקה העסקית של מערכת התשלומים בצד השרת.
+
+תחומי האחריות שלה כוללים:
+
+- יצירת רשומת תשלום.
+- בדיקת זהות המשתמש והרשאותיו.
+- אימות בעלות השולח על המשלוח.
+- בדיקת תקינות סכום התשלום.
+- השלמת מסירה ועדכון מצב התשלום במזומן.
+- מניעת רישום כפול של תשלום.
+- שמירה על עקביות בין מצב המשלוח למצב התשלום.
+
+בתשלום במזומן, רשומת התשלום נוצרת במצב Pending. בעת השלמת המסירה, מצב המשלוח מתעדכן ל-Delivered ומצב התשלום מתעדכן ל-Paid באמצעות Transaction אטומית.
+
+הקשר בין Delivery ל-Payment מוגדר כ-0..1 כדי לייצג גם משלוחים קיימים ללא רשומת תשלום ואת האפשרות לכשל ביצירת הרשומה. במשלוח חדש עם תשלום במזומן נדרשת רשומת תשלום תקינה לפני השלמת המסירה.
+
+תיעוד התשלום במזומן מבוסס על דיווח השליח ואינו מהווה אימות עצמאי של קבלת הכסף.
+
+הגישה לרשומות התשלום מוגבלת לשולח בעל המשלוח ולמנהל מערכת מורשה. עדכון רשומות התשלום מתבצע בצד השרת בלבד.
+
+שילוב תשלום באמצעות כרטיס אשראי ו-Bit, הפקת קבלות וטיפול בהחזרים מתוכננים לפיתוח עתידי.
 
 ### תקשורת ודירוגים
 
@@ -205,4 +265,6 @@ classDiagram
 
 בוצעו שינויי אבטחה, פרטיות, תמחור והתראות בענפי הפיתוח השונים. נדרשות בדיקות נוספות ואינטגרציה בין השינויים.
 
-התרשים כולל את התכנון לתמיכה בשתי שיטות אישור המסירה, עם קוד אימות או ללא קוד. התמיכה המלאה בשתי השיטות טרם אומתה מול הגרסה העדכנית של המערכת.
+מנגנון המסירה הישירה והתשלום במזומן פותח ונבדק באופן ראשוני בסביבה מקומית בענף dakka-payment-system.
+
+שילוב המנגנון הסופי כפוף לאישור הצוות, לבדיקות אבטחה, לטיפול בכשלים ביצירת רשומות תשלום ולהתאמה לסביבת הייצור.
