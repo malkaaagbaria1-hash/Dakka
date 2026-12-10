@@ -11,19 +11,29 @@ sequenceDiagram
     actor C as Courier
     actor R as Recipient
 
-    Note over S,R: Delivery creation and publication
+    Note over S,R: Delivery creation and payment initialization
 
     S->>UI: Enter delivery details
-    S->>UI: Select confirmation method (default: with code)
+    S->>UI: Select cash payment
     UI->>UI: Validate delivery details
-    UI->>DB: Create delivery with selected confirmation method
+    UI->>DB: Create delivery with status Open
     UI->>DB: Save private delivery details
-    opt Confirmation with code selected
-        UI->>CF: Request secure code generation
-        CF->>DB: Store protected delivery code
+    DB-->>UI: Delivery created
+
+    UI->>CF: initializePayment(orderId, cash)
+    CF->>DB: Read delivery and owner information
+    CF->>CF: Validate identity, ownership and payment amount
+
+    alt Payment initialization successful
+        CF->>DB: Create payment record with status Pending
+        DB-->>CF: Payment record created
+        CF-->>UI: Payment initialized
+        UI-->>S: Show delivery status Open
+    else Payment initialization failed
+        CF-->>UI: Return initialization error
+        UI-->>S: Display error without creating another delivery
+        Note over UI,DB: Payment initialization recovery is required
     end
-    DB-->>UI: Delivery created successfully
-    UI-->>S: Show delivery status Open
 
     Note over S,R: Finding and accepting a delivery
 
@@ -43,7 +53,7 @@ sequenceDiagram
         DB-->>UI: Real-time status update
         UI-->>S: Courier assigned
 
-        Note over UI,DB: Planned data privacy improvement
+        Note over UI,DB: Authorized access to private information
 
         UI->>DB: Request private delivery details
         DB->>DB: Check authenticated user and assignment
@@ -55,7 +65,7 @@ sequenceDiagram
         UI-->>C: Delivery is no longer available
     end
 
-    Note over S,R: Pickup and delivery verification
+    Note over S,R: Pickup and delivery completion
 
     opt Courier successfully assigned
 
@@ -64,66 +74,86 @@ sequenceDiagram
         DB-->>UI: Real-time status update
         UI-->>S: Delivery picked up
 
-        C->>UI: Update current location
-        UI->>DB: Save authorized location update
-        DB-->>UI: Location update
-        UI-->>S: Display courier location
-
-               alt Confirmation with code selected
-            R->>C: Provide delivery code
-            C->>UI: Enter four-digit code
-            UI->>CF: Request delivery verification with code
-        else Confirmation without code selected
-            C->>UI: Confirm delivery without code
-            UI->>CF: Request delivery confirmation without code
+        opt Location permission available
+            C->>UI: Update current location
+            UI->>DB: Save authorized location update
+            DB-->>UI: Location update
+            UI-->>S: Display courier location
         end
 
-        CF->>DB: Read protected verification data
-        CF->>CF: Validate identity, assignment, status and confirmation method
+        C->>R: Hand over delivery
+        Note over C,R: Cash payment for delivery service is received
+        C->>UI: Click Delivered
+        UI->>CF: confirmCashPayment(orderId)
 
-        alt Unauthorized or invalid delivery status or method
-            CF-->>UI: Reject confirmation request
-            UI-->>C: Display authorization error
+        CF->>CF: Verify authenticated user and email
+        CF->>DB: Start transaction and read delivery, payment and permissions
+        CF->>CF: Validate courier assignment, blocked status and delivery status
 
-        else Attempt limit reached for code verification
-            CF-->>UI: Reject verification request
-            UI-->>C: Display attempt limit message
+        alt Unauthorized user or invalid delivery status
+            CF-->>UI: Reject completion request
+            UI-->>C: Display authorization or status error
 
-        else Incorrect required code
-            CF->>DB: Increment failed attempts atomically
-            CF-->>UI: Verification rejected
-            UI-->>C: Display error or attempt limit
+        else Delivery already completed and payment already Paid
+            CF-->>UI: Return existing successful result
+            UI-->>C: Delivery already completed
+
+        else Missing or invalid payment record
+            CF-->>UI: Reject completion request
+            UI-->>C: Display payment record error
 
         else All required checks passed
-            CF->>DB: Set status Delivered and save delivery time in transaction
-            CF-->>UI: Delivery confirmed successfully
-            UI-->>C: Delivery completed
-            DB-->>UI: Real-time status update
-            UI-->>S: Delivery completed
+            CF->>DB: Update delivery to Delivered and payment to Paid atomically
 
-            S->>UI: Rate courier
-            UI->>DB: Save courier rating
+            alt Transaction successful
+                DB-->>CF: Transaction committed
+                CF-->>UI: Delivery completed successfully
+                UI-->>C: Show completed delivery
+                DB-->>UI: Real-time delivery status update
+                UI-->>S: Delivery completed
 
-                       C->>UI: Rate sender
-            UI->>DB: Save sender rating
+                S->>UI: Rate courier
+                UI->>DB: Save courier rating
+
+                C->>UI: Rate sender
+                UI->>DB: Save sender rating
+
+            else Transaction failed
+                DB-->>CF: Transaction failed
+                CF-->>UI: Return technical error
+                UI-->>C: Display error and allow retry
+            end
         end
     end
 ```
 
 ## הסבר התרשים
 
-תרשים הרצף מתאר את התהליך המרכזי במערכת Dakka, החל מפרסום משלוח על ידי השולח ועד להשלמת המסירה על ידי השליח.
+תרשים הרצף מתאר את התהליך המרכזי במערכת Dakka, החל מפרסום משלוח ובחירת אמצעי תשלום על ידי השולח ועד להשלמת המסירה ותיעוד התשלום במזומן.
 
-### שלב 1 – פרסום משלוח
+### שלב 1 – פרסום משלוח ויצירת רשומת תשלום
 
-השולח מזין את פרטי המשלוח באמצעות ממשק האפליקציה. המערכת בודקת את תקינות הנתונים ושומרת את המשלוח בבסיס הנתונים במצב Open.
-בעת פרסום המשלוח, השולח בוחר את שיטת אישור המסירה: עם קוד אימות או ללא קוד. ברירת המחדל המתוכננת היא מסירה עם קוד אימות. שיטת המסירה נשמרת במערכת ואינה ניתנת לשינוי לאחר פרסום המשלוח.
+השולח מזין את פרטי המשלוח באמצעות ממשק האפליקציה ובוחר בתשלום במזומן.
+
+המערכת בודקת את תקינות הנתונים ושומרת את המשלוח בבסיס הנתונים במצב Open.
+
+לאחר יצירת המשלוח, המערכת שולחת בקשה לפונקציה initializePayment בצד השרת.
+
+השרת בודק את זהות המשתמש, הרשאותיו, בעלותו על המשלוח ואת תקינות סכום התשלום.
+
+לאחר בדיקה מוצלחת נוצרת רשומת תשלום במצב Pending.
+
+סכום התשלום נשמר באגורות ובמטבע ILS.
+
+יצירת המשלוח ויצירת רשומת התשלום מתבצעות בשלב זה כפעולות נפרדות. נדרש להשלים מנגנון התאוששות במקרה שבו המשלוח נוצר אך יצירת רשומת התשלום נכשלה.
+
+אפשרויות תשלום באמצעות כרטיס אשראי ו-Bit מתוכננות לפיתוח עתידי.
 
 ### שלב 2 – הצגת משלוחים זמינים
 
 השליח צופה ברשימת המשלוחים הזמינים.
 
-במסגרת שיפור פרטיות הנתונים המתוכנן, יוצגו לפני קבלת המשלוח רק נתונים כלליים, כגון אזור האיסוף, אזור המסירה, מרחק משוער, מחיר וזמן איסוף.
+במסגרת שיפור פרטיות הנתונים, יוצגו לפני קבלת המשלוח רק נתונים כלליים, כגון אזור האיסוף, אזור המסירה, מרחק משוער, מחיר וזמן איסוף.
 
 ### שלב 3 – קבלת משלוח
 
@@ -135,43 +165,53 @@ sequenceDiagram
 
 ### שלב 4 – גישה למידע פרטי
 
-בהתאם לתכנון שיפור הפרטיות, לאחר קבלת המשלוח השליח המשויך אליו מקבל גישה לפרטים הפרטיים הנדרשים לביצוע המשלוח.
+לאחר קבלת המשלוח, השליח המשויך אליו מקבל גישה לפרטים הפרטיים הנדרשים לביצוע המשלוח.
 
-הגישה תוגבל באמצעות הרשאות Firebase לשולח שיצר את המשלוח ולשליח המשויך אליו.
+הגישה מוגבלת באמצעות הרשאות Firebase לשולח שיצר את המשלוח, לשליח המשויך אליו ולמנהל מערכת מורשה בהתאם להרשאות הנדרשות.
 
 ### שלב 5 – איסוף ומעקב
 
 לאחר איסוף המשלוח, השליח מעדכן את מצבו ל-Picked.
 
-המערכת מאפשרת לשולח לקבל עדכוני סטטוס ולעקוב אחר מיקום השליח בהתאם להרשאות.
+המערכת מאפשרת לשולח לקבל עדכוני סטטוס ולעקוב אחר מיקום השליח בהתאם להרשאות ולזמינות נתוני המיקום.
 
-### שלב 6 – אישור מסירה
+כאשר הרשאת המיקום אינה זמינה, ניתן להמשיך להציג עדכוני סטטוס של המשלוח.
 
-בהתאם לתכנון המעודכן, המערכת תומכת בשתי שיטות מתוכננות לאישור המסירה.
+### שלב 6 – השלמת מסירה ותיעוד תשלום
 
-**מסירה עם קוד אימות:**
+בהתאם לתכנון החדש המוצע, השליח משלים את המסירה ללא צורך באישור נוסף מצד השולח.
 
-- מקבל המשלוח מוסר לשליח קוד בן ארבע ספרות.
-- השליח מזין את הקוד באפליקציה.
-- המערכת שולחת בקשת אימות ל-Cloud Functions.
-- השרת בודק את תקינות הקוד ואת מספר הניסיונות השגויים.
-- לאחר חמישה ניסיונות שגויים, ניסיונות אימות נוספים נחסמים.
+תהליך השלמת המסירה כולל:
 
-**מסירה ללא קוד אימות:**
+- מסירת המשלוח למקבל.
+- קבלת התשלום במזומן עבור שירות המשלוח.
+- לחיצה על כפתור "נמסר" בממשק השליח.
+- שליחת בקשה לפונקציה confirmCashPayment בצד השרת.
 
-- השליח מאשר את השלמת המסירה באמצעות ממשק האפליקציה.
-- השרת בודק שהשולח בחר מראש באפשרות מסירה ללא קוד.
-- השליח אינו יכול לעקוף את דרישת הקוד כאשר הוא נדרש.
+השרת מבצע את הבדיקות הבאות:
 
-**בדיקות משותפות לשתי שיטות המסירה:**
-
-- אימות זהות המשתמש והרשאותיו.
+- אימות זהות המשתמש וכתובת הדואר האלקטרוני שלו.
+- בדיקת הרשאות המשתמש ותפקידו.
 - בדיקת שיוך השליח למשלוח.
 - בדיקה שהמשתמש אינו חסום.
-- בדיקה שמצב המשלוח הוא Picked.
-- בדיקת התאמה לשיטת המסירה שנבחרה.
+- בדיקה שמצב המשלוח מאפשר השלמת מסירה.
+- בדיקת רשומת התשלום ואמצעי התשלום.
+- בדיקה שמצב התשלום מאפשר את השלמת הפעולה.
 
-רק לאחר השלמת כל הבדיקות הנדרשות, מצב המשלוח משתנה ל-Delivered באמצעות Transaction בצד השרת, וזמן השלמת המסירה נשמר במערכת.
+לאחר השלמת הבדיקות, המערכת מבצעת Transaction אטומית הכוללת:
+
+- עדכון מצב המשלוח ל-Delivered.
+- שמירת זמן השלמת המסירה.
+- עדכון מצב התשלום ל-Paid.
+- שמירת זמן התשלום וזהות השליח שאישר אותו.
+
+במקרה של כשל בעדכון האטומי, לא יתבצע עדכון חלקי של מצב המשלוח והתשלום.
+
+ניסיון חוזר לאחר השלמה מוצלחת לא ייצור רשומת תשלום נוספת.
+
+תיעוד התשלום במזומן מבוסס על דיווח השליח ואינו מהווה אימות עצמאי של קבלת הכסף.
+
+במקרה של מחלוקת, השולח יכול לדווח על בעיה במסירה.
 
 ### שלב 7 – דירוג
 
@@ -184,15 +224,16 @@ sequenceDiagram
 | תרחיש | תגובת המערכת |
 |---|---|
 | שני שליחים מנסים לקבל אותו משלוח | רק אחד מהם יכול לקבל את המשלוח |
-| משתמש שאינו מורשה מבקש מידע פרטי | הגישה נדחית בהתאם להרשאות המתוכננות |
-| השליח מזין קוד מסירה שגוי | המסירה אינה מאושרת ומספר הניסיונות מתעדכן |
-| המשתמש חורג ממספר ניסיונות האימות | ניסיונות נוספים נחסמים |
-| משתמש שאינו מורשה מנסה לאשר מסירה | בקשת האימות נדחית |
-| השליח מנסה לאשר מסירה ללא קוד כאשר נדרש קוד | בקשת אישור המסירה נדחית |
-| השליח מנסה לשנות את שיטת המסירה שנבחרה | הפעולה נדחית |
-| השליח מנסה להשלים מסירה לפני איסוף המשלוח | בקשת אישור המסירה נדחית |
+| משתמש שאינו מורשה מבקש מידע פרטי | הגישה נדחית בהתאם להרשאות |
+| יצירת רשומת התשלום נכשלת | מוצגת הודעת שגיאה ונדרש מנגנון התאוששות |
+| משתמש שאינו מורשה מנסה להשלים מסירה | הפעולה נדחית |
+| השליח מנסה להשלים מסירה לפני איסוף המשלוח | הפעולה נדחית |
 | משתמש חסום מנסה להשלים מסירה | הפעולה נדחית בהתאם להרשאות |
-| נבחרה מסירה ללא קוד וכל בדיקות ההרשאה הצליחו | המסירה מאושרת בהתאם לתכנון המערכת |
+| רשומת תשלום חסרה במשלוח חדש | השלמת המסירה נדחית בהתאם לתכנון הנדרש |
+| מתבצע ניסיון לשנות את נתוני התשלום ישירות מצד הלקוח | הפעולה נדחית |
+| השליח מנסה להשלים שוב משלוח שכבר שולם | לא נוצר תשלום כפול |
+| מתרחש כשל במהלך עדכון המסירה והתשלום | העדכון האטומי נכשל ללא שינוי חלקי |
+| הרשאת מיקום אינה זמינה | המערכת ממשיכה להציג עדכוני סטטוס |
 
 ## הערת תכנון
 
@@ -200,6 +241,12 @@ sequenceDiagram
 
 בוצעו שינויי אבטחה ופרטיות והפרדה בין מידע ציבורי למידע פרטי בענפי הפיתוח השונים. נדרשות בדיקות נוספות ואינטגרציה בין השינויים.
 
-התרשים כולל שתי שיטות מתוכננות לאישור המסירה: עם קוד אימות או ללא קוד. התמיכה המלאה בשתי השיטות טרם אומתה מול הגרסה העדכנית בענף main.
+בתכנון הקודם נבחנו שתי שיטות אישור מסירה, עם קוד אימות וללא קוד. התרשים הנוכחי מציג את מנגנון המסירה הישירה והתשלום במזומן המוצע.
 
-נדרשות בדיקות נוספות של אימות מסירה, הרשאות, מעקב מיקום, פעולות מקביליות, התראות ופריסת שירותי השרת בסביבת הייצור.
+מנגנון המסירה הישירה והתשלום במזומן פותח ונבדק באופן ראשוני בסביבה מקומית בענף dakka-payment-system.
+
+נדרש להשלים טיפול במקרים שבהם רשומת תשלום חסרה, תוך הבחנה בין משלוחים ישנים לבין משלוחים חדשים שבהם יצירת רשומת התשלום נכשלה.
+
+שילוב המנגנון הסופי כפוף לאישור הצוות, לבדיקות אבטחה, הרשאות, פעולות מקביליות, מעקב מיקום, התראות, אמינות תשלומים והתאמה לסביבת הייצור.
+
+סליקה אלקטרונית, הפקת קבלות אוטומטית וטיפול בהחזרים מתוכננים לפיתוח עתידי.
