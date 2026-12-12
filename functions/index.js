@@ -1,4 +1,5 @@
-// إشعارات Dakka: بتوصل حتى لو التطبيق مسكّر
+
+ // إشعارات Dakka: بتوصل حتى لو التطبيق مسكّر
 const { onDocumentCreated, onDocumentUpdated } = require('firebase-functions/v2/firestore');
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { initializeApp } = require('firebase-admin/app');
@@ -13,7 +14,43 @@ const TXT = {
   en: { newT: p => `🛵 New delivery · ₪${p}`, at: 'at', taken: '🛵 A courier accepted your order!', picked: '📦 Your order was picked up', delivered: '✅ Your order was delivered!', cancelled: '❌ The sender cancelled the delivery' }
 };
 const tx = l => TXT[l] || TXT.ar;
-const route = o => `${o.rest ? o.rest + ': ' : ''}${o.from} ← ${o.to}`;
+
+// عرض المناطق العامة فقط دون العناوين الدقيقة
+const route = (o, l) => {
+  const unknown = {
+    ar: 'المنطقة غير محددة',
+    he: 'אזור לא ידוע',
+    en: 'Area unavailable'
+  }[l] || 'المنطقة غير محددة';
+
+  return `${o.fromArea || unknown} ← ${o.toArea || unknown}`;
+};
+
+// عرض الاسم التجاري فقط للمطاعم والمتاجر
+const businessLabel = o => {
+  if (
+    !['restaurant', 'shop'].includes(o.senderType) ||
+    typeof o.businessName !== 'string' ||
+    !o.businessName.trim()
+  ) {
+    return '';
+  }
+
+  const name = o.businessName
+    .replace(/[\r\n\t]+/g, ' ')
+    .trim()
+    .slice(0, 60);
+
+  const icon = o.senderType === 'restaurant' ? '🍔' : '🏪';
+
+  return `${icon} ${name}`;
+};
+
+const notificationBody = (o, l) => [
+  businessLabel(o),
+  `📍 ${route(o, l)}`,
+  `⏰ ${tx(l).at} ${o.time || ''}`
+].filter(Boolean).join('\n');
 
 async function send(db, items, build, link, orderId) {
   link = new URL(link, 'https://dakka-app.web.app').href;
@@ -90,7 +127,7 @@ exports.notifyCouriers = onDocumentCreated(
       items,
       l => ({
         title: tx(l).newT(o.price),
-        body: `${route(o)} · ${tx(l).at} ${o.time}`
+        body: notificationBody(o, l)
       }),
       `/?role=drv&o=${id}`,
       id
@@ -104,10 +141,10 @@ exports.notifyStatus = onDocumentUpdated({ document: 'orders/{id}', region: REGI
   const db = getFirestore(), id = event.params.id;
   if (['taken', 'picked', 'delivered'].includes(b.status)) {
     const t = await tokenOf(db, b.by);
-    if (t) await send(db, [t], l => ({ title: tx(l)[b.status], body: route(b) }), `/?o=${id}`, id);
+    if (t) await send(db, [t], l => ({ title: tx(l)[b.status], body: route(b, l) }), `/?o=${id}`, id);
   } else if (b.status === 'cancelled' && a.courier) {
     const t = await tokenOf(db, a.courier);
-    if (t) await send(db, [t], l => ({ title: tx(l).cancelled, body: route(b) + (b.cancelReason ? ' · ' + b.cancelReason : '') }), `/?role=drv`, id);
+    if (t) await send(db, [t], l => ({ title: tx(l).cancelled, body: route(b, l) }), `/?role=drv`, id);
   }
 });
 
@@ -117,10 +154,23 @@ exports.deliverOrder = onCall({ region: REGION }, async (request) => {
     throw new HttpsError('unauthenticated', 'Please sign in.');
   }
 
+  if (request.auth.token.email_verified !== true) {
+    throw new HttpsError('permission-denied', 'Please verify your email.');
+  }
+
   const id = request.data?.id;
   const code = String(request.data?.code ?? '');
 
-  if (typeof id !== 'string' || !id || !/^\d{4}$/.test(code)) {
+  if (
+    typeof id !== 'string' ||
+    !id.trim() ||
+    id.includes('/') ||
+    id === '.' ||
+    id === '..' ||
+    Buffer.byteLength(id, 'utf8') > 1500 ||
+    /^__.*__$/.test(id) ||
+    !/^\d{4}$/.test(code)
+  ) {
     throw new HttpsError('invalid-argument', 'Invalid order or code.');
   }
 

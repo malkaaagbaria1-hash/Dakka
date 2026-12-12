@@ -502,7 +502,11 @@ html:not(.dark) .avail.on .sw{
     <form class="card" id="form" autocomplete="off">
       <h2 data-t="newOrder"></h2>
       <div id="onl" class="onl hide"></div>
-      <label class="fl" data-t="fRest"></label><input class="in" id="fRest" required maxlength="60">
+      <label class="fl" for="fSenderType" data-t="senderType"></label><select class="in" id="fSenderType" style="font:inherit;color:var(--ink)">
+        <option value="individual" data-t="typeIndividual"></option><option value="restaurant" data-t="typeRestaurant"></option><option value="shop" data-t="typeShop"></option>
+      </select>
+      <label class="fl" for="fRest" id="fRestLabel" data-t="fRest"></label><input class="in" id="fRest" required maxlength="60">
+      <div class="mini" id="businessHint" data-t="businessHint" hidden></div>
       <div class="two">
         <div><label class="fl" data-t="fFrom"></label><input class="in" id="fFrom" required maxlength="80" list="dlAddr" autocomplete="off"></div>
         <div><label class="fl" data-t="fTo"></label><input class="in" id="fTo" required maxlength="80" list="dlAddr" autocomplete="off"><datalist id="dlAddr"></datalist></div>
@@ -600,7 +604,7 @@ const L={
   tag:"Post a delivery once. A courier is yours in a minute.",roleRest:"📦 I'm a sender",roleDrv:"🛵 I'm a courier",loading:"Connecting…",
   noDb:"Can't reach the server. Check your internet and try again.",slow:"The connection is slow… info may not be up to date.",
   noWrite:"You can only view. Ask the owner for edit access to post or accept orders.",
-  newOrder:"📢 New delivery",fRest:"Sender name (restaurant, shop or person)",fFrom:"From (pickup address)",fTo:"To (drop-off address)",fTime:"Ready for pickup at",fPrice:"Pay to courier (₪)",
+  newOrder:"📢 New delivery",fRest:"Sender name (restaurant, shop or person)",senderType:"Sender type",typeIndividual:"Individual",typeRestaurant:"Restaurant",typeShop:"Shop",privateName:"Your name (private)",restaurantName:"Restaurant name",shopName:"Shop name",businessHint:"This business name is visible to couriers before acceptance.",fFrom:"From (pickup address)",fTo:"To (drop-off address)",fTime:"Ready for pickup at",fPrice:"Pay to courier (₪)",
   fPhone:"Contact phone",fCash:"Cash to collect on delivery (₪)",fNotes:"Notes",send:"📢 Send to all couriers",sending:"Sending…",
   myOrders:"My deliveries",liveTxt:"Live",openOrders:"Deliveries waiting for a courier",myJobs:"Deliveries I accepted",
   soundOn:"🔔 Tap here to turn on sound for new deliveries",soundIsOn:"🔔 Sound is on – it rings for every new delivery",
@@ -614,7 +618,7 @@ const L={
  ar:{pushBtn:"🔔 فعّل الإشعارات حتى عند إغلاق التطبيق",pushOk:"✅ الإشعارات مفعّلة",pushDenied:"الإشعارات متوقفة. يمكنك السماح بها من إعدادات الهاتف.",pushNo:"هذا الجهاز أو المتصفح لا يدعم الإشعارات. على الآيفون: أضف التطبيق إلى الشاشة الرئيسية أولاً.",pushKey:"الإشعارات غير جاهزة بعد.",noConfig:"إعدادات الخادم غير مكتملة.",pTitle:"مرحباً بك! عرّفنا بنفسك",pName:"الاسم",pPhone:"رقم الهاتف",pSave:"ابدأ الآن",edit:"تعديل",hello:"مرحباً",tag:"اكتب طلبك مرة واحدة، ويصلك مرسل خلال دقائق",roleRest:"📦 صاحب طلب",roleDrv:"🛵 مرسل",loading:"جارٍ الاتصال…",
   noDb:"تعذّر الاتصال بالخادم. تحقّق من الإنترنت وحاول مرة أخرى.",slow:"الاتصال بطيء، قد لا تكون البيانات محدّثة.",
   noWrite:"لا تملك صلاحية النشر.",
-  newOrder:"📢 طلب توصيل جديد",fRest:"اسم صاحب الطلب (مطعم، متجر أو شخص)",fFrom:"عنوان الاستلام",fTo:"عنوان التسليم",fTime:"ساعة الجاهزية",fPrice:"أجرة التوصيل (₪)",
+  newOrder:"📢 طلب توصيل جديد",fRest:"اسم صاحب الطلب (مطعم، متجر أو شخص)",senderType:"نوع صاحب الطلب",typeIndividual:"شخص خاص",typeRestaurant:"مطعم",typeShop:"متجر",privateName:"اسمك (خاص)",restaurantName:"اسم المطعم",shopName:"اسم المتجر",businessHint:"سيظهر الاسم التجاري للمرسلين قبل قبول الطلب.",fFrom:"عنوان الاستلام",fTo:"عنوان التسليم",fTime:"ساعة الجاهزية",fPrice:"أجرة التوصيل (₪)",
   fPhone:"رقم للتواصل",fCash:"مبلغ للتحصيل (₪)",fNotes:"ملاحظات",send:"📢 أرسل لجميع المرسلين",sending:"جارٍ الإرسال…",
   myOrders:"طلباتي",liveTxt:"مباشر",openOrders:"طلبات بانتظار مرسل",myJobs:"الطلبات التي قبلتها",
   soundOn:"🔔 اضغط هنا لتفعيل تنبيه الطلبات الجديدة",soundIsOn:"🔔 التنبيه الصوتي مفعّل لكل طلب جديد",
@@ -628,7 +632,7 @@ const L={
  he:{pushBtn:"🔔 הפעל התראות גם כשהאפליקציה סגורה",pushOk:"✅ ההתראות פועלות",pushDenied:"ההתראות חסומות. אפשר אותן בהגדרות הטלפון.",pushNo:"הטלפון או הדפדפן לא תומכים בהתראות. באייפון: הוסף קודם את האפליקציה למסך הבית.",pushKey:"ההתראות עדיין לא הוגדרו (vapidKey בקובץ firebase-config.js).",noConfig:"עדיין לא הוגדרו פרטי Firebase. פתח את firebase-config.js והדבק את הגדרות הפרויקט שלך (ראה README).",pTitle:"שלום! ספר לנו מי אתה",pName:"השם שלך",pPhone:"מספר הטלפון שלך",pSave:"יאללה מתחילים",edit:"עריכה",hello:"שלום",tag:"כותבים את המשלוח פעם אחת, ותוך דקה יש שליח",roleRest:"📦 אני שולח",roleDrv:"🛵 אני שליח",loading:"מתחבר…",
   noDb:"אין חיבור לשרת. בדוק את האינטרנט ונסה שוב.",slow:"החיבור איטי… ייתכן שהמידע לא מעודכן.",
   noWrite:"יש לך הרשאת צפייה בלבד. בקש מבעל הדף הרשאת Editor כדי לפרסם או לקבל הזמנות.",
-  newOrder:"📢 הזמנת משלוח חדשה",fRest:"שם השולח (מסעדה, חנות או אדם פרטי)",fFrom:"מאיפה (כתובת איסוף)",fTo:"לאן (כתובת מסירה)",fTime:"באיזו שעה מוכן לאיסוף",fPrice:"כמה משלמים לשליח (₪)",
+  newOrder:"📢 הזמנת משלוח חדשה",fRest:"שם השולח (מסעדה, חנות או אדם פרטי)",senderType:"סוג השולח",typeIndividual:"אדם פרטי",typeRestaurant:"מסעדה",typeShop:"חנות",privateName:"השם שלך (פרטי)",restaurantName:"שם המסעדה",shopName:"שם החנות",businessHint:"שם העסק יוצג לשליחים לפני קבלת המשלוח.",fFrom:"מאיפה (כתובת איסוף)",fTo:"לאן (כתובת מסירה)",fTime:"באיזו שעה מוכן לאיסוף",fPrice:"כמה משלמים לשליח (₪)",
   fPhone:"טלפון ליצירת קשר",fCash:"מזומן לגבות במסירה (₪)",fNotes:"הערות",send:"📢 שלח לכל השליחים",sending:"שולח…",
   myOrders:"ההזמנות שלי",liveTxt:"בשידור חי",openOrders:"הזמנות שמחכות לשליח",myJobs:"הזמנות שקיבלתי",
   soundOn:"🔔 לחץ כאן כדי להפעיל צליל להזמנות חדשות",soundIsOn:"🔔 הצליל פועל, יצלצל עם כל הזמנה חדשה",
@@ -674,8 +678,8 @@ const geoCache={};
 async function geo(q){q=(q||'').trim();if(!q)return null;if(q in geoCache)return geoCache[q];
   if(window.__mockGeo)return geoCache[q]=window.__mockGeo(q);
   try{const c=new AbortController();setTimeout(()=>c.abort(),5000);
-    const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=il,ps&accept-language='+LANG+'&q='+encodeURIComponent(q),{signal:c.signal});
-    const j=await r.json();return geoCache[q]=j[0]?{lat:+j[0].lat,lng:+j[0].lon}:null;}catch(e){return null;}}
+    const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=1&countrycodes=il,ps&accept-language='+LANG+'&q='+encodeURIComponent(q),{signal:c.signal});
+    const j=await r.json();return geoCache[q]=j[0]?{lat:+j[0].lat,lng:+j[0].lon,area:(j[0].address?.city||j[0].address?.town||j[0].address?.village||j[0].address?.municipality||j[0].address?.county||'')}:null;}catch(e){return null;}}
 const starTxt=r=>r&&r.count?`<span class="stars">⭐ ${r.avg.toFixed(1)}</span> <span class="mini">(${r.count})</span>`:'';
 function loadRating(uid) {
   if (!api || !api.listenRating || !uid || ratings[uid]) return;
@@ -708,16 +712,25 @@ const gmaps=o=>'https://www.google.com/maps/dir/?api=1&origin='+encodeURICompone
 const waze=o=>'https://waze.com/ul?q='+encodeURIComponent(o.from)+'&navigate=yes';
 const stTxt={open:'stOpen',taken:'stTaken',picked:'stPicked',delivered:'stDelivered',cancelled:'stCancelled'};
 
-const waShare=o=>'https://wa.me/?text='+encodeURIComponent(T('waTitle')+(o.rest?' | '+o.rest:'')+'\n📍 '+T('waFrom')+' '+o.from+'\n🏁 '+T('waTo')+' '+o.to+'\n💰 ₪'+o.price+(+o.cash?' · 💵 '+T('collect')+' ₪'+o.cash:'')+'\n⏰ '+T('ready')+' '+o.time+(o.km?'\n🛣️ '+T('about')+' '+o.km+' '+T('km'):'')+'\n\n'+T('waTake')+'\n'+location.origin+'/?role=drv&o='+o.id);
+// Public business name only; never fall back to the private sender name.
+const publicBusiness=o=>['restaurant','shop'].includes(o.senderType)&&typeof o.businessName==='string'&&o.businessName.trim()? (o.senderType==='restaurant'?'🍔 ':'🏪 ')+o.businessName.trim():'';
+function syncSenderType(){const type=$('fSenderType').value;const key=type==='restaurant'?'restaurantName':type==='shop'?'shopName':'privateName';$('fRestLabel').dataset.t=key;$('fRestLabel').textContent=T(key);$('businessHint').hidden=type==='individual';}
+$('fSenderType').addEventListener('change',()=>{$('fRest').value='';syncSenderType();});
+const areaUnknown=()=>({ar:'المنطقة غير محددة',he:'אזור לא ידוע',en:'Area unavailable'}[LANG]);
+const areaLabel=a=>a||areaUnknown();
+const areaPoints=new Map();
+function areaPoint(a){if(!a)return null;if(!areaPoints.has(a)){areaPoints.set(a,null);geo(a).then(p=>{if(p){areaPoints.set(a,p);render();}});}return areaPoints.get(a);}
+const waShare=o=>'https://wa.me/?text='+encodeURIComponent(T('waTitle')+(publicBusiness(o)?'\n'+publicBusiness(o):'')+'\n📍 '+T('waFrom')+' '+areaLabel(o.fromArea)+'\n🏁 '+T('waTo')+' '+areaLabel(o.toArea)+'\n💰 ₪'+o.price+(+o.cash?' · 💵 '+T('collect')+' ₪'+o.cash:'')+'\n⏰ '+T('ready')+' '+o.time+(o.km?'\n🛣️ '+T('about')+' '+o.km+' '+T('km'):'')+'\n\n'+T('waTake')+'\n'+location.origin+'/?role=drv&o='+o.id);
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
 function dayTxt(day){if(!day||day===today())return '';const t=new Date(today());const d=new Date(day);const diff=Math.round((d-t)/864e5);
   if(diff===1)return T('tomorrow');if(diff<0)return '';return d.toLocaleDateString(LANG==='he'?'he-IL':LANG==='en'?'en-GB':'ar',{weekday:'long',day:'numeric',month:'numeric'});}
 const sRatings={};function loadSRating(uid){if(!api||!api.senderRating||!uid||sRatings[uid])return;sRatings[uid]={avg:0,count:0};api.senderRating(uid).then(r=>{sRatings[uid]=r;render();}).catch(()=>{});}
 function card(o,mode){
+  if(mode==='open')o={...o,rest:publicBusiness(o)||T('waTitle'),from:areaLabel(o.fromArea),to:areaLabel(o.toArea),notes:'',fromGeo:areaPoint(o.fromArea)};
   const st=`<span class="st ${o.status}">${T(stTxt[o.status]||'stOpen')}</span>`;
   let acts='';
   if(mode==='open'){loadSRating(o.by);}
-  if(mode==='open')acts=(sRatings[o.by]&&sRatings[o.by].count?`<div class="mini" style="margin:6px 0">${T('senderRating')} ${starTxt(sRatings[o.by])}</div>`:'')+`<div class="acts"><button class="btn ok" data-take="${o.id}" ${canWrite&&me?'':'disabled'}>${T('accept')}</button><a class="btn ghost" href="${gmaps(o)}" target="_blank" rel="noopener">${T('map')}</a></div><button class="rep" data-report="${o.id}">${T('report')}</button>`;
+  if(mode==='open')acts=(sRatings[o.by]&&sRatings[o.by].count?`<div class="mini" style="margin:6px 0">${T('senderRating')} ${starTxt(sRatings[o.by])}</div>`:'')+`<div class="acts"><button class="btn ok" data-take="${o.id}" ${canWrite&&me&&o.by!==me?'':'disabled'}>${T('accept')}</button></div><button class="rep" data-report="${o.id}">${T('report')}</button>`;
   else if(mode==='job'&&o.status==='cancelled'){acts=`<div class="notes">❌ ${T('cancelledBy')}${o.cancelReason?': '+esc(o.cancelReason):''}</div>`;}
   else if(mode==='job'){
     acts=`<div class="acts"><a class="btn ghost" href="${o.status==='taken'?waze(o):'https://waze.com/ul?q='+encodeURIComponent(o.to)+'&navigate=yes'}" target="_blank" rel="noopener">🧭 ${T('waze')}</a><a class="btn ghost" href="${gmaps(o)}" target="_blank" rel="noopener">${T('map')}</a></div>`;
@@ -744,14 +757,14 @@ function card(o,mode){
   return `<div id="ord-${o.id}" class="order ${mode==='open'&&!seen.has(o.id)&&!first?'new':''}">
     <div class="orow"><div><div class="rname">${esc(o.rest)}</div><div style="margin-top:4px">${st}</div></div><div class="price">₪${esc(o.price)}<small>${T('forDrv')}</small></div></div>
     <ul class="route"><li><i></i><div>${esc(o.from)}</div></li><li><i></i><div>${esc(o.to)}</div></li></ul>
-    <div class="meta">${dayTxt(o.day)?`<span class="tag cash">📅 ${esc(dayTxt(o.day))}</span>`:''}<span class="tag time">⏰ ${T('ready')} ${esc(o.time)}</span>${+o.cash?`<span class="tag cash">💵 ${T('collect')} ₪${esc(o.cash)}</span>`:''}${C(o).phone&&mode!=='open'?`<a class="tag" href="tel:${esc(C(o).phone)}" dir="ltr">📞 ${esc(C(o).phone)}</a>`:''}${o.km?`<span class="tag">🛣️ ${T('trip')} ${T('about')} ${esc(o.km)} ${T('km')}</span>`:''}${mode==='open'&&myPos&&o.fromGeo?`<span class="tag time">📍 ${Math.round(distKm(myPos,o.fromGeo)*10)/10} ${T('km')} ${T('far')}</span>`:''}<span class="tag">🕒 ${ago(o.createdAt)}</span></div>
+    <div class="meta">${dayTxt(o.day)?`<span class="tag cash">📅 ${esc(dayTxt(o.day))}</span>`:''}<span class="tag time">⏰ ${T('ready')} ${esc(o.time)}</span>${+o.cash?`<span class="tag cash">💵 ${T('collect')} ₪${esc(o.cash)}</span>`:''}${C(o).phone&&mode!=='open'?`<a class="tag" href="tel:${esc(C(o).phone)}" dir="ltr">📞 ${esc(C(o).phone)}</a>`:''}${o.km?`<span class="tag">🛣️ ${T('trip')} ${T('about')} ${esc(o.km)} ${T('km')}</span>`:''}${mode==='open'&&myPos&&o.fromGeo?`<span class="tag time">📍 ${Math.round(distKm(myPos,o.fromGeo))} ${T('km')} ${T('far')}</span>`:''}<span class="tag">🕒 ${ago(o.createdAt)}</span></div>
     ${o.notes?`<div class="notes">📝 ${esc(o.notes)}</div>`:''}${acts}</div>`;
 }
 function render(){
   if(!$('myList'))return;
   const all=allOrders();
   const mine=all.filter(o=>o.by===me);
-  let open=all.filter(o=>o.status==='open');
+  let open=all.filter(o=>o.status==='open'&&o.by!==me).map(o=>({...o,rest:publicBusiness(o)||T('waTitle'),from:areaLabel(o.fromArea),to:areaLabel(o.toArea),notes:'',fromGeo:areaPoint(o.fromArea)}));
   if(myPos){open=open.map(o=>({o,d:o.fromGeo?distKm(myPos,o.fromGeo):1e9})).filter(x=>!radius||x.d<=radius).sort((a,b)=>a.d-b.d).map(x=>x.o);}
   const jobs=all.filter(o=>o.courier===me&&o.status!=='delivered'&&(o.status!=='cancelled'||Date.now()-(o.cancelledAt||0)<30*60000));
   const done=all.filter(o=>o.courier===me&&o.status==='delivered').sort((a,b)=>(b.deliveredAt||0)-(a.deliveredAt||0));
@@ -835,15 +848,16 @@ document.addEventListener('click',async e=>{
 });
 $('form').addEventListener('submit',async e=>{e.preventDefault();unlock();if(!api||!me)return;if(needVerify())return;
   const v=id=>$(id).value.trim();const b=$('send');b.disabled=true;b.textContent=T('sending');
-  try{saveAddr(v('fFrom'));saveAddr(v('fTo'));try{localStorage.setItem('shlihli-rest',v('fRest'));localStorage.setItem('shlihli-from',v('fFrom'));}catch(_){}
+  try{saveAddr(v('fFrom'));saveAddr(v('fTo'));try{localStorage.setItem('shlihli-rest',v('fRest'));localStorage.setItem('dakka-sender-type',v('fSenderType'));localStorage.setItem('shlihli-from',v('fFrom'));}catch(_){}
     const [fg,tg]=await Promise.all([geo(v('fFrom')),geo(v('fTo'))]);
-    const r=await api.add({rest:v('fRest'),from:v('fFrom'),to:v('fTo'),time:v('fTime'),day:v('fDay')||today(),price:Math.round(+v('fPrice')),cash:Math.round(+v('fCash')||0),
-      notes:v('fNotes'),status:'open',by:me,byName:profile.name,courier:null,createdAt:Date.now(),fromGeo:fg||null,toGeo:tg||null,km:roadKm(fg,tg)},{phone:v('fPhone')||profile.phone});
+    const r=await api.add({senderType:v('fSenderType'),businessName:v('fSenderType')==='individual'?'':v('fRest'),rest:v('fRest'),from:v('fFrom'),to:v('fTo'),time:v('fTime'),day:v('fDay')||today(),price:Math.round(+v('fPrice')),cash:Math.round(+v('fCash')||0),
+      notes:v('fNotes'),status:'open',by:me,byName:profile.name,courier:null,createdAt:Date.now(),fromArea:fg?.area||'',toArea:tg?.area||'',fromGeo:fg?{lat:fg.lat,lng:fg.lng}:null,toGeo:tg?{lat:tg.lat,lng:tg.lng}:null,km:roadKm(fg,tg)},{phone:v('fPhone')||profile.phone});
     if(r&&r.id)codes[r.id]=r.code;
     ['fTo','fPrice','fCash','fNotes','fPhone'].forEach(id=>$(id).value='');$('hint').classList.add('hide');toast(T('sent'));try{if(api.enablePush&&'Notification'in window&&Notification.permission!=='denied')api.enablePush(false).catch(()=>{});}catch(_){}}
   catch(err){console.error(err);toast(T('errSend'));}
   b.disabled=false;b.textContent=T('send');});
-try{$('fRest').value=localStorage.getItem('shlihli-rest')||'';$('fFrom').value=localStorage.getItem('shlihli-from')||'';}catch(e){}
+try{const savedType=localStorage.getItem('dakka-sender-type');$('fSenderType').value=['restaurant','shop','individual'].includes(savedType)?savedType:'individual';$('fRest').value=localStorage.getItem('shlihli-rest')||'';$('fFrom').value=localStorage.getItem('shlihli-from')||'';}catch(e){}
+syncSenderType();
 (function(){$('fDay').value=today();$('fDay').min=today();})();
 (function(){const d=new Date(Date.now()+20*60000);$('fTime').value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');})();
 
@@ -877,7 +891,7 @@ let addrs=[];try{addrs=JSON.parse(localStorage.getItem('dakka-addrs'))||[];}catc
 function fillAddrs(){$('dlAddr').innerHTML=addrs.map(a=>`<option value="${esc(a)}"></option>`).join('');}
 function saveAddr(a){a=(a||'').trim();if(!a)return;addrs=[a,...addrs.filter(x=>x!==a)].slice(0,15);try{localStorage.setItem('dakka-addrs',JSON.stringify(addrs));}catch(e){}fillAddrs();}
 fillAddrs();
-function reorder(o){$('fRest').value=o.rest||'';$('fFrom').value=o.from||'';$('fTo').value=o.to||'';$('fPrice').value=o.price||'';$('fCash').value=o.cash||'';$('fNotes').value=o.notes||'';
+function reorder(o){$('fSenderType').value=['restaurant','shop'].includes(o.senderType)?o.senderType:'individual';syncSenderType();$('fRest').value=o.rest||o.businessName||'';$('fFrom').value=o.from||'';$('fTo').value=o.to||'';$('fPrice').value=o.price||'';$('fCash').value=o.cash||'';$('fNotes').value=o.notes||'';
   $('fDay').value=today();const d=new Date(Date.now()+20*60000);$('fTime').value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
   $('form').scrollIntoView({behavior:'smooth',block:'start'});toast(T('reorderOk'));}
 let posWatch=null;
