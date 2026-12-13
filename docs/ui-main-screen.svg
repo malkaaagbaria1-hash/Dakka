@@ -1,0 +1,241 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1260" height="940" viewBox="0 0 1260 940" font-family="Rubik, Assistant, Arial, sans-serif">
+  <title>Dakka – סקיצת המסך הראשי</title>
+  <defs>
+    <style>
+      .ink{fill:#101c10}.muted{fill:#5d6b5c}.accent{fill:#477500}
+      .t10{font-size:10px}.t11{font-size:11px}.t12{font-size:12px}.t13{font-size:13px}.t14{font-size:14px}.t16{font-size:16px}.t18{font-size:18px}.t22{font-size:22px}
+      .b{font-weight:700}.bb{font-weight:800}
+      .card{fill:#ffffff;stroke:#dfe5dc;stroke-width:1}
+      .field{fill:#f4f7f2;stroke:#a1aba0;stroke-width:1}
+    </style>
+    <clipPath id="clipA"><rect x="0" y="0" width="340" height="700" rx="30"/></clipPath>
+  </defs>
+
+  <rect width="1260" height="940" fill="#f6f8f4"/>
+
+  <g direction="rtl" text-anchor="start">
+    <text x="1230" y="44" class="ink t22 bb">Dakka – סקיצת המסך הראשי</text>
+    <text x="1230" y="70" class="muted t13">מבוססת על המימוש בענף main (Dakka 2.0, Firebase Spark) · נתונים פיקטיביים · המסך הראשי: "משלוחים פנויים" של השליח</text>
+  </g>
+
+  <!-- ===================== Phone 1: Courier main screen ===================== -->
+  <g transform="translate(880,100)">
+    <rect x="-6" y="-6" width="352" height="712" rx="36" fill="#101c10"/>
+    <g clip-path="url(#clipA)">
+      <rect width="340" height="700" fill="#f4f7f2"/>
+      <!-- header -->
+      <rect width="340" height="64" fill="#101c10"/>
+      <text x="20" y="40" fill="#A3FF12" class="t22 bb">Dakka</text>
+      <circle cx="306" cy="33" r="14" fill="#25331f"/>
+      <text x="306" y="38" text-anchor="middle" fill="#A3FF12" class="t13">🔔</text>
+      <g direction="rtl" text-anchor="start">
+        <!-- availability -->
+        <rect x="14" y="76" width="312" height="40" rx="12" class="card"/>
+        <text x="314" y="101" class="ink t14 b">זמין לעבודה</text>
+        <rect x="26" y="86" width="44" height="22" rx="11" fill="#A3FF12"/>
+        <circle cx="58" cy="97" r="8" fill="#ffffff"/>
+        <!-- online pill -->
+        <rect x="14" y="124" width="312" height="30" rx="10" fill="#e8f4d8"/>
+        <circle cx="308" cy="139" r="4.5" fill="#477500"/>
+        <text x="298" y="144" class="accent t12 b">4 שליחים מחוברים כעת</text>
+        <!-- map -->
+        <rect x="14" y="162" width="312" height="104" rx="14" fill="#e3eadf"/>
+        <path d="M14 222 Q 90 190 170 214 T 326 200" stroke="#cfd8ca" stroke-width="7" fill="none"/>
+        <path d="M120 162 L 150 266" stroke="#cfd8ca" stroke-width="5"/>
+        <circle cx="236" cy="214" r="7" fill="#e2304a" stroke="#fff" stroke-width="2.5"/>
+        <path d="M100 196 l8 -16 a9 9 0 1 0 -16 0 z" fill="#477500"/>
+        <path d="M188 246 l8 -16 a9 9 0 1 0 -16 0 z" fill="#477500"/>
+        <text x="318" y="258" class="muted t10">המיקום שלך · משלוחים פתוחים</text>
+        <!-- section title -->
+        <text x="320" y="292" class="ink t16 bb">הזמנות שמחכות לשליח</text>
+        <circle cx="72" cy="287" r="4" fill="#12c79a"/>
+        <text x="64" y="292" class="accent t11 b">בשידור חי</text>
+        <!-- search + chips -->
+        <rect x="104" y="302" width="222" height="32" rx="10" class="field"/>
+        <text x="314" y="323" class="muted t12">🔍 חיפוש לפי שם, מחיר…</text>
+        <rect x="14" y="302" width="82" height="32" rx="10" class="card"/>
+        <text x="86" y="323" class="ink t12 b">⚙ מסננים</text>
+        <rect x="208" y="342" width="118" height="26" rx="13" fill="#101c10"/>
+        <text x="318" y="360" fill="#A3FF12" class="t11 b">📍 המיקום שלי</text>
+        <rect x="146" y="342" width="56" height="26" rx="13" class="card"/>
+        <text x="194" y="360" class="ink t11">5 ק"מ</text>
+        <rect x="80" y="342" width="60" height="26" rx="13" fill="#e8f4d8" stroke="#477500"/>
+        <text x="132" y="360" class="accent t11 b">15 ק"מ</text>
+        <rect x="20" y="342" width="54" height="26" rx="13" class="card"/>
+        <text x="64" y="360" class="ink t11">הכל</text>
+        <!-- order card 1 -->
+        <rect x="14" y="378" width="312" height="148" rx="16" class="card"/>
+        <text x="312" y="404" class="ink t16 bb">פיצה הכרמל</text>
+        <text x="28" y="406" text-anchor="start" direction="ltr" class="accent t22 bb">₪35</text>
+        <rect x="222" y="414" width="90" height="22" rx="8" fill="#f4f7f2"/>
+        <text x="306" y="429" class="ink t11">🕒 היום 18:30</text>
+        <rect x="120" y="414" width="96" height="22" rx="8" fill="#f4f7f2"/>
+        <text x="210" y="429" class="ink t11">📍 2.1 ק"מ ממך</text>
+        <rect x="30" y="414" width="84" height="22" rx="8" fill="#f4f7f2"/>
+        <text x="108" y="429" class="ink t11">🛣 בערך 4 ק"מ</text>
+        <text x="312" y="456" class="muted t11">🔒 כתובת מדויקת וטלפון יוצגו רק לאחר הקבלה</text>
+        <rect x="28" y="468" width="284" height="38" rx="12" fill="#A3FF12"/>
+        <text x="170" y="492" text-anchor="middle" class="ink t14 bb">✅ אני לוקח</text>
+        <text x="312" y="520" class="muted t10">🚩 דיווח</text>
+        <!-- order card 2 -->
+        <rect x="14" y="534" width="312" height="80" rx="16" class="card"/>
+        <text x="312" y="560" class="ink t16 bb">פרחי הגפן</text>
+        <text x="28" y="562" text-anchor="start" direction="ltr" class="accent t22 bb">₪25</text>
+        <rect x="222" y="572" width="90" height="22" rx="8" fill="#f4f7f2"/>
+        <text x="306" y="587" class="ink t11">🕒 היום 19:00</text>
+        <rect x="120" y="572" width="96" height="22" rx="8" fill="#f4f7f2"/>
+        <text x="210" y="587" class="ink t11">📍 3.4 ק"מ ממך</text>
+        <!-- bottom nav -->
+        <rect x="0" y="632" width="340" height="68" fill="#ffffff" stroke="#dfe5dc"/>
+        <rect x="200" y="640" width="72" height="44" rx="12" fill="#e8f4d8"/>
+      </g>
+      <g text-anchor="middle" class="t10">
+        <text x="304" y="676" class="muted">בית</text>
+        <text x="236" y="676" class="accent b">משלוחים פנויים</text>
+        <text x="168" y="676" class="muted">פעילים</text>
+        <text x="104" y="676" class="muted">הכנסות</text>
+        <text x="40" y="676" class="muted">עוד</text>
+        <text x="304" y="660" class="t14">⌂</text>
+        <text x="236" y="660" class="t14">📦</text>
+        <text x="168" y="660" class="t14">🛵</text>
+        <text x="104" y="660" class="t14">₪</text>
+        <text x="40" y="660" class="t14">⋯</text>
+      </g>
+    </g>
+    <g direction="rtl" text-anchor="start">
+      <text x="340" y="738" class="ink t14 bb">① המסך הראשי – משלוחים פנויים (שליח)</text>
+      <text x="340" y="758" class="muted t12">US-03 צפייה וקבלה · US-14 התראה · עדכון בזמן אמת (Observer)</text>
+      <text x="340" y="776" class="muted t12">קבלה אטומית (Transaction) · פרטים פרטיים מוסתרים עד הקבלה</text>
+    </g>
+  </g>
+
+  <!-- ===================== Phone 2: Sender – new delivery ===================== -->
+  <g transform="translate(460,100)">
+    <rect x="-6" y="-6" width="352" height="712" rx="36" fill="#101c10"/>
+    <g clip-path="url(#clipA)">
+      <rect width="340" height="700" fill="#f4f7f2"/>
+      <rect width="340" height="64" fill="#101c10"/>
+      <text x="20" y="40" fill="#A3FF12" class="t22 bb">Dakka</text>
+      <g direction="rtl" text-anchor="start">
+        <text x="320" y="96" class="ink t18 bb">משלוח חדש</text>
+        <text x="320" y="124" class="ink t12 b">מאיפה (כתובת איסוף)</text>
+        <rect x="14" y="132" width="312" height="36" rx="10" class="field"/>
+        <text x="312" y="155" class="ink t13">רחוב הרצל 10, חיפה</text>
+        <text x="320" y="190" class="ink t12 b">לאן (כתובת מסירה)</text>
+        <rect x="14" y="198" width="312" height="36" rx="10" class="field"/>
+        <text x="312" y="221" class="ink t13">שדרות בן גוריון 5, חיפה</text>
+        <text x="320" y="256" class="ink t12 b">באיזו שעה מוכן לאיסוף</text>
+        <rect x="174" y="264" width="152" height="36" rx="10" class="field"/>
+        <text x="312" y="287" class="ink t13">📅 היום</text>
+        <rect x="14" y="264" width="152" height="36" rx="10" class="field"/>
+        <text x="152" y="287" class="ink t13">🕒 18:30</text>
+        <text x="320" y="322" class="ink t12 b">כמה משלמים לשליח (₪)</text>
+        <rect x="14" y="330" width="312" height="36" rx="10" class="field"/>
+        <text x="312" y="353" class="ink t13">30</text>
+        <!-- price hint -->
+        <rect x="14" y="374" width="312" height="62" rx="12" fill="#fff8e6" stroke="#f0d98a"/>
+        <text x="312" y="398" class="ink t13 b">💡 מחיר מוצע: ₪30 · בערך 4 ק"מ</text>
+        <text x="312" y="420" class="muted t11">מחיר מקובל למרחק הזה: 25–40 ₪</text>
+        <rect x="24" y="389" width="64" height="30" rx="9" fill="#101c10"/>
+        <text x="80" y="409" fill="#ffffff" class="t12 b">השתמש</text>
+        <text x="320" y="460" class="ink t12 b">הערות</text>
+        <rect x="14" y="468" width="312" height="54" rx="10" class="field"/>
+        <text x="312" y="490" class="muted t12">קומה 2, להתקשר בהגעה</text>
+        <text x="312" y="540" class="muted t11">🔒 הכתובות, הטלפון וההערות נשמרים במסמך פרטי</text>
+        <rect x="14" y="552" width="312" height="48" rx="16" fill="#A3FF12"/>
+        <text x="170" y="582" text-anchor="middle" class="ink t16 bb">📢 שלח לכל השליחים</text>
+        <rect x="0" y="632" width="340" height="68" fill="#ffffff" stroke="#dfe5dc"/>
+        <rect x="190" y="640" width="80" height="44" rx="12" fill="#e8f4d8"/>
+      </g>
+      <g text-anchor="middle" class="t10">
+        <text x="300" y="676" class="muted">בית</text>
+        <text x="230" y="676" class="accent b">משלוח חדש</text>
+        <text x="150" y="676" class="muted">המשלוחים שלי</text>
+        <text x="50" y="676" class="muted">עוד</text>
+        <text x="300" y="660" class="t14">⌂</text>
+        <text x="230" y="660" class="t14">＋</text>
+        <text x="150" y="660" class="t14">📋</text>
+        <text x="50" y="660" class="t14">⋯</text>
+      </g>
+    </g>
+    <g direction="rtl" text-anchor="start">
+      <text x="340" y="738" class="ink t14 bb">② פרסום משלוח (שולח) – הסיפור המרכזי</text>
+      <text x="340" y="758" class="muted t12">US-02 פרסום · US-04 המלצת מחיר לפי מרחק</text>
+      <text x="340" y="776" class="muted t12">שדות חובה · מחיר 1 ומעלה · פרטים פרטיים במסמך נפרד</text>
+    </g>
+  </g>
+
+  <!-- ===================== Phone 3: Sender – tracking & completion ===================== -->
+  <g transform="translate(40,100)">
+    <rect x="-6" y="-6" width="352" height="712" rx="36" fill="#101c10"/>
+    <g clip-path="url(#clipA)">
+      <rect width="340" height="700" fill="#f4f7f2"/>
+      <rect width="340" height="64" fill="#101c10"/>
+      <text x="20" y="40" fill="#A3FF12" class="t22 bb">Dakka</text>
+      <g direction="rtl" text-anchor="start">
+        <text x="320" y="96" class="ink t18 bb">המשלוחים שלי</text>
+        <rect x="14" y="108" width="312" height="470" rx="16" class="card"/>
+        <text x="312" y="134" class="ink t14 bb">הרצל 10 ← בן גוריון 5</text>
+        <text x="28" y="136" text-anchor="start" direction="ltr" class="accent t18 bb">₪30</text>
+        <!-- progress -->
+        <line x1="44" y1="166" x2="296" y2="166" stroke="#dfe5dc" stroke-width="4"/>
+        <line x1="128" y1="166" x2="296" y2="166" stroke="#477500" stroke-width="4"/>
+        <circle cx="296" cy="166" r="9" fill="#477500"/>
+        <circle cx="212" cy="166" r="9" fill="#477500"/>
+        <circle cx="128" cy="166" r="11" fill="#A3FF12" stroke="#477500" stroke-width="3"/>
+        <circle cx="44" cy="166" r="9" fill="#dfe5dc"/>
+      </g>
+      <g text-anchor="middle" class="t11">
+        <text x="296" y="194" class="ink">פורסם</text>
+        <text x="212" y="194" class="ink">נלקח</text>
+        <text x="128" y="194" class="accent b">נאסף</text>
+        <text x="44" y="194" class="muted">נמסר</text>
+      </g>
+      <g direction="rtl" text-anchor="start">
+        <!-- mini map -->
+        <rect x="28" y="208" width="284" height="110" rx="12" fill="#e3eadf"/>
+        <path d="M40 290 Q 120 230 200 262 T 300 236" stroke="#477500" stroke-width="3" stroke-dasharray="6 5" fill="none"/>
+        <circle cx="196" cy="260" r="10" fill="#101c10"/>
+        <text x="196" y="265" text-anchor="middle" class="t11">🛵</text>
+        <text x="300" y="310" class="muted t10">מיקום השליח בזמן אמת</text>
+        <text x="312" y="342" class="ink t13">השליח: יוסי · ⭐ 4.8</text>
+        <rect x="28" y="352" width="136" height="32" rx="10" class="card"/>
+        <text x="152" y="373" class="ink t12 b">💬 צ׳אט</text>
+        <rect x="176" y="352" width="136" height="32" rx="10" class="card"/>
+        <text x="300" y="373" class="ink t12 b">🚩 דיווח</text>
+        <!-- request + confirm -->
+        <rect x="28" y="396" width="284" height="44" rx="12" fill="#e8f4d8"/>
+        <text x="300" y="416" class="accent t12 b">השליח ביקש אישור מסירה</text>
+        <text x="300" y="432" class="muted t11">אשרו רק לאחר שווידאתם שהמשלוח נמסר</text>
+        <rect x="28" y="450" width="284" height="44" rx="14" fill="#A3FF12"/>
+        <text x="170" y="477" text-anchor="middle" class="ink t14 bb">✔ אישור מסירה לאחר בדיקה</text>
+        <!-- confirm dialog hint -->
+        <rect x="40" y="504" width="260" height="60" rx="12" fill="#ffffff" stroke="#101c10" stroke-dasharray="4 3"/>
+        <text x="288" y="528" class="ink t12 b">האם וידאת שהמשלוח נמסר?</text>
+        <text x="288" y="550" class="muted t11">חלון אימות לפני שינוי הסטטוס ל-Delivered</text>
+        <text x="312" y="604" class="muted t11">אצל השליח מוצג: "ממתין לאישור השולח"</text>
+        <rect x="0" y="632" width="340" height="68" fill="#ffffff" stroke="#dfe5dc"/>
+        <rect x="110" y="640" width="80" height="44" rx="12" fill="#e8f4d8"/>
+      </g>
+      <g text-anchor="middle" class="t10">
+        <text x="300" y="676" class="muted">בית</text>
+        <text x="230" y="676" class="muted">משלוח חדש</text>
+        <text x="150" y="676" class="accent b">המשלוחים שלי</text>
+        <text x="50" y="676" class="muted">עוד</text>
+        <text x="300" y="660" class="t14">⌂</text>
+        <text x="230" y="660" class="t14">＋</text>
+        <text x="150" y="660" class="t14">📋</text>
+        <text x="50" y="660" class="t14">⋯</text>
+      </g>
+    </g>
+    <g direction="rtl" text-anchor="start">
+      <text x="340" y="738" class="ink t14 bb">③ מעקב והשלמת מסירה (שולח)</text>
+      <text x="340" y="758" class="muted t12">US-06 מעקב · US-07 בקשת השליח + אישור השולח · US-08 צ׳אט</text>
+      <text x="340" y="776" class="muted t12">מנגנון Firebase Spark הממומש ב-main</text>
+    </g>
+  </g>
+
+  <g direction="rtl" text-anchor="start">
+    <text x="1230" y="922" class="muted t12">סקיצה סכמטית (Wireframe) לפי Dakka 2.0 ב-main: צבע מותג ירוק ניאון (#A3FF12) על רקע כהה. השמות והכתובות פיקטיביים. הסקיצה המלאה של כל המסכים: ui-sketch.png</text>
+  </g>
+</svg>

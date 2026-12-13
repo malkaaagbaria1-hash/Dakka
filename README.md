@@ -1,74 +1,430 @@
-# Dakka | דקה | دقّة
+# Dakka – פלטפורמת משלוחים
 
-A multilingual delivery platform connecting restaurants and independent couriers.
+> **Dakka (דקה) – Every Minute Counts**
+>
+> כותבים את המשלוח פעם אחת, ותוך דקות יש שליח.
+>
+> 🌐 **האפליקציה (גרסה פרוסה קודמת):** https://dakka-app.web.app – הגרסה בענף `main` טרם נפרסה (ראו מדיניות הפריסה בסעיף 8).
 
-![Dakka logo](public/dakka-logo.svg)
+**English:** Dakka is a delivery platform that connects senders (restaurants, shops and individuals) with independent couriers. The platform is built as a PWA using Firebase and supports Arabic, Hebrew and English. The `main` branch runs on the free Firebase Spark plan: the courier requests delivery confirmation and the owning sender confirms it. A cash payment and direct delivery completion mechanism exists in the separate `dakka-payment-system` branch (requires Cloud Functions / Blaze) and is not merged.
 
-**Status:** development / pre-release. [Live site](https://dakka-app.web.app/) (older deployed version); this repository contains an unreleased green redesign and security upgrade.
+---
 
-## Product
-Restaurants create delivery requests; couriers discover nearby jobs and accept one; both parties can track progress and communicate. The PWA supports Arabic, Hebrew and English.
+## 1. הרעיון והצורך
 
-| Role | Capabilities implemented in the candidate |
+Dakka מחברת בין מזמיני משלוחים לבין שליחים עצמאיים באמצעות פלטפורמה מרכזית.
+
+כיום, עסקים ואנשים פרטיים נדרשים לעיתים לחפש שליחים באמצעות שיחות טלפון, הודעות וקבוצות WhatsApp. תהליך זה עלול לגרום לעיכובים, לחוסר ודאות ולבזבוז זמן.
+
+המערכת מאפשרת למזמין לפרסם משלוח, לשליחים לצפות במשלוחים זמינים ולשליח המתאים לקבל את המשלוח ולבצע אותו.
+
+מטרת המערכת היא לייעל את תהליך הזמנת המשלוחים, לשפר את התקשורת בין הצדדים ולאפשר מעקב וניהול של תהליך המשלוח במקום אחד.
+
+## 2. משתמשי המערכת
+
+- **מזמינים (Senders):** מסעדות, חנויות, עסקים ואנשים פרטיים המעוניינים להזמין משלוחים.
+- **שליחים (Couriers):** שליחים עצמאיים המעוניינים לקבל ולבצע משלוחים.
+- **מקבלי משלוחים (Recipients):** מקבלי המשלוח, אשר יכולים לקבל את המשלוח ללא צורך בחשבון במערכת.
+- **מנהלי מערכת (Administrators):** אחראים לניהול משתמשים, דיווחים, חסימות ובקרה על פעילות המערכת.
+
+## 3. מסמכי הגשת אמצע – Midterm Submission
+
+### הצעת הפרויקט
+
+- [הצעת הפרויקט והגדרת היקף המערכת – Project Proposal](docs/01-proposal.md)
+
+### דרישות המערכת
+
+- [מסמך דרישות המערכת – System Requirements](docs/03-requirements.md)
+- [Product Backlog – GitHub Projects](https://github.com/users/malkaaagbaria1-hash/projects/1/views/1)
+
+מסמך הדרישות כולל 15 User Stories, ולכל אחד Acceptance Criteria ובדיקות קבלה בפורמט Given/When/Then, וכן Use Case מרכזי, דרישות לא פונקציונליות ו-Product Backlog עם עדיפויות.
+
+### תכנון המערכת
+
+- [מסמך תכנון המערכת – System Design](docs/04-design.md)
+
+מסמך התכנון כולל ארכיטקטורת מערכת, טבלת מצב מימוש, רכיבים מרכזיים, Design Pattern (Observer), שתי השוואות חלופות תכנון, אבטחת מידע וחלוקת אחריות בין חברי הצוות.
+
+### תרשימי המערכת
+
+- [Use Case Diagram](docs/diagrams/use-case.md)
+- [Class Diagram](docs/diagrams/class-diagram.md)
+- [Sequence Diagram – התהליך הממומש (main, Firebase Spark)](docs/diagrams/sequence-diagram-spark.md)
+- [Sequence Diagram – מסירה ישירה ותשלום במזומן (מתוכנן)](docs/diagrams/sequence-diagram.md)
+- [UI Sketch – המסך הראשי](docs/ui-main-screen.svg)
+- [UI Sketch – כל המסכים](docs/ui-sketch.png)
+
+סקיצות הממשק משמשות להמחשת תכנון חוויית המשתמש. סקיצת המסך הראשי תואמת את המימוש ב-main. הסקיצה המלאה כוללת גם מסכים מתוכננים, כמו מסכי התשלום.
+
+בתרשימים מסומנים בבירור רכיבים **ממומשים** ב-main לעומת רכיבים **מתוכננים**.
+
+### תרומות הצוות ומסמכים נוספים
+
+- [תרומות אישיות של חברי הצוות](docs/team-contributions.md)
+- [ראיות ב-Git וחלוקת אחריות (מסמך התכנון, סעיף 10)](docs/04-design.md#10-חלוקת-החלטות-ומשימות)
+- [שימוש ב-AI ואימות התוצרים (מסמך התכנון, סעיף 11)](docs/04-design.md#11-שימוש-ב-ai-בתכנון-המערכת)
+- [הערות Firebase Spark](docs/SPARK.md) · [רשימת בדיקות לפני שחרור](docs/RELEASE-CHECKLIST.md) · [דרישות שדרוג ומיגרציה](UPGRADE.md) · [סקירה מקורית בעברית](docs/README-he.md)
+
+## 4. תכונות המערכת
+
+### למזמין
+
+- יצירת משלוח הכולל כתובת איסוף ומסירה, יום ושעה, מחיר, סכום לגבייה והערות.
+- מנגנון המלצת מחיר לפי מרחק ואזור.
+- זכירת כתובות וכפתור הזמנה חוזרת.
+- הצגת מספר השליחים הזמינים.
+- שיתוף משלוח ב-WhatsApp.
+- מעקב אחר השליח באמצעות מפה.
+- *(מתוכנן – ענף `dakka-payment-system`)* בחירת אמצעי תשלום בעת פרסום המשלוח, כאשר תשלום במזומן זמין באבטיפוס החדש.
+- *(מתוכנן)* צפייה בפרטי התשלום בהתאם להרשאות.
+- אישור השלמת המסירה לאחר בקשת השליח (מומש ב-main).
+- דיווח על בעיות במסירה.
+- ביטול משלוח לפני איסוף.
+- צ'אט עם השליח.
+- דירוג השליח.
+- תמיכה עתידית בתשלום באמצעות כרטיס אשראי ו-Bit.
+- התראות על שלבי המשלוח.
+
+### לשליח
+
+- ממשק עבודה הכולל מפה, הכנסות, מזומן שנגבה וזמינות לעבודה.
+- הצגת משלוחים זמינים לפי קרבה.
+- קבלת משלוחים ועדכון סטטוס.
+- ניווט באמצעות Waze או Google Maps.
+- היסטוריית משלוחים והכנסות.
+- דירוג המזמין.
+- בקשת אישור מסירה מהשולח לאחר המסירה (מומש ב-main).
+- *(מתוכנן – ענף `dakka-payment-system`)* השלמת המסירה באמצעות לחיצה על כפתור "נמסר", לאחר בדיקת הרשאות השליח ומצב המשלוח בצד השרת.
+- *(מתוכנן)* תיעוד אוטומטי של התשלום במזומן בעת השלמת המסירה, בהתאם לדיווח השליח.
+
+### מערכת התשלומים *(מתוכנן – ענף `dakka-payment-system`, טרם שולב ב-main)*
+
+- בחירת אמצעי תשלום בעת פרסום משלוח.
+- תמיכה בתשלום במזומן באבטיפוס החדש.
+- יצירת רשומת תשלום במצב Pending.
+- שיוך רשומת התשלום למשלוח ולשולח שיצר אותו.
+- שמירת סכום התשלום באגורות ובמטבע ILS.
+- עדכון אטומי של מצב המשלוח ל-Delivered ושל מצב התשלום ל-Paid.
+- שמירת זמן התשלום וזהות השליח שאישר אותו.
+- מניעת רישום כפול של תשלום.
+- הגבלת הגישה לנתוני התשלום בהתאם להרשאות.
+- תמיכה עתידית בסליקה באמצעות כרטיס אשראי ו-Bit, הפקת קבלות וטיפול בהחזרים.
+
+מנגנון התשלומים פותח ונבדק באופן ראשוני בסביבה מקומית בענף `dakka-payment-system`. שילובו הסופי כפוף לאישור הצוות ולבדיקות נוספות.
+
+בתכנון החדש המוצע, השליח משלים את המסירה באמצעות פעולה אחת, ללא צורך באישור נוסף מצד השולח.
+
+תיעוד התשלום במזומן מבוסס על דיווח השליח ואינו מהווה אימות עצמאי של קבלת הכסף.
+
+סכום התשלום עבור שירות המשלוח נפרד מסכום הגבייה עבור המוצרים עצמם.
+
+### תכונות כלליות
+
+- הרשמה והתחברות באמצעות חשבון משתמש.
+- אימות דואר אלקטרוני ושחזור סיסמה.
+- תמיכה בערבית, עברית ואנגלית.
+- מצב יום, לילה ואוטומטי.
+- התקנת האפליקציה במסך הבית באמצעות PWA.
+- לוגו, מיתוג ומסך פתיחה.
+- דף תנאי שימוש ופרטיות.
+- ממשק ניהול הכולל סטטיסטיקות, דיווחים, שליחים פעילים וחסימת משתמשים.
+- חיפוש, מיון וסינון משלוחים.
+- הגדרות נגישות והתאמת גודל הטקסט.
+- שמירת כתובות מועדפות.
+- מרכז התראות ומרכז עזרה רב-לשוני.
+- זיהוי ניתוק מהאינטרנט.
+- הצגת התקדמות שלבי המשלוח.
+- ניתוח הכנסות שבועי, יעדי הכנסה יומיים וייצוא נתונים בפורמט CSV.
+
+התכונות המפורטות מתארות את יכולות המערכת ואת היקף הפיתוח המתוכנן. לא כל התכונות עברו בדיקות מלאות בסביבת הייצור.
+
+## 5. אבטחת מידע ופרטיות
+
+ב-main (Firebase Spark) מנגנוני האבטחה מבוססים על Firebase Authentication ועל Firestore Security Rules. מנגנונים המבוססים על Cloud Functions קיימים בענפים נפרדים ואינם פרוסים בסביבת הייצור. פירוט: [מסמך התכנון, סעיף 7](docs/04-design.md#7-תכנון-אבטחה-ופרטיות).
+
+עקרונות האבטחה של המערכת והתכנון המעודכן כוללים:
+
+- מנגנוני הגבלת גישה לפרטי התקשרות ולמידע פרטי.
+- שימוש ב-Transaction למניעת קבלה כפולה של משלוח.
+- אכיפת הרשאות ומעברי מצב המשלוח בכללי האבטחה של Firestore (מומש); אימות בצד השרת ב-Cloud Functions (מתוכנן).
+- דרישת אימות כתובת הדואר האלקטרוני לצורך ביצוע פעולות מוגנות במערכת.
+- מניעת השלמת מסירה על ידי שליח שאינו משויך למשלוח.
+- מניעת השלמת מסירה לפני איסוף המשלוח.
+- *(מתוכנן)* הגבלת הגישה לרשומות התשלום לשולח בעל המשלוח ולמנהל מערכת מורשה.
+- *(מתוכנן)* מניעת שינוי ישיר של סכום התשלום או מצב התשלום מצד הלקוח.
+- *(מתוכנן)* עדכון אטומי של מצב המסירה והתשלום במזומן.
+- *(מתוכנן)* מניעת רישום כפול של תשלום.
+- מניעת סימון מסירה על ידי השליח עצמו: רק השולח בעל המשלוח מאשר מסירה, ורק לאחר בקשת השליח (מומש ב-main).
+- הגבלת דירוג לפעם אחת עבור משלוח שהושלם.
+- הגבלת פעולות של משתמשים חסומים.
+- הגבלת גישה לממשק הניהול.
+
+בתכנון הקודם פותח מנגנון אימות מסירה באמצעות קוד בן ארבע ספרות והגבלת מספר הניסיונות לחמישה.
+
+מנגנון המסירה הישירה החדש מוצע כחלופה, בכפוף לאישור הצוות ולהשלמת בדיקות האבטחה והאינטגרציה.
+
+### שיפורי אבטחת מידע ופרטיות נתוני המשלוחים
+
+במסגרת בדיקת הרשאות המערכת זוהה צורך בהגנה נוספת על מידע רגיש לפני קבלת משלוח.
+
+התכנון המעודכן כולל:
+
+- הפרדה בין מידע כללי למידע פרטי.
+- הצגת אזורי איסוף ומסירה, מרחק משוער, מחיר וזמן איסוף לפני קבלת משלוח.
+- הסתרת שמות של שולחים פרטיים, כתובות מדויקות, מספרי טלפון והערות פרטיות ממשתמשים שאינם מורשים.
+- הצגת שמות מסעדות וחנויות בהתאם להרשאות.
+- שיפור פרטיות המידע המוצג בהתראות ובשיתוף משלוחים.
+- מתן גישה לפרטים הנדרשים לביצוע המשלוח לשולח בעל המשלוח, לשליח ששויך אליו ולמנהל מערכת מורשה, בהתאם להרשאות.
+- עדכון ובדיקת Firebase Security Rules.
+
+בוצעו שינויי אבטחה ופרטיות ובדיקות מקומיות בחלק מענפי הפיתוח. נדרשות סקירת קוד, בדיקות אבטחה נוספות ואינטגרציה בין השינויים של חברי הצוות, לרבות מנגנון המסירה הישירה והתשלומים החדש.
+
+### אבטחת מערכת התשלומים *(מתוכנן – ענף `dakka-payment-system`)*
+
+פעולות יצירת רשומות תשלום ועדכון מצב התשלום מתבצעות באמצעות לוגיקה בצד השרת.
+
+המערכת נדרשת לבדוק את זהות המשתמש, הרשאותיו, בעלותו על המשלוח או שיוכו אליו, תקינות סכום התשלום ומצב המשלוח.
+
+עדכון מצב המסירה והתשלום במזומן מתבצע באמצעות Transaction אטומית, במטרה למנוע מצב שבו רק אחת מהפעולות מתבצעת.
+
+יצירת המשלוח ויצירת רשומת התשלום מתבצעות בשלב זה כפעולות נפרדות. נדרש להשלים מנגנון התאוששות במקרה של כשל ביצירת רשומת התשלום.
+
+במשלוחים חדשים עם תשלום במזומן נדרשת רשומת תשלום תקינה לפני השלמת המסירה. אכיפת דרישה זו וההבחנה בין משלוחים ישנים למשלוחים חדשים עדיין דורשות השלמת פיתוח ובדיקות.
+
+בשלב הנוכחי המערכת אינה מבצעת סליקה אלקטרונית ואינה שומרת פרטי כרטיסי אשראי.
+
+## 6. טכנולוגיות
+
+| רכיב | טכנולוגיה |
 |---|---|
-| Restaurant | Create and manage own deliveries, tracking, chat, manual delivery confirmation, rating |
-| Courier | Discover eligible jobs, accept, navigate, update status, earnings history |
-| Admin | Dashboard, reports and account blocking |
+| Frontend | HTML, CSS, JavaScript |
+| Backend | Firebase |
+| Database | Cloud Firestore |
+| Authentication | Firebase Authentication |
+| Server-side Logic | Firestore Security Rules (main); Cloud Functions – קוד קיים, לא פרוס ב-Spark |
+| Payment Logic | Firebase Cloud Functions, Firestore Transactions – מתוכנן (ענף נפרד) |
+| Notifications | Firestore Listeners (אפליקציה פתוחה); Firebase Cloud Messaging – Push דורש Blaze |
+| Hosting | Firebase Hosting |
+| Maps | Leaflet, OpenStreetMap |
+| Geocoding | Nominatim |
+| Navigation | Google Maps, Waze |
+| Mobile | PWA, Capacitor |
+| Version Control | Git, GitHub |
+| Project Management | GitHub Projects |
+| Local Testing | Firebase Emulator Suite |
+| System Diagrams | Mermaid |
 
-Payments are manual via Bit; there is no integrated payment gateway. Spark edition: foreground notifications only; courier requests completion and the owning sender verifies delivery manually. Background push and hard deletion are disabled. Account roles are self-selected, not verified business identities.
+## 7. מבנה הפרויקט
 
-## Architecture
-```mermaid
-flowchart TD
-  R[Restaurant PWA] --> D[Firebase client adapter]
-  C[Courier PWA] --> D
-  D --> A[Firebase Authentication]
-  D --> F[Cloud Firestore]
-  F --- S[Security rules]
-  D --> B[Cloud Functions]
-  B --> F
-  B --> N[Firebase Cloud Messaging]
+```
+Dakka/
+├── public/
+│   ├── index.html
+│   ├── db.js
+│   ├── terms.html
+│   ├── firebase-config.js
+│   ├── firebase-messaging-sw.js
+│   ├── manifest.json
+│   ├── dakka-logo.jpg
+│   └── icon files
+├── Dakka-admin/
+├── functions/
+│   └── index.js
+├── docs/
+│   ├── 01-proposal.md
+│   ├── 03-requirements.md
+│   ├── 04-design.md
+│   ├── team-contributions.md
+│   ├── ui-main-screen.svg
+│   ├── ui-sketch.png
+│   ├── SPARK.md
+│   ├── RELEASE-CHECKLIST.md
+│   ├── README-he.md
+│   └── diagrams/
+│       ├── use-case.md
+│       ├── class-diagram.md
+│       ├── sequence-diagram-spark.md
+│       └── sequence-diagram.md
+├── tests/
+│   ├── check-syntax.cjs
+│   └── roles.cjs
+├── .github/workflows/
+├── firestore.rules
+├── firebase.json
+├── capacitor.config.json
+├── package.json
+└── README.md
 ```
 
-## Repository layout
-```text
-public/        PWA, admin UI, Firebase adapter, assets
-functions/     Server functions and migration script
-tests/         Syntax and role-isolation tests
-docs/          Proposal, requirements and design
-.github/       Continuous integration
-firestore.rules  Database access policy
-firebase.json    Hosting and emulator configuration
-UPGRADE.md       Migration and release requirements
-```
+בענף הפיתוח `dakka-payment-system` נוסף הקובץ `functions/payments.js`, האחראי על יצירת רשומות תשלום והשלמת מסירה ותשלום במזומן בצד השרת.
 
-## Local development (no billing required)
-Use Node.js 20, Java and Firebase CLI. From the repository root:
+מבנה הפרויקט עשוי להשתנות בין ענפי הפיתוח בהתאם לשינויים שבוצעו על ידי חברי הצוות.
+
+## 8. הרצה, בדיקות ופריסה
+
+### הרצה מקומית (ללא חיוב)
+
+נדרשים Node.js 20, Java ו-Firebase CLI. מתיקיית השורש:
+
 ```sh
 npm install
 npm test
 firebase emulators:start --only hosting,auth,firestore --project demo-dakka
 ```
-Open http://127.0.0.1:5000. Emulator UI: http://127.0.0.1:4000. Use test accounts only. This configuration does not start Functions; server-side confirmation and push are not validated. Do not use the standalone admin page for local testing because it can connect to the configured real project.
 
-## Testing
+כתובת מקומית: http://127.0.0.1:5000 · ממשק האמולטור: http://127.0.0.1:4000. יש להשתמש בחשבונות בדיקה בלבד. תצורה זו אינה מפעילה Cloud Functions. אין להשתמש בדף הניהול העצמאי (`Dakka-admin/`) לבדיקות מקומיות, כי הוא עלול להתחבר לפרויקט האמיתי.
+
+### בדיקות אוטומטיות
+
 ```sh
-npm install --save-dev @firebase/rules-unit-testing@3 firebase@10
+npm test
 firebase emulators:exec --only firestore --project demo-dakka "node tests/roles.cjs"
 ```
-Syntax checks and role isolation passed on the developer's local machine on December 4, 2026. Full delivery integration, device notifications and production migration remain unverified. Dependency audit warnings require review; do not force major upgrades blindly.
 
-## Deployment policy
-Do not deploy this candidate to production as-is or deploy only its HTML. The upgraded client, rules and Functions are coupled. Production Functions require billing; the current project uses Spark. See [UPGRADE.md](UPGRADE.md) for backup, migration and release checks. A Spark-compatible version or a design-only port onto a verified production baseline is separate work.
+הבדיקות מוגדרות גם ב-GitHub Actions (`.github/workflows/`). בדיקות הקבלה של כל User Story מוגדרות ב[מסמך הדרישות](docs/03-requirements.md) כמפרט בדיקה, ואינן מוצגות כתוצאות שהושגו.
 
-## Documentation
-- [Proposal](docs/01-proposal.md)
-- [Requirements](docs/03-requirements.md)
-- [System design](docs/04-design.md)
-- [Original Hebrew overview](docs/README-he.md)
-- [Release checklist](docs/RELEASE-CHECKLIST.md)
+### מדיניות פריסה
 
-## Team
-Developed collaboratively by the Dakka project team. Repository is private; no license or public redistribution permission is assumed.
+- אין לפרוס את הגרסה הנוכחית לסביבת הייצור ללא גיבוי, מיגרציה ובדיקות. ראו [UPGRADE.md](UPGRADE.md), [docs/SPARK.md](docs/SPARK.md) ו-[docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md).
+- הפרויקט פועל בתוכנית Firebase Spark: **אין לפרוס Cloud Functions**.
+- מנגנון התשלומים (ענף `dakka-payment-system`) דורש Cloud Functions ותוכנית Blaze, ולכן אינו נפרס בשלב זה.
+- פעולות פריסה יבוצעו על ידי חברי צוות מורשים בלבד, לאחר אישור הצוות.
 
-See [Spark deployment notes](docs/SPARK.md) before any production deployment.
+## 9. מצב הפיתוח הנוכחי
+
+המערכת נמצאת בשלב פיתוח אבטיפוס והגשת אמצע. טבלת מצב המימוש המלאה (ממומש ב-main, בענף נפרד, מתוכנן) מופיעה ב[מסמך התכנון, סעיף 2.4](docs/04-design.md#24-מצב-מימוש--main-firebase-spark).
+
+### פיתוח ובדיקות שבוצעו
+
+- פיתוח הגרסה הראשונית של האפליקציה.
+- יצירת ממשקי מזמין ושליח.
+- שיפור עיצוב הממשק וחוויית המשתמש.
+- הוספת לוגו, אייקונים ומסך פתיחה.
+- שיפור שמירת מצב ההתחברות.
+- עדכון דירוגים בזמן אמת.
+- פיתוח מנגנון אימות מסירה מאובטח בצד השרת במסגרת התכנון הקודם.
+- הגבלת ניסיונות הזנת קוד המסירה לחמישה ניסיונות במסגרת התכנון הקודם.
+- שיפור חוקי האבטחה וההרשאות של Firestore.
+- שיפור מנגנון ההתראות וניהול אסימוני FCM.
+- שיפור מנגנון זמינות השליחים.
+- התאמת המערכת לסביבת Firebase Emulator.
+- פיתוח מנגנון המלצת מחיר לפי מרחק ואזור.
+- ביצוע שיפורי אבטחת מידע ופרטיות נתוני המשלוחים.
+- ביצוע בדיקות פרטיות והרשאות בסביבה מקומית.
+- פיתוח ממשק משופר הכולל חיפוש, מיון וסינון משלוחים.
+- הוספת אפשרויות נגישות, ניתוח הכנסות ומרכז התראות.
+- פיתוח זהות חזותית נוספת בצבעי שחור וירוק ניאון בענף main.
+- בדיקות מקומיות של יצירת משלוח, קבלת משלוח ועדכון סטטוס.
+- בדיקת אימות מסירה בסביבה מקומית.
+- בדיקות צ'אט, דירוגים, ביטול משלוחים והכנסות.
+- שיפור הרשאות הגישה לממשק הניהול עבור מנהלי מערכת מורשים.
+- פיתוח מערכת תשלומים במזומן בענף dakka-payment-system.
+- פיתוח מנגנון השלמת מסירה ישירה על ידי השליח.
+- יצירת רשומות תשלום בצד השרת.
+- עדכון אטומי של מצב המסירה והתשלום.
+- ביצוע בדיקות ראשוניות של תשלום במזומן בסביבת Firebase Emulator.
+- הכנת מסמכי הדרישות והתכנון.
+- יצירת תרשימי המערכת וסקיצת ממשק.
+- עדכון מסמכי הפרויקט בהתאם למנגנון התשלומים החדש.
+- עדכון תרשימי Use Case, Class ו-Sequence.
+- עדכון סקיצת ממשק המשתמש והוספת אפשרויות תשלום והשלמת מסירה.
+- עדכון Product Backlog הכולל 27 משימות.
+- הרחבת התמיכה לשני מנהלי מערכת מורשים ומיזוג Pull Request #28.
+- הגדרת תהליך CI ובדיקות אוטומטיות באמצעות GitHub Actions.
+- התאמת המערכת למסלול Firebase Spark בענף main.
+- פיתוח חלופת מסירה המבוססת על בקשת השליח ואישור השולח.
+- הוספת תיעוד הנדסי והנחיות בדיקה לפני פריסה.
+- פיתוח ממשק Dakka 2.0 הכולל ניווט מותאם למחשבים ולמכשירים ניידים.
+- הוספת חיפוש מתקדם, שמירת טיוטות והדרכה אינטראקטיבית למשתמשים.
+- הוספת בדיקות אינטגרציה עבור Firebase.
+- פיתוח שיפורי אבטחה והרשאות נוספים במסגרת Pull Requests #23 ו-#29, שטרם מוזגו.
+- עדכון מסמך התכנון ופירוט התרומות האישיות של חברי הצוות.
+- איחוד מסמכי ההגשה בענף `docs/midterm-submission`: שחזור התרשימים, הבחנה בין ממומש למתוכנן, בדיקות קבלה Given/When/Then, תרשים רצף למנגנון Spark וסקיצת המסך הראשי.
+
+### בתהליך פיתוח או בדיקה
+
+- השלמת בדיקות מנגנון המלצת המחיר.
+- השלמת האינטגרציה של שיפורי פרטיות נתוני המשלוחים והרשאות הגישה.
+- קבלת אישור הצוות למנגנון המסירה הישירה והתשלום במזומן.
+- השלמת בדיקות האבטחה וההרשאות של מערכת התשלומים.
+- טיפול בכשל ביצירת רשומת תשלום לאחר פרסום משלוח.
+- הבחנה בין משלוחים ישנים ללא רשומת תשלום לבין משלוחים חדשים שבהם יצירת הרשומה נכשלה.
+- מניעת השלמת משלוח חדש ללא רשומת תשלום תקינה.
+- בדיקת מניעת רישום כפול של תשלום.
+- התאמת מנגנון התשלומים לסביבת הייצור.
+- בדיקת התאימות בין מנגנון המסירה הקודם למנגנון החדש.
+- בחירת ספק סליקה ומודל העברת תשלומים לשליחים.
+- בדיקות אבטחה ומקביליות נוספות.
+- בדיקת התראות מבוססות מיקום.
+- בדיקת מעקב מיקום בזמן אמת.
+- בדיקת התראות בסביבת הייצור.
+- בדיקת התכונות החדשות שנוספו בענפי הפיתוח.
+- בדיקות ביצועים, נגישות ושימושיות.
+- בדיקות תאימות למכשירים ניידים.
+- שילוב השינויים של חברי הצוות.
+- בחירת הזהות החזותית הסופית בהתאם להחלטת הצוות.
+- השלמת סקירת Pull Request #23 ובדיקת תאימות לענף main.
+- פתרון התנגשויות והשלמת סקירת Pull Request #29.
+- בדיקת תאימות בין שיפורי האבטחה, ממשק Dakka 2.0 ומערכת התשלומים.
+- בחירת מנגנון המסירה הסופי בין חלופת Firebase Spark לבין מנגנון המסירה הישירה.
+- בחינת העלויות והדרישות למעבר למסלול Firebase Blaze לצורך הפעלת מערכת התשלומים.
+- השלמת בדיקות אבטחת התלויות לפני פריסה.
+
+### פיתוח עתידי
+
+- השלמת התמיכה ובדיקת אמינות ההתראות כאשר האפליקציה סגורה.
+- אימות באמצעות SMS.
+- שילוב סליקה באמצעות כרטיס אשראי ו-Bit.
+- אימות תשלומים אלקטרוניים מול ספק הסליקה.
+- הפקת קבלות אוטומטית.
+- טיפול בהחזרים ובביטולי תשלומים.
+- מנגנון העברת תשלומים לשליחים.
+- פרסום ב-Google Play וב-App Store.
+- דומיין ייעודי.
+
+### ענפי הפיתוח ומצב האינטגרציה
+
+- `main` – הענף המרכזי הכולל את השינויים שכבר מוזגו, לרבות התאמה ל-Firebase Spark, שיפור הרשאות המנהלים וממשק Dakka 2.0.
+- `dakka-design-updates` – ענף התיעוד הכולל את מסמכי הגשת האמצע, הדרישות, התכנון והתרשימים. מסמכים אלו אוחדו לענף `docs/midterm-submission` **ללא קוד האפליקציה** של הענף.
+- `docs/midterm-submission` – ענף מסמכי ההגשה המאוחדים, המבוסס על `main` (שינויי תיעוד בלבד).
+- `dakka-payment-system` – ענף פיתוח מערכת התשלומים במזומן ומנגנון המסירה הישירה.
+- `dakka-security-updates` – ענף שיפורי הפרטיות והאבטחה במסגרת Pull Request #23.
+- `dakka-security-v2` – ענף שיפורי האבטחה וההרשאות במסגרת Pull Request #29.
+
+טרם הושלמה האינטגרציה בין כלל ענפי הפיתוח. מיזוג השינויים ופריסתם לסביבת הייצור יבוצעו לאחר השלמת הבדיקות ואישור הצוות.
+
+הבדיקות שבוצעו בסביבה המקומית אינן מהוות אישור לכך שכל התכונות פועלות באופן מלא בסביבת הייצור.
+
+מנגנון התשלומים במזומן והמסירה הישירה נמצא בענף פיתוח נפרד. שילובו הסופי מותנה באישור הצוות, השלמת בדיקות האבטחה והאינטגרציה והתאמה לסביבת הייצור.
+
+## 10. שימוש בבינה מלאכותית – AI
+
+במהלך העבודה נעשה שימוש בכלי בינה מלאכותית לסיוע בפיתוח, בפתרון תקלות, בתכנון, בעיצוב ובתיעוד. המערכת עצמה אינה תלויה בסוכן AI לצורך ביצוע תהליך המשלוח המרכזי.
+
+| כלי | מודל וגרסה | שימוש עיקרי |
+|---|---|---|
+| ChatGPT | GPT-6.2 | ניתוח קוד, פתרון תקלות, כתיבת דרישות, תכנון מערכת והכנת תרשימים |
+| ChatGPT Image Generation | גרסה לא ידועה (לא ניתן לאמת) | סקיצת מסכי המערכת המלאה |
+| Claude Code | Claude Opus 5.5 | ביקורת מוכנות להגשה, איחוד המסמכים, בדיקות קבלה ותרשים מנגנון Spark (13/12/2026) |
+| Claude | גרסה לא תועדה – טעון השלמה | סיוע בפיתוח, בכתיבת קוד ובבדיקות |
+
+פירוט המטרות ודוגמאות קונקרטיות לאימות תוצרי ה-AI מופיעים ב[מסמך התכנון, סעיף 11](docs/04-design.md#11-שימוש-ב-ai-בתכנון-המערכת). תוצרי הבינה המלאכותית נבדקים מול הקוד והדרישות לפני שילובם, ואין להעביר לכלים מידע אישי או מידע של המכללה.
+
+## 11. חברי הצוות וחלוקת אחריות
+
+| חבר צוות | תחום אחריות | מצב |
+|---|---|---|
+| מחמד פדעוס | פיתוח ראשוני, תשתיות, ממשק ניהול, המלצת מחיר, אבטחת מידע, פרטיות, הרשאות, התראות מבוססות מיקום, Firebase Spark, תיעוד הנדסי ו-CI | בוצע פיתוח בענף main, לרבות מיזוג Pull Requests #25 ו-#26. נדרשות בדיקות נוספות |
+| מלכה אגבאריה | פיתוח מערכת תשלומים במזומן, תכנון סליקה בכרטיס אשראי וב-Bit, השלמת מסירה ישירה, אבטחת מידע, הרשאות Firestore, התראות FCM, הרשאות מנהלים, UI/UX, מיתוג, בדיקות, ניהול גרסאות, אפיון, תכנון ותיעוד | מערכת התשלומים פותחה ונבדקה מקומית בענף dakka-payment-system. Pull Request #28 מוזג לענף main. נדרשות בדיקות ואינטגרציה נוספות |
+| סופיאן אלעוקבי | אבטחת מידע, פרטיות נתוני משלוחים, הרשאות Firestore, הגבלת ניסיונות אימות ובדיקות אבטחה; ביקורת מוכנות להגשה ואיחוד מסמכי ההגשה | בוצעו שינויים ובדיקות מקומיות (Commit `0c93cb7`, ענף `dakka-security-updates`). Pull Request #23 פתוח וטרם מוזג |
+| ראמי סורי | עיצוב ומיתוג, UI/UX, נגישות, חיפוש וסינון, ניתוח הכנסות, מרכז התראות, ממשק ניהול, שיפור ביצועים, Dakka 2.0 ובדיקות אינטגרציה | Pull Requests #24 ו-#30 מוזגו לענף main. נדרשות בדיקות תאימות לסביבת הייצור |
+| לוגיין עבד אלרחמן | טרם תועדה תרומה אישית לפרויקט | נכון למועד הכנת המסמך, לא תועדו משימות שבוצעו בפועל |
+| מרעי טויל | שיפור חוקי האבטחה של Firestore, הרשאות משתמשים, אבטחת ממשק הניהול, פרטיות נתוני מיקום, בדיקות אבטחה ותאימות ל-Firebase Spark | Pull Request #29 פתוח. שתי בדיקות עברו בהצלחה. נדרשים פתרון התנגשויות, סקירת קוד ובדיקות נוספות |
+פירוט התרומות האישיות מופיע ב[מסמך התרומות](docs/team-contributions.md), והראיות מ-Git (Pull Requests ו-Commits) מופיעות ב[מסמך התכנון, סעיף 10.2](docs/04-design.md#102-ראיות-ב-git). הפירוט יעודכן בהתאם להתקדמות חברי הצוות.
+
+התרומות לפרויקט מתועדות באמצעות היסטוריית ה-Commits במאגר GitHub.
+
+---
+
+**Dakka – Every Minute Counts**
