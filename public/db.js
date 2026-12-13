@@ -1,5 +1,6 @@
 // طبقة البيانات: كل التواصل مع Firebase موجود هون.
 import { firebaseConfig, vapidKey } from './firebase-config.js';
+import { newToken, isToken, ttlHours, coarsen, publicState, POS_INTERVAL_MS } from './tracking.js';
 const V = '10.12.2';
 const SDK = n => import(`https://www.gstatic.com/firebasejs/${V}/firebase-${n}.js`);
 
@@ -37,6 +38,33 @@ await A.setPersistence(auth, A.browserLocalPersistence);
   const docs = s => s.docs.map(d => ({ id: d.id, ...d.data() }));
   const ratingCache = {};
   let role = null;
+  // Live Tracking Link. Every tracking side effect is best effort: errors are swallowed so that
+  // tracking can never block taking, picking up, confirming or cancelling a delivery.
+  const trackPriv = id => fs.doc(db, 'orders', id, 'private', 'track');
+  const trk = {}; // courier side: orderId -> { token, checkedAt, lastAt }
+  // One lane for order-state writes and tracking writes on this client. Measured on the emulator: a tracking
+  // write denied by the rules while an order write is in flight on the same Firestore stream made that order
+  // write report PERMISSION_DENIED although the server had applied it. Running them one after another avoids
+  // that; a tracking step gets at most TRACK_WAIT_MS before the lane moves on, so it can never hold up delivery.
+  const TRACK_WAIT_MS = 4000;
+  let lane = Promise.resolve();
+  // The lane is released after TRACK_WAIT_MS even if a write is still pending (e.g. offline), so nothing queues forever.
+  const serial = fn => { const r = lane.then(fn, fn); lane = Promise.race([r.then(() => {}, () => {}), new Promise(ok => setTimeout(ok, TRACK_WAIT_MS))]); return r; };
+  const bounded = fn => serial(() => Promise.race([Promise.resolve().then(fn), new Promise(ok => setTimeout(ok, TRACK_WAIT_MS))]));
+  const quiet = fn => bounded(fn).catch(e => console.warn('tracking (ignored):', e && e.code || e));
+  async function trackToken(id) { const d = await fs.getDoc(trackPriv(id)); const t = d.exists() ? d.data().token : null; return isToken(t) ? t : null; }
+  async function trackMirror(id, status) { // courier mirrors the real state; never publishes a position here
+    const t = await trackToken(id); trk[id] = { ...(trk[id] || { lastAt: 0 }), token: t, checkedAt: Date.now() };
+    if (t) await fs.updateDoc(fs.doc(db, 'tracks', t), { status, pos: null, posAt: null });
+  }
+  function revokeBatch(b, id, t) {
+    b.update(fs.doc(db, 'trackKeys', t), { revoked: true });
+    b.update(fs.doc(db, 'tracks', t), { status: 'ended', pos: null, posAt: null });
+  }
+  async function endTracking(id) { // owner, after delivery or cancellation
+    const t = await trackToken(id); if (!t) return;
+    const b = fs.writeBatch(db); revokeBatch(b, id, t); b.set(trackPriv(id), { token: null, expiresAt: null }); await b.commit();
+  }
 
   return {
     get uid() { return uid(); },
@@ -110,6 +138,9 @@ await A.setPersistence(auth, A.browserLocalPersistence);
     },
     // أول مرسل بيقبل بياخد الطلب: Transaction بتضمن إنه ما يقدر مرسلين ياخدوا نفس الطلب
     take(id, profile) {
+      return serial(() => this._take(id, profile)).then(ok => { if (ok) quiet(() => trackMirror(id, 'assigned')); return ok; });
+    },
+    _take(id, profile) {
       return fs.runTransaction(db, async t => {
         const snap = await t.get(pub(id));
         if (!snap.exists() || snap.data().status !== 'open') return false;
@@ -121,10 +152,43 @@ await A.setPersistence(auth, A.browserLocalPersistence);
     // استلمت / وصّلت. "وصّلت" بتنقبل بس مع كود التسليم الصح (السيرفر بيفحص)
     // استلمت / وصّلت (بدون كود: المرسل بيبلّغ إذا في مشكلة)
     async step(id, status, code) {
-      if (status === 'requestDelivery') return fs.updateDoc(pub(id), { deliveryRequestedAt: Date.now() });
-      if (status === 'delivered') return fs.updateDoc(pub(id), { status: 'delivered', deliveredAt: Date.now() });
+      if (status === 'requestDelivery') { const r = await serial(() => fs.updateDoc(pub(id), { deliveryRequestedAt: Date.now() })); quiet(() => trackMirror(id, 'onway')); return r; }
+      if (status === 'delivered') { const r = await serial(() => fs.updateDoc(pub(id), { status: 'delivered', deliveredAt: Date.now() })); quiet(() => endTracking(id)); return r; }
       if (status !== 'picked') throw new Error('Invalid status');
-      return fs.updateDoc(pub(id), { status, [status + 'At']: Date.now() });
+      const r = await serial(() => fs.updateDoc(pub(id), { status, [status + 'At']: Date.now() }));
+      quiet(() => trackMirror(id, 'onway'));
+      return r;
+    },
+    // ---- Live Tracking Link (owner) ----
+    async trackLink(id) { const d = await fs.getDoc(trackPriv(id)); return d.exists() && isToken(d.data().token) ? d.data() : null; },
+    // Creates a link, or atomically replaces the current one (old token revoked and ended in the same batch).
+    async createTrackLink(id, orderStatus, hours) {
+      const cur = await this.trackLink(id);
+      const token = newToken(), expiresAt = Date.now() + ttlHours(hours) * 3600000;
+      const b = fs.writeBatch(db);
+      if (cur) revokeBatch(b, id, cur.token);
+      b.set(fs.doc(db, 'trackKeys', token), { orderId: id, by: uid(), revoked: false, createdAt: Date.now() });
+      b.set(fs.doc(db, 'tracks', token), { status: publicState(orderStatus), pos: null, posAt: null, expiresAt });
+      b.set(trackPriv(id), { token, expiresAt });
+      await serial(() => b.commit());
+      return { token, expiresAt };
+    },
+    async revokeTrackLink(id) {
+      const cur = await this.trackLink(id); if (!cur) return;
+      const b = fs.writeBatch(db); revokeBatch(b, id, cur.token); b.set(trackPriv(id), { token: null, expiresAt: null }); await serial(() => b.commit());
+    },
+    // ---- Live Tracking Link (courier): approximate position while picked, at most every 30 s ----
+    async shareTrack(id, lat, lng) {
+      try {
+        if (role !== 'drv') return;
+        const s = trk[id] || (trk[id] = { token: null, checkedAt: 0, lastAt: 0 }), now = Date.now();
+        if (now - s.lastAt < POS_INTERVAL_MS) return;
+        if (now - s.checkedAt > 120000) { s.checkedAt = now; s.token = await trackToken(id); } // picks up links created or rotated later
+        const pos = coarsen({ lat, lng });
+        if (!s.token || !pos) return;
+        s.lastAt = now;
+        await bounded(() => fs.updateDoc(fs.doc(db, 'tracks', s.token), { status: 'onway', pos, posAt: now }));
+      } catch (e) { const s = trk[id]; if (s) s.checkedAt = Date.now() - 90000; console.warn('tracking (ignored):', e && e.code || e); }
     },
     // صاحب الطلب بيقيّم المرسل مرة وحدة بعد التسليم
     rate(id, courier, stars) {
@@ -180,7 +244,7 @@ await A.setPersistence(auth, A.browserLocalPersistence);
       ratingCache[k] = r; return r;
     },
     // صاحب الطلب بيلغي طلبه (قبل الاستلام)
-    cancel(id, reason) { return fs.updateDoc(pub(id), { status: 'cancelled', cancelReason: String(reason || '').slice(0, 200), cancelledAt: Date.now() }); },
+    async cancel(id, reason) { const r = await serial(() => fs.updateDoc(pub(id), { status: 'cancelled', cancelReason: String(reason || '').slice(0, 200), cancelledAt: Date.now() })); quiet(() => endTracking(id)); return r; },
     // شات بين صاحب الطلب والمرسل
     listenChat(id, onData) {
       const q = fs.query(fs.collection(db, 'orders', id, 'msgs'), fs.orderBy('at', 'asc'), fs.limit(200));
