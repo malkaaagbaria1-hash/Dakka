@@ -6,7 +6,7 @@ const { readFileSync } = require('node:fs');
 
 (async () => {
   const G = await import('../public/geo.js');
-  const env = await initializeTestEnvironment({ projectId: 'demo-dakka', firestore: { rules: readFileSync('firestore.rules', 'utf8'), host: '127.0.0.1', port: 8080 } });
+  const env = await initializeTestEnvironment({ projectId: process.env.DAKKA_TEST_PROJECT || 'demo-dakka', firestore: { rules: readFileSync('firestore.rules', 'utf8'), host: '127.0.0.1', port: 8080 } });
   let n = 0;
   const ok = async p => { await assertSucceeds(p); n++; };
   const no = async p => { await assertFails(p); n++; };

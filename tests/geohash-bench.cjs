@@ -26,7 +26,7 @@ const CITIES = [
 
 (async () => {
   const G = await import('../public/geo.js');
-  const env = await initializeTestEnvironment({ projectId: 'demo-dakka', firestore: { rules: readFileSync('firestore.rules', 'utf8'), host: '127.0.0.1', port: 8080 } });
+  const env = await initializeTestEnvironment({ projectId: process.env.DAKKA_TEST_PROJECT || 'demo-dakka', firestore: { rules: readFileSync('firestore.rules', 'utf8'), host: '127.0.0.1', port: 8080 } });
   try {
    for (const N of SIZES) {
     rand = rng(20261213);

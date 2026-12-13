@@ -1,6 +1,6 @@
 # Nearby orders with Geohash (feature branch `feature/geohash-feed`)
 
-Status: **implemented on a feature branch, not merged, not deployed.** It was tested with unit tests, Security Rules tests on the local Firestore emulator, a local benchmark on synthetic data and a headless-browser smoke test with a mock API. It has **not** been run against production data or a production index.
+Status: **implemented on a feature branch, not merged, not deployed.** It was tested with unit tests, Security Rules tests on the local Firestore emulator, a local benchmark on synthetic data, a headless-browser smoke test with a mock API, and a **manual test by a team member through the real UI against the local emulators** (§4.1). It has **not** been run against production data or a production index.
 
 ## 1. What changes for users
 - **Couriers see open orders within 15 km by default.** Before this change, the app read the first 100 open orders and filtered them in the browser.
@@ -62,13 +62,31 @@ Status: **implemented on a feature branch, not merged, not deployed.** It was te
   - the ±180° meridian
   - near both poles
 
-## 4. Actual test results (13/12/2026, this machine)
+## 4. Actual test results (13–14/12/2026, this machine)
 | Test | Command | Result |
 |---|---|---|
 | Syntax and JSON checks, plus geo unit tests | `npm test` | **Passed.** 14 unit tests, including about 170,000 random coverage checks: Israel, cell edges, antimeridian, poles, and 200 random centres worldwide. |
 | Existing role and Spark delivery rules | `npm run test:rules` → `tests/roles.cjs` | **Passed** (unchanged behaviour). |
 | Geohash rules | `npm run test:rules` → `tests/geohash-rules.cjs` | **14 checks passed.** Valid, legacy and no-location creates are accepted. 5 invalid hashes are rejected, the courier cannot publish, the hash is immutable, the courier can read and the sender and unverified user are denied, and the public document carries no address. |
 | UI smoke test | Headless Edge, mock API and fake geolocation, run locally and outside the repo | **Passed.** Starts in "All", switches to nearby at 18 km (15 + slack) after location, makes **no new query on a 0.7 km move**, re-subscribes on a 6.7 km move, re-subscribes at 60 km and saves the choice for 50 km, returns to "All", and shows no JS errors. |
+
+The emulator tests accept an optional `DAKKA_TEST_PROJECT` environment variable (default `demo-dakka`). Setting it, for example to `demo-dakka-tests`, lets the tests run inside an emulator that is already running, without wiping the data used for manual testing.
+
+### 4.1 Manual UI test (performed by Sofian, 14/12/2026)
+**Setup:**
+- The real app at `http://127.0.0.1:5000`, with the Auth, Firestore and Hosting emulators (`demo-dakka`), the real `firestore.rules` and **synthetic data only**.
+- Accounts: 2 senders and 2 couriers, all with verified emails.
+- The courier's location was set in browser DevTools > Sensors to 32.08, 34.78 (Tel Aviv).
+- 10 open orders at about 1.5, 2.2, 3.0 (legacy, no `geohash`), 4.4, 9.3, 14.3, 22.4, 40.0 and 84.7 km, plus one with no location.
+
+| Radius | Expected | Reported result |
+|---|---|---|
+| 5 km | 3 orders | **3 orders** ✔ |
+| 15 km (default) | 5 orders | **5 orders** ✔ |
+| 50 km | 7 orders | **7 orders** ✔ |
+| All | 10 orders (including the legacy and no-location orders) | **10 orders** ✔ |
+
+**Automated check of the same data:** the same scenario was also run as `courier1` through the Auth emulator and the real rules (5 km: T01, T10, T02; 15 km: + T03, T04; 50 km: + T05, T06; All: 10). It matched the manual result.
 
 ### Benchmark: before and after (`npm run bench:geohash`)
 **Setup:**
