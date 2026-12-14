@@ -97,7 +97,8 @@ config/rollout     = { loadsStrict: bool }       // rollout switch; admin SDK on
 - **R2. Snapshots already delivered** cannot be recalled (unchanged from LIVE-TRACKING.md §8).
 - **R3. A malicious courier** can always share their location by other means (they already have each customer's exact address). The rules protect customers from honest-but-outdated clients and from other customers. They cannot stop a courier who wants to leak.
 - **R4. Lists longer than five entries** (impossible through the client; only if the migration finds such a courier) are checked for dropped orders on the first five entries only. The migration must flag such couriers for manual handling.
-- **R5. Not directly tested:** the race in which a link is revoked between the client's pre-read and its transaction (the retry path).
+- **R5. (Resolved in M3.)** The race in which a link is revoked or rotated between the client's pre-read and its transaction is now tested deterministically end to end, through a local-only test pause point. See [MULTI-DELIVERY-M3.md](MULTI-DELIVERY-M3.md) §4.
+- **Client verification (M3).** The client shares only when the list has been verified against the server's active orders. An incomplete or unverifiable list means no sharing (MULTI-DELIVERY-M3.md §3).
 
 ## 7. Tests (local emulator, synthetic data only)
 

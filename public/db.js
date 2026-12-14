@@ -42,6 +42,8 @@ await A.setPersistence(auth, A.browserLocalPersistence);
   // Live Tracking Link. Every tracking side effect is best effort: errors are swallowed so that
   // tracking can never block taking, picking up, confirming or cancelling a delivery.
   const trackPriv = id => fs.doc(db, 'orders', id, 'private', 'track');
+  // Test-only pause point (local emulator pages only; never active on a real host).
+  const testHook = localTest ? (n => (typeof window !== 'undefined' && window.__dakkaTestHook ? window.__dakkaTestHook(n) : undefined)) : () => undefined;
   const loadRef = () => fs.doc(db, 'loads', uid());   // the courier's active-order list (single-order location privacy)
   const MAX_ACTIVE = 3;
   const mineActive = (d, me) => d && d.courier === me && (d.status === 'taken' || d.status === 'picked');
@@ -203,6 +205,7 @@ await A.setPersistence(auth, A.browserLocalPersistence);
         if (tk) { let s = null; try { s = await fs.getDoc(fs.doc(db, 'tracks', tk)); } catch (_) {} // unreadable: ended or expired
           if (!s || (s.exists() && s.data().pos)) clear = { tk, status: 'onway' }; } // a position exists only while picked
       }
+      await testHook('take:afterPreRead'); // test-only: lets the emulator test revoke a link exactly here
       const attempt = withClear => fs.runTransaction(db, async t => {
         const snap = await t.get(pub(id));
         if (!snap.exists() || snap.data().status !== 'open') return false;
@@ -224,14 +227,25 @@ await A.setPersistence(auth, A.browserLocalPersistence);
         throw e;
       }
     },
-    // Removes finished orders from the list (never adds), so a courier back to one order can share again.
-    async syncLoad(activeIds) {
-      if (role !== 'drv') return;
+    // Verifies the courier's active-order list against the server's active orders and repairs it when it can:
+    // removes finished orders, creates a missing list (legacy assignments) and adds missing active orders.
+    // Returns the verified list, or null when the list is missing, incomplete or could not be verified. Location
+    // sharing treats null as unsafe (the rules enforce the same independently).
+    async syncLoad() {
+      if (role !== 'drv') return null;
       try {
-        const l = await fs.getDoc(loadRef()); if (!l.exists() || !Array.isArray(l.data().ids)) return;
-        const ids = l.data().ids, next = ids.filter(x => activeIds.includes(x));
-        if (next.length !== ids.length) await bounded(() => fs.setDoc(loadRef(), { ids: next }));
-      } catch (e) { console.warn('loads (ignored):', e && e.code || e); }
+        const me = uid();
+        const act = (await fs.getDocs(fs.query(col, fs.where('courier', '==', me), fs.where('status', 'in', ['taken', 'picked'])))).docs.map(d => d.id);
+        const l = await fs.getDoc(loadRef());
+        const cur = l.exists() && Array.isArray(l.data().ids) && l.data().ids.every(x => typeof x === 'string') ? l.data().ids : null;
+        if (cur && cur.length === act.length && act.every(x => cur.includes(x))) return cur;
+        if (act.length > MAX_ACTIVE && !cur) return null;                   // legacy over-cap: only the admin migration writes it
+        const next = cur ? [...cur.filter(x => act.includes(x)), ...act.filter(x => !cur.includes(x))] : act;
+        await bounded(() => fs.setDoc(loadRef(), { ids: next }));
+        const v = await fs.getDoc(loadRef());
+        const got = v.exists() && Array.isArray(v.data().ids) ? v.data().ids : null;
+        return got && got.length === act.length && act.every(x => got.includes(x)) ? got : null;
+      } catch (e) { console.warn('loads (unverified, no location sharing):', e && e.code || e); return null; }
     },
     // استلمت / وصّلت. "وصّلت" بتنقبل بس مع كود التسليم الصح (السيرفر بيفحص)
     // استلمت / وصّلت (بدون كود: المرسل بيبلّغ إذا في مشكلة)

@@ -243,6 +243,17 @@ html.dark .gobtn.on{background:#2e2944}
 .hint{margin-top:8px;background:#fff8e6;border-radius:12px;padding:9px 12px;font-size:13.5px;display:flex;align-items:center;gap:8px;justify-content:space-between}
 .hint button{background:var(--ink);color:#fff;border-radius:10px;padding:6px 12px;font-weight:700;font-size:13px}
 .mini{font-size:12.5px;color:var(--muted);font-weight:600;padding:4px 2px}
+.rt{background:#fff;border-radius:22px;padding:16px;box-shadow:0 6px 24px rgba(40,20,120,.08);margin-bottom:14px;max-width:100%;overflow:hidden}html.dark .rt{background:var(--soft)}
+.rt-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.rt-h b{font-size:15.5px;color:var(--ink)}
+.rt-mode{font-size:12px;font-weight:700;color:var(--muted);background:var(--soft);border-radius:999px;padding:3px 10px}
+.rt ol{list-style:none;margin:0;padding:0}.rt li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
+.rt-n{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;background:var(--soft);color:var(--ink)}.rt-n.D{background:var(--ink);color:#fff}
+.rt-t{min-width:0}.rt-t b{display:block;font-size:14px;color:var(--ink);overflow-wrap:anywhere}.rt-a{font-size:13px;color:var(--ink);overflow-wrap:anywhere}.rt-m{font-size:12px;color:var(--muted);font-weight:600}
+.rt-solo{display:inline-block;font-size:11px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:1px 7px;margin-inline-start:6px}
+.rt-mv{display:flex;flex-direction:column;gap:4px}.rt-mv button{min-width:40px;min-height:36px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:14px}.rt-mv button:disabled{opacity:.35}
+.rt-nav{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.rt-nav a{font-size:12.5px;font-weight:700;padding:6px 10px;border-radius:10px;background:var(--soft);color:var(--ink);text-decoration:none}
+.rt-note{font-size:12px;color:var(--muted);margin:8px 0 0}.rt-un{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+
 .chatbox{display:flex;flex-direction:column;max-height:86vh}
 .chathd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.chathd button{font-size:20px;padding:4px 8px}
 .msgs{flex:1;overflow:auto;min-height:220px;max-height:55vh;background:var(--soft);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
@@ -1749,7 +1760,7 @@ html.dark .oa-row.oa-conflict,html.dark .oa-row.oa-warn{background:#2a2414;color
     <button class="soundbtn" id="pushBtn" data-t="pushBtn"></button></div>
     <div data-screen="jobs" hidden>
     <div id="jobsWrap"><div class="sec"><span data-t="myJobs" style="font-size:16px;font-weight:800;color:var(--ink)"></span></div>
-    <div id="jobList"></div></div></div>
+    <div id="routePanel" class="rt" hidden aria-live="polite"></div><div id="jobList"></div></div></div>
     <div data-screen="available" hidden><div class="chips" id="near"></div><div class="chips" id="feedMode" role="group"></div>
     <div class="sec"><span data-t="openOrders" style="font-size:16px;font-weight:800;color:var(--ink)"></span><span class="live" data-t="liveTxt"></span></div>
     <div class="delivery-filters" id="openFilters">
@@ -1908,6 +1919,8 @@ import {DEFAULT_RADIUS_KM,RADIUS_CHOICES,slackKm,stillCovered,validCoord} from '
 import {FEED_MODES,DEFAULT_FEED_MODE,WEIGHTS,rankOrders} from './feed-rank.js';
 import {buildLink,DEFAULT_TTL_H} from './tracking.js';
 import {parseOrderMessage,planApply} from './order-parse.js';
+import {routeInput,reconcileRoute,moveStop,navLinks,stopKey} from './route-view.js';
+import {DEFAULTS as RT_OPTS} from './route-plan.js';
 (function(){
 "use strict";
 const L={
@@ -1921,7 +1934,7 @@ const L={
   soundOn:"🔔 Tap here to turn on sound for new deliveries",soundIsOn:"🔔 Sound is on – it rings for every new delivery",
   emptyRest:"<b>📭</b>You haven't sent anything yet.<br>Fill in the form above and every courier will see it instantly.",
   emptyOpen:"<b>🛵</b>No deliveries right now.<br>Keep this page open – it rings as soon as someone posts.",emptyJobs:"<b>✨</b>You haven't accepted any deliveries yet.",
-  ready:"Ready at",forDrv:"for courier",collect:"Collect cash",accept:"✅ I'll take it",taken:"Sorry, another courier took it 😅",loadFull:"You already have 3 active deliveries",gotIt:"🎉 It's yours! Head to the pickup address",
+  ready:"Ready at",forDrv:"for courier",collect:"Collect cash",accept:"✅ I'll take it",taken:"Sorry, another courier took it 😅",loadFull:"You already have 3 active deliveries",rtTitle:"Route for your accepted orders",rtAuto:"Suggested order (calculated)",rtManual:"Your order",rtReset:"Use suggested order",rtResetNote:"The route changed, so the suggested order was restored",rtPickup:"Pickup",rtDrop:"Drop-off",rtSolo:"Direct delivery",rtUp:"Move up",rtDown:"Move down",rtLeg:"≈ {k} km straight-line",rtEta:"est. arrival {t}",rtTotal:"Total ≈ {k} km straight-line · est. finish {t}",rtNoPos:"Your location is unknown – estimates start at the first stop",rtNoCoords:"No map location – not included in the estimate",rtNote:"Estimate only: straight-line distance; times assume {s} km/h, road factor {f} and {m} min per stop. Actual distance and time may differ.",gotIt:"🎉 It's yours! Head to the pickup address",
   map:"🗺️ Map",waze:"Waze",picked:"📦 Picked up",delivered:"✅ Delivered",del:"Delete",call:"📞 Call",
   stOpen:"Waiting for a courier",stTaken:"Courier on the way to pickup",stPicked:"On the way to drop-off",stDelivered:"Delivered",
   by:"Courier:",posted:"Posted",min:"min ago",now:"just now",sent:"📢 Sent to all couriers",newOne:"🔔 New delivery!",someone:"Courier",
@@ -1935,7 +1948,7 @@ const L={
   soundOn:"🔔 اضغط هنا لتفعيل تنبيه الطلبات الجديدة",soundIsOn:"🔔 التنبيه الصوتي مفعّل لكل طلب جديد",
   emptyRest:"<b>📭</b>لم ترسل أي طلب بعد.<br>املأ النموذج أعلاه وسيظهر طلبك لجميع المرسلين فوراً.",
   emptyOpen:"<b>🛵</b>لا توجد طلبات حالياً.<br>أبقِ الصفحة مفتوحة، وسيصلك تنبيه عند وصول طلب جديد.",emptyJobs:"<b>✨</b>لم تقبل أي طلب بعد.",
-  ready:"جاهز الساعة",forDrv:"للمرسل",collect:"تحصيل",accept:"✅ قبول الطلب",taken:"عذراً، قبل مرسل آخر هذا الطلب",loadFull:"لديك 3 طلبات نشطة بالفعل",gotIt:"🎉 الطلب لك! توجّه إلى عنوان الاستلام",
+  ready:"جاهز الساعة",forDrv:"للمرسل",collect:"تحصيل",accept:"✅ قبول الطلب",taken:"عذراً، قبل مرسل آخر هذا الطلب",loadFull:"لديك 3 طلبات نشطة بالفعل",rtTitle:"مسار الطلبات التي قبلتها",rtAuto:"الترتيب المقترح (محسوب)",rtManual:"ترتيبك",rtReset:"العودة إلى الترتيب المقترح",rtResetNote:"تغيّر المسار فأُعيد الترتيب المقترح",rtPickup:"استلام",rtDrop:"تسليم",rtSolo:"توصيل مباشر",rtUp:"نقل للأعلى",rtDown:"نقل للأسفل",rtLeg:"≈ {k} كم بخط مستقيم",rtEta:"الوصول المتوقع {t}",rtTotal:"المجموع ≈ {k} كم بخط مستقيم · الانتهاء المتوقع {t}",rtNoPos:"موقعك غير معروف – التقدير يبدأ من المحطة الأولى",rtNoCoords:"بدون موقع على الخريطة – غير مشمول في التقدير",rtNote:"تقدير فقط: مسافة بخط مستقيم؛ الأوقات بسرعة {s} كم/س ومعامل طريق {f} و{m} دقائق لكل محطة. المسافة والوقت الفعليان قد يختلفان.",gotIt:"🎉 الطلب لك! توجّه إلى عنوان الاستلام",
   map:"🗺️ الخريطة",waze:"Waze",picked:"📦 تم الاستلام",delivered:"✅ تم التسليم",del:"حذف",call:"📞 اتصال",
   stOpen:"بانتظار مرسل",stTaken:"المرسل في الطريق للاستلام",stPicked:"في الطريق إلى المستلم",stDelivered:"تم التسليم",
   by:"المرسل:",posted:"نُشر قبل",min:"د",now:"الآن",sent:"📢 تم إرسال الطلب لجميع المرسلين",newOne:"🔔 طلب جديد!",someone:"مرسل",
@@ -1949,7 +1962,7 @@ const L={
   soundOn:"🔔 לחץ כאן כדי להפעיל צליל להזמנות חדשות",soundIsOn:"🔔 הצליל פועל, יצלצל עם כל הזמנה חדשה",
   emptyRest:"<b>📭</b>עוד לא שלחת הזמנות.<br>מלא את הטופס וכל השליחים יראו את ההזמנה מיד.",
   emptyOpen:"<b>🛵</b>אין הזמנות כרגע.<br>השאר את הדף פתוח, כשמסעדה תשלח הזמנה זה יצלצל.",emptyJobs:"<b>✨</b>עוד לא קיבלת הזמנות.",
-  ready:"מוכן בשעה",forDrv:"לשליח",collect:"לגבות מזומן",accept:"✅ אני לוקח",taken:"שליח אחר כבר לקח 😅",loadFull:"יש לך כבר 3 משלוחים פעילים",gotIt:"🎉 המשלוח שלך! סע לכתובת האיסוף",
+  ready:"מוכן בשעה",forDrv:"לשליח",collect:"לגבות מזומן",accept:"✅ אני לוקח",taken:"שליח אחר כבר לקח 😅",loadFull:"יש לך כבר 3 משלוחים פעילים",rtTitle:"מסלול למשלוחים שקיבלת",rtAuto:"סדר מוצע (מחושב)",rtManual:"הסדר שלך",rtReset:"חזרה לסדר המוצע",rtResetNote:"המסלול השתנה ולכן שוחזר הסדר המוצע",rtPickup:"איסוף",rtDrop:"מסירה",rtSolo:"משלוח ישיר",rtUp:"הזזה למעלה",rtDown:"הזזה למטה",rtLeg:"≈ {k} ק״מ בקו אווירי",rtEta:"הגעה משוערת {t}",rtTotal:"סה״כ ≈ {k} ק״מ בקו אווירי · סיום משוער {t}",rtNoPos:"המיקום שלך לא ידוע – ההערכה מתחילה מהעצירה הראשונה",rtNoCoords:"ללא מיקום במפה – לא נכלל בהערכה",rtNote:"הערכה בלבד: מרחק בקו אווירי; זמנים לפי {s} קמ״ש, מקדם דרך {f} ו-{m} דק׳ לעצירה. המרחק והזמן בפועל עשויים להיות שונים.",gotIt:"🎉 המשלוח שלך! סע לכתובת האיסוף",
   map:"🗺️ מפה",waze:"Waze",picked:"📦 אספתי",delivered:"✅ מסרתי",del:"מחק",call:"📞 התקשר",
   stOpen:"מחכה לשליח",stTaken:"השליח בדרך לאיסוף",stPicked:"בדרך ללקוח",stDelivered:"נמסר",
   by:"השליח:",posted:"נשלח לפני",min:"דק׳",now:"עכשיו",sent:"📢 ההזמנה נשלחה לכל השליחים",newOne:"🔔 הזמנה חדשה!",someone:"שליח",
@@ -2654,6 +2667,7 @@ if(ROLE==='drv'&&activeScreen==='home')drawMap(open);
   renderSearchList(mine, 'mySearch', 'myList', 'mine', 'emptyRest');
   renderSearchList(open, 'openSearch', 'openList', 'open', 'emptyOpen');
   $('jobsWrap').classList.remove('hide');if(!feedPlaceholder('jobList','mine')){delete $('jobList').dataset.feedPlaceholder;$('jobList').innerHTML=jobs.length?jobs.map(o=>card(o,'job')).join(''):emptyDelivery('jobs');}
+  renderRoute();
   if(!feedPlaceholder('histList','mine')){delete $('histList').dataset.feedPlaceholder;$('histList').innerHTML=done.length?done.slice(0,15).map(o=>card(o,'hist')).join(''):emptyDelivery('history');}
   expanded.forEach(id=>{const el=$(id)?.querySelector('.order-menu');if(el)el.open=true;});
   open.forEach(o=>seen.add(o.id));
@@ -3534,15 +3548,51 @@ $('tlCreate').onclick=()=>tlRun(async()=>{const link=await api.createTrackLink(t
 $('tlCopy').onclick=()=>tlRun(async()=>{await navigator.clipboard.writeText($('tlUrl').value);},'tlCopied');
 $('tlNative').onclick=()=>tlRun(()=>navigator.share({title:T('tlTitle'),url:$('tlUrl').value}).catch(()=>{}));
 $('tlRevoke').onclick=()=>tlRun(async()=>{await api.revokeTrackLink(tlOrder);tlShow(null);},'tlRevoked');
+var verifiedLoad=null;
+// ---- Multi-Delivery M3: route for ALREADY ACCEPTED orders only (no suggestions for open orders) ----
+var rtSeq=[],rtReset=false,rtMemo='',rtView=null;
+const rtStoreKey=()=>'dakka-route:'+me;
+const rtSaved=()=>{try{const v=JSON.parse(localStorage.getItem(rtStoreKey())||'null');return Array.isArray(v)?v.filter(x=>typeof x==='string'):null;}catch(_){return null;}};
+const rtSave=keys=>{try{if(keys)localStorage.setItem(rtStoreKey(),JSON.stringify(keys));else localStorage.removeItem(rtStoreKey());}catch(_){}};
+const rtTime=ms=>Number.isFinite(ms)?new Date(ms).toLocaleTimeString(LANG==='ar'?'ar':LANG==='he'?'he-IL':'en-GB',{hour:'2-digit',minute:'2-digit'}):'—';
+const rtFill=(k,v)=>Object.entries(v).reduce((a,[x,y])=>a.split('{'+x+'}').join(y),T(k));
+function renderRoute(){const el=$('routePanel');if(!el)return;
+  if(ROLE!=='drv'||!me){el.hidden=true;return;}
+  const {active,stops,unplaced}=routeInput(allOrders(),contacts,me,RT_OPTS);
+  if(active.length<2){el.hidden=true;el.innerHTML='';rtSeq=[];return;} // single delivery: unchanged workflow
+  const start=myPos&&Number.isFinite(myPos.lat)?{lat:+myPos.lat.toFixed(3),lng:+myPos.lng.toFixed(3)}:null;
+  const now=Math.floor(Date.now()/60000)*60000,saved=rtSaved();
+  const memo=JSON.stringify([stops.map(x=>[stopKey(x),x.at,x.text]),unplaced.map(stopKey),saved,start,now,LANG]);
+  if(memo===rtMemo&&!el.hidden)return;rtMemo=memo;
+  const r=reconcileRoute(saved,start,now,stops,RT_OPTS);rtSeq=r.seq;rtView=r;
+  if(r.reset){rtReset=true;rtSave(null);}
+  const rows=new Map(r.rows.map(x=>[x.key,x]));
+  const nav=x=>{const l=navLinks(x);return l?`<div class="rt-nav"><a href="${esc(l.waze)}" target="_blank" rel="noopener">🧭 ${T('waze')}</a><a href="${esc(l.gmaps)}" target="_blank" rel="noopener">${T('map')}</a></div>`:'';};
+  const title=x=>`<b>${T(x.kind==='P'?'rtPickup':'rtDrop')} · <bdi>${esc(x.rest)}</bdi>${x.solo?`<span class="rt-solo">${T('rtSolo')}</span>`:''}</b>`;
+  const li=r.seq.map((x,i)=>{const w=rows.get(stopKey(x));const up=moveStop(r.seq,i,-1),dn=moveStop(r.seq,i,1);
+    return `<li data-rt-key="${esc(stopKey(x))}"><span class="rt-n ${x.kind}">${i+1}</span><div class="rt-t">${title(x)}<div class="rt-a" dir="auto">${esc(x.text||'')}</div><div class="rt-m">${rtFill('rtLeg',{k:w.legKm.toFixed(1)})} · ${rtFill('rtEta',{t:rtTime(w.eta)})}</div>${nav(x)}</div>
+    <div class="rt-mv"><button type="button" data-rt-move="${i}:-1" aria-label="${esc(T('rtUp'))}" ${up?'':'disabled'}>▲</button><button type="button" data-rt-move="${i}:1" aria-label="${esc(T('rtDown'))}" ${dn?'':'disabled'}>▼</button></div></li>`;}).join('');
+  const un=unplaced.length?`<div class="rt-un"><div class="rt-m">${T('rtNoCoords')}</div><ol>${unplaced.map(x=>`<li data-rt-unplaced="${esc(stopKey(x))}"><span class="rt-n ${x.kind}">·</span><div class="rt-t">${title(x)}<div class="rt-a" dir="auto">${esc(x.text||'')}</div>${nav(x)}</div><span></span></li>`).join('')}</ol></div>`:'';
+  el.innerHTML=`<div class="rt-h"><b>${T('rtTitle')}</b><span class="rt-mode" data-rt-mode="${r.mode}">${T(r.mode==='manual'?'rtManual':'rtAuto')}</span></div>
+  ${rtReset?`<p class="rt-note" data-rt-resetnote>${T('rtResetNote')}</p>`:''}${start?'':`<p class="rt-note" data-rt-nopos>${T('rtNoPos')}</p>`}
+  <ol>${li}</ol>${r.seq.length?`<p class="rt-m" data-rt-total>${rtFill('rtTotal',{k:r.km.toFixed(1),t:rtTime(r.rows.length?r.rows[r.rows.length-1].eta:NaN)})}</p>`:''}${un}
+  ${r.mode==='manual'?`<button type="button" class="btn ghost" data-rt-reset>${T('rtReset')}</button>`:''}
+  <p class="rt-note" data-rt-estimate>${rtFill('rtNote',{s:RT_OPTS.speedKmh,f:RT_OPTS.roadFactor,m:RT_OPTS.serviceMin})}</p>`;
+  el.hidden=false;}
+$('routePanel').addEventListener('click',e=>{const mv=e.target.closest('[data-rt-move]');
+  if(mv){const [i,d]=mv.dataset.rtMove.split(':').map(Number);const next=moveStop(rtSeq,i,d);if(!next)return;rtReset=false;rtSave(next.map(stopKey));rtMemo='';renderRoute();
+    const b=$('routePanel').querySelector(`[data-rt-move="${i+d}:${d}"]`)||$('routePanel').querySelector(`[data-rt-move="${i+d}:${-d}"]`);if(b)b.focus();return;}
+  if(e.target.closest('[data-rt-reset]')){rtReset=false;rtSave(null);rtMemo='';renderRoute();}});
 function syncLive(){if(!api||!api.setLive)return;
   const act=allOrders().filter(o=>o.courier===me&&(o.status==='taken'||o.status==='picked'));
-  const lk=act.map(o=>o.id).sort().join();if(api.syncLoad&&ROLE==='drv'&&lk!==syncLive.lk){syncLive.lk=lk;api.syncLoad(act.map(o=>o.id));}
+  // the active-order list must be verified against the server before any location is shared (null = unsafe)
+  const lk=act.map(o=>o.id).sort().join();if(api.syncLoad&&ROLE==='drv'&&lk!==syncLive.lk){syncLive.lk=lk;verifiedLoad=null;api.syncLoad().then(v=>{if(syncLive.lk!==lk)return;verifiedLoad=v;if(!v)setTimeout(()=>{if(syncLive.lk===lk){syncLive.lk=null;syncLive();}},60000);});}
   if(!act.length){if(watchId!=null){navigator.geolocation.clearWatch(watchId);watchId=null;}return;}
   if(watchId!=null||!navigator.geolocation)return;
   watchId=navigator.geolocation.watchPosition(p=>{const now=Date.now();myPos={lat:p.coords.latitude,lng:p.coords.longitude};
     // location privacy: share a position (private or public) only while exactly one order is active;
     // with several, every customer would see the courier heading to someone else (the rules enforce it too)
-    const cur=allOrders().filter(o=>o.courier===me&&(o.status==='taken'||o.status==='picked'));if(cur.length!==1)return;
+    const cur=allOrders().filter(o=>o.courier===me&&(o.status==='taken'||o.status==='picked'));if(cur.length!==1||!verifiedLoad||verifiedLoad.length!==1||verifiedLoad[0]!==cur[0].id)return;
     cur.forEach(o=>{
       if(o.status==='picked'&&!o.deliveryRequestedAt&&api.shareTrack)api.shareTrack(o.id,p.coords.latitude,p.coords.longitude);
       if(now-(lastLive[o.id]||0)<15000)return;lastLive[o.id]=now;api.setLive(o.id,p.coords.latitude,p.coords.longitude);});},()=>{},{enableHighAccuracy:true,maximumAge:10000});}

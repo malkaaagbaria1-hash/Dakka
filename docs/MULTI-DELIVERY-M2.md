@@ -133,6 +133,6 @@ npm run test:tracking-rules     # roles + tracking + privacy + multi-delivery ru
 - No UI: batch offers, the "direct delivery only" checkbox for senders, and the capacity message beyond `'full'`.
 - No client API for batch acceptance. The rules support it and the tests use the same transaction shape.
 - No run against a real project. That needs a service account and the user's approval.
-- The race "link revoked between the client's pre-read and its transaction" (the retry path in `take`) is not directly tested.
+- ~~The race "link revoked between the client's pre-read and its transaction" is not directly tested.~~ Tested in M3 ([MULTI-DELIVERY-M3.md](MULTI-DELIVERY-M3.md) §4).
 - Option B's benefit (ordering only already-accepted orders) is not yet measured separately.
 - Limits from M0 still apply: one author, synthetic data, assumed traffic.
