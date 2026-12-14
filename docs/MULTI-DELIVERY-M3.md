@@ -108,8 +108,8 @@ None of these were done, by instruction. Each needs a decision or approval.
 1. **Deploy `firestore.rules` and `firestore.indexes.json`.** Not done. The new composite index `orders(courier, status)` serves the courier's active-order query. The emulator does not enforce indexes, so the query must be checked on a real (test) project.
 2. **Client update coverage.** The app is a PWA with no minimum-version check. Old cached clients keep the legacy acceptance path until the switch, and their users cannot accept orders after it. Needed: a version gate or a defined update window, plus a release note for couriers.
 3. **Run the migration** (`tools/migrate-loads.mjs`). It needs a service account and `npm ci --prefix functions` on a trusted machine, with `--confirm-project`. Never run against a real project.
-4. **Flagged couriers:** over-cap, solo held with another order, or a list longer than 5. They need manual handling before the switch. The switch refuses while a too-long list exists.
-5. **Switch on, then reconcile again.** Order and rollback are in M2 §4. Until then **capacity is not enforced** for old clients, and direct-delivery orders can be batched only through an incomplete first list created before the switch.
+4. **Flagged couriers:** over-cap, solo held with another order, or a list longer than 5. They need manual handling. The switch refuses while a too-long list exists (exit 3); over-cap gives exit 4 and `capacityEnforced: false`.
+5. **Switch (M4 revision):** a single `--strict on` runs pre-pass → switch → final pass with verification (M2 §4). Until it reports `capacityEnforced: true`, **capacity is not enforced** for old clients. The remaining detected-only window is F10 in `docs/M4-SECURITY-REPORT.md`.
 
 **Verification on a real project**
 
@@ -129,7 +129,9 @@ None of these were done, by instruction. Each needs a decision or approval.
 9. **Road coefficient 1.3** for the public `km` and `fairPrice` is unchanged. The measured discrepancy (M2 §6) awaits a separate decision.
 10. **Security review of the merged rules by a second person.** All tests were written by the same author as the rules.
 11. **Integration order:** this branch contains #34–#37 (open PRs) and the security fix. Their merge order (docs/INTEGRATION-ORDER.md) must be decided first, and the security fix should be reviewed as its own PR.
-12. **Residual risks R1–R4** in LOCATION-PRIVACY.md §6 still apply until the switch.
+12. **Residual risks** in LOCATION-PRIVACY.md §6: R1 was closed in M4 (`liveAllowed = onlyActive`); the others still apply until the switch. M4 findings F10 and F11 are open (`docs/M4-SECURITY-REPORT.md`).
+
+The consolidated list of M4 release blockers is in `docs/M4-FINAL-REPORT.md` §5.
 
 ## 7. Files
 
