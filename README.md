@@ -38,6 +38,8 @@ Dakka מחברת בין מזמיני משלוחים לבין שליחים עצמ
 - [מסמך דרישות המערכת – System Requirements](docs/03-requirements.md)
 - [Product Backlog – GitHub Projects](https://github.com/users/malkaaagbaria1-hash/projects/1/views/1)
 
+**גישה:** המאגר ולוח ה-Backlog פרטיים. בבדיקה ללא התחברות ב-14/12/2026 שניהם החזירו 404, ולכן יש לוודא שלמרצה הוענקה גישה (Collaborator במאגר וצפייה בלוח) לפני ההגשה.
+
 מסמך הדרישות כולל 15 User Stories, ולכל אחד Acceptance Criteria ובדיקות קבלה בפורמט Given/When/Then, וכן Use Case מרכזי, דרישות לא פונקציונליות ו-Product Backlog עם עדיפויות.
 
 ### תכנון המערכת
