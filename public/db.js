@@ -41,6 +41,9 @@ await A.setPersistence(auth, A.browserLocalPersistence);
   // Live Tracking Link. Every tracking side effect is best effort: errors are swallowed so that
   // tracking can never block taking, picking up, confirming or cancelling a delivery.
   const trackPriv = id => fs.doc(db, 'orders', id, 'private', 'track');
+  const loadRef = () => fs.doc(db, 'loads', uid());   // the courier's active-order list (single-order location privacy)
+  const MAX_ACTIVE = 3;
+  const mineActive = (d, me) => d && d.courier === me && (d.status === 'taken' || d.status === 'picked');
   const trk = {}; // courier side: orderId -> { token, checkedAt, lastAt }
   // One lane for order-state writes and tracking writes on this client. Measured on the emulator: a tracking
   // write denied by the rules while an order write is in flight on the same Firestore stream made that order
@@ -137,10 +140,11 @@ await A.setPersistence(auth, A.browserLocalPersistence);
       return s.exists() ? s.data().code : '';
     },
     // أول مرسل بيقبل بياخد الطلب: Transaction بتضمن إنه ما يقدر مرسلين ياخدوا نفس الطلب
+    // Returns true (accepted), false (no longer open) or 'full' (already MAX_ACTIVE active orders).
     take(id, profile) {
-      return serial(() => this._take(id, profile)).then(ok => { if (ok) quiet(() => trackMirror(id, 'assigned')); return ok; });
+      return serial(() => this._take(id, profile)).then(ok => { if (ok === true) quiet(() => trackMirror(id, 'assigned')); return ok; });
     },
-    _take(id, profile) {
+    _legacyTake(id, profile) {
       return fs.runTransaction(db, async t => {
         const snap = await t.get(pub(id));
         if (!snap.exists() || snap.data().status !== 'open') return false;
@@ -148,6 +152,56 @@ await A.setPersistence(auth, A.browserLocalPersistence);
         t.update(priv(id), { courierPhone: profile.phone || '' });
         return true;
       });
+    },
+    // Acceptance also keeps loads/{uid} = the courier's active orders. The rules only allow a public or live
+    // position while that list holds exactly one order, so customers never see a courier on the way to someone else.
+    async _take(id, profile) {
+      const me = uid();
+      let cur = null;
+      try { const l = await fs.getDoc(loadRef()); cur = l.exists() && Array.isArray(l.data().ids) ? l.data().ids : null; } catch (_) { cur = null; }
+      let cand = cur || [];
+      if (!cur) { // first list: start from every active order (accepted before the list existed)
+        try { cand = (await fs.getDocs(fs.query(col, fs.where('courier', '==', me), fs.where('status', 'in', ['taken', 'picked'])))).docs.map(d => d.id); } catch (_) { cand = []; }
+      }
+      const active = [];
+      for (const x of new Set(cand)) { if (x === id) continue; try { const d = await fs.getDoc(pub(x)); if (d.exists() && mineActive(d.data(), me)) active.push(x); } catch (_) {} }
+      if (active.length >= MAX_ACTIVE) return 'full';
+      // 1 -> several: the first order's public position goes away in the same transaction (no stale snapshot)
+      let clear = null;
+      if (active.length === 1) {
+        let tk = null; try { tk = await trackToken(active[0]); } catch (_) {}
+        if (tk) { let s = null; try { s = await fs.getDoc(fs.doc(db, 'tracks', tk)); } catch (_) {} // unreadable: ended or expired
+          if (!s || (s.exists() && s.data().pos)) clear = { tk, status: 'onway' }; } // a position exists only while picked
+      }
+      const attempt = withClear => fs.runTransaction(db, async t => {
+        const snap = await t.get(pub(id));
+        if (!snap.exists() || snap.data().status !== 'open') return false;
+        const keep = [];
+        for (const x of active) { const d = await t.get(pub(x)); if (d.exists() && mineActive(d.data(), me)) keep.push(x); }
+        t.update(pub(id), { status: 'taken', courier: me, courierName: profile.name || '', takenAt: Date.now() });
+        t.update(priv(id), { courierPhone: profile.phone || '' });
+        t.set(loadRef(), { ids: [...keep, id] });
+        if (withClear && keep.length === 1) t.update(fs.doc(db, 'tracks', withClear.tk), { status: withClear.status, pos: null, posAt: null });
+        return true;
+      });
+      try {
+        try { return await attempt(clear); }
+        catch (e) { if (clear && e && e.code === 'permission-denied') return await attempt(null); throw e; } // link revoked/ended meanwhile: nothing to clear
+      } catch (e) {
+        // Rules without the list (older deployment) or the transitional phase for a courier who has no list yet.
+        // Never a bypass: after the rollout switch the rules refuse this path too.
+        if (e && e.code === 'permission-denied' && !cur) return this._legacyTake(id, profile);
+        throw e;
+      }
+    },
+    // Removes finished orders from the list (never adds), so a courier back to one order can share again.
+    async syncLoad(activeIds) {
+      if (role !== 'drv') return;
+      try {
+        const l = await fs.getDoc(loadRef()); if (!l.exists() || !Array.isArray(l.data().ids)) return;
+        const ids = l.data().ids, next = ids.filter(x => activeIds.includes(x));
+        if (next.length !== ids.length) await bounded(() => fs.setDoc(loadRef(), { ids: next }));
+      } catch (e) { console.warn('loads (ignored):', e && e.code || e); }
     },
     // استلمت / وصّلت. "وصّلت" بتنقبل بس مع كود التسليم الصح (السيرفر بيفحص)
     // استلمت / وصّلت (بدون كود: المرسل بيبلّغ إذا في مشكلة)
