@@ -41,6 +41,31 @@ function isAdmin() {
 }    // مستخدم محظور ما بيقدر ينشر، ولا ياخذ طلب، ولا يبعت بالشات
     function notBlocked()   { return !exists(/databases/$(database)/documents/blocked/$(request.auth.uid)); }
 
+    // ===== Live Tracking Link (see docs/LIVE-TRACKING.md) =====
+    // tracks/{token}    public by exact token (get only): status, approximate position, expiry. No ids, no names.
+    // trackKeys/{token} never readable by clients: links the token to the order and its owner, revocation flag.
+    // orders/{id}/private/track: the active token of the order (owner and assigned courier only).
+    function tokenOk(t)        { return t is string && t.matches('^[A-Za-z0-9_-]{22}$'); }
+    function trackKey(t)       { return get(/databases/$(database)/documents/trackKeys/$(t)).data; }
+    function trackKeyAfter(t)  { return getAfter(/databases/$(database)/documents/trackKeys/$(t)).data; }
+    function trackAfter(t)     { return getAfter(/databases/$(database)/documents/tracks/$(t)).data; }
+    function nowMs()           { return request.time.toMillis(); }
+    // ~200 m grid: value * 500 must be an integer (0.002 degrees).
+    function onGrid(v)         { return v is number && math.abs(v * 500 - math.round(v * 500)) < 0.000001; }
+    function pubState(s)       { return s == 'open' ? 'waiting' : (s == 'taken' ? 'assigned' : (s == 'picked' ? 'onway' : 'ended')); }
+    // The assigned courier may only mirror the real order state; a position only while picked,
+    // before the delivery-confirmation request, on the grid, fresh and at most every ~25 s.
+    function courierTrackOk(o, n, r) {
+      return o.courier == request.auth.uid && (
+        (o.status == 'taken' && n.status == 'assigned' && n.pos == null && n.posAt == null)
+        || (o.status == 'picked' && n.status == 'onway' && n.pos == null && n.posAt == null)
+        || (o.status == 'picked' && !('deliveryRequestedAt' in o) && n.status == 'onway'
+            && n.pos is map && n.pos.keys().hasOnly(['lat','lng']) && geo(n.pos)
+            && onGrid(n.pos.lat) && onGrid(n.pos.lng)
+            && n.posAt is int && n.posAt >= nowMs() - 60000 && n.posAt <= nowMs() + 60000
+            && (r.posAt == null || n.posAt >= r.posAt + 25000)));
+    }
+
     match /orders/{id} {
       // المطعم يرى طلباته فقط؛ المرسل يرى الطلبات المفتوحة والمخصصة له.
       allow read: if isAdmin() || (restaurant() && resource.data.by == request.auth.uid) || (courier() && notBlocked() && (resource.data.courier == request.auth.uid || (resource.data.privacyVersion == 2 && resource.data.status == 'open')));
@@ -137,6 +162,28 @@ function isAdmin() {
           && orderAfter(id).courier == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['courierPhone']);
         allow delete: if false;
+        // Live Tracking Link: one active token per order. Replacing or clearing it requires the old
+        // token to be revoked and its public document ended (position cleared) in the same batch.
+        allow create: if restaurant() && notBlocked() && doc == 'track' && order(id).by == request.auth.uid
+          && order(id).status in ['open','taken','picked']
+          && request.resource.data.keys().hasOnly(['token','expiresAt'])
+          && tokenOk(request.resource.data.token)
+          && trackKeyAfter(request.resource.data.token).orderId == id
+          && trackKeyAfter(request.resource.data.token).revoked == false
+          && trackAfter(request.resource.data.token).expiresAt == request.resource.data.expiresAt;
+        allow update: if restaurant() && doc == 'track' && order(id).by == request.auth.uid
+          && request.resource.data.keys().hasOnly(['token','expiresAt'])
+          && (resource.data.token == null
+              || (trackKeyAfter(resource.data.token).revoked == true
+                  && trackAfter(resource.data.token).status == 'ended'
+                  && trackAfter(resource.data.token).pos == null))
+          && ((request.resource.data.token == null && request.resource.data.expiresAt == null)
+              || (notBlocked() && order(id).status in ['open','taken','picked']
+                  && tokenOk(request.resource.data.token)
+                  && request.resource.data.token != resource.data.token
+                  && trackKeyAfter(request.resource.data.token).orderId == id
+                  && trackKeyAfter(request.resource.data.token).revoked == false
+                  && trackAfter(request.resource.data.token).expiresAt == request.resource.data.expiresAt));
       }
 
       // كود التسليم: بس صاحب الطلب بيشوفه (المرسل لازم ياخده من المستلم)
@@ -172,6 +219,54 @@ function isAdmin() {
           && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 500
           && request.resource.data.keys().hasOnly(['from', 'name', 'text', 'at']);
       }
+    }
+
+    match /trackKeys/{t} {
+      allow read: if false;
+      allow create: if restaurant() && notBlocked() && tokenOk(t)
+        && request.resource.data.keys().hasOnly(['orderId','by','revoked','createdAt'])
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.revoked == false
+        && request.resource.data.createdAt is int
+        && request.resource.data.createdAt >= nowMs() - 300000 && request.resource.data.createdAt <= nowMs() + 300000
+        && request.resource.data.orderId is string
+        && order(request.resource.data.orderId).by == request.auth.uid
+        && order(request.resource.data.orderId).status in ['open','taken','picked']
+        && existsAfter(/databases/$(database)/documents/tracks/$(t))
+        && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.orderId)/private/track).data.token == t;
+      // Revocation is final and must end the public document in the same batch.
+      allow update: if restaurant() && resource.data.by == request.auth.uid
+        && resource.data.revoked == false && request.resource.data.revoked == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['revoked'])
+        && trackAfter(t).status == 'ended' && trackAfter(t).pos == null;
+      allow delete: if false;
+    }
+
+    match /tracks/{t} {
+      // Anyone holding the exact token, no account needed. Denied once ended, expired, revoked,
+      // or when the real order is delivered/cancelled. Listing (enumeration) is impossible.
+      allow get: if resource.data.status != 'ended'
+        && resource.data.expiresAt > nowMs()
+        && trackKey(t).revoked == false
+        && order(trackKey(t).orderId).status in ['open','taken','picked'];
+      allow list: if false;
+      allow create: if restaurant() && notBlocked() && tokenOk(t)
+        && request.resource.data.keys().hasOnly(['status','pos','posAt','expiresAt'])
+        && request.resource.data.pos == null && request.resource.data.posAt == null
+        && request.resource.data.expiresAt is int
+        && request.resource.data.expiresAt > nowMs() + 60000
+        && request.resource.data.expiresAt <= nowMs() + 24 * 3600000 + 60000
+        && trackKeyAfter(t).by == request.auth.uid
+        && request.resource.data.status == pubState(order(trackKeyAfter(t).orderId).status);
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','pos','posAt']) && (
+        // Owner can always end the link; ending always clears the position.
+        (restaurant() && trackKey(t).by == request.auth.uid
+          && request.resource.data.status == 'ended' && request.resource.data.pos == null && request.resource.data.posAt == null)
+        ||
+        (courier() && notBlocked() && resource.data.status != 'ended' && trackKey(t).revoked == false
+          && resource.data.expiresAt > nowMs()
+          && courierTrackOk(order(trackKey(t).orderId), request.resource.data, resource.data)));
+      allow delete: if false;
     }
 
     // تقييم المرسلين: بيتحدّث بس مع تقييم حقيقي لطلب انوصل

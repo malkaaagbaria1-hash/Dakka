@@ -1477,7 +1477,12 @@ html.font-large .delivery-card .route li,html.font-xl .delivery-card .route li {
 
 /* Dakka 2.0 – Phase 6: accessible confirmation dialogs */
 #dakkaDialog{box-sizing:border-box;width:min(440px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;margin:auto;padding:0;border:1px solid var(--line);border-radius:22px;background:var(--ui-surface);color:var(--ink);box-shadow:0 24px 80px #0005;text-align:start}
-#dakkaDialog::backdrop{background:rgba(10,15,12,.62)}
+#dakkaDialog::backdrop,#tlDialog::backdrop{background:rgba(10,15,12,.62)}
+#tlDialog{box-sizing:border-box;width:min(440px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;margin:auto;padding:0;border:1px solid var(--line);border-radius:22px;background:var(--ui-surface);color:var(--ink);box-shadow:0 24px 80px #0005;text-align:start}
+#tlDialog form{padding:24px;display:flex;flex-direction:column;gap:12px}#tlDialog h2{margin:0;font-size:20px}#tlDialog p{margin:0}
+#tlDialog .dialog-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:14px;background:var(--soft);font-size:22px}
+.tl-actions{display:flex;flex-direction:column;gap:8px}.tl-actions .btn{width:100%;margin:0;text-align:center}
+.tl-note{font-size:12.5px;opacity:.75;line-height:1.45;margin:6px 0 0}
 #dakkaDialog form{padding:24px;display:flex;flex-direction:column;gap:16px}
 #dakkaDialog .dialog-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:14px;background:var(--soft);color:var(--ui-accent)}
 #dakkaDialog[data-tone="danger"] .dialog-icon{color:#d13e48;background:#ffe8e9}
@@ -1826,6 +1831,23 @@ html:not(.dark) .st.delivered{color:#116346}html:not(.dark) .st.open{color:#8746
 </form></div>
 
 
+<dialog id="tlDialog" aria-labelledby="tlTitle">
+  <form method="dialog" id="tlForm">
+    <div class="dialog-icon" aria-hidden="true">🔗</div>
+    <h2 id="tlTitle"></h2>
+    <p id="tlStatus" role="status"></p>
+    <input id="tlUrl" class="in" readonly dir="ltr" hidden aria-label="URL">
+    <p id="tlPrivacy" class="tl-note"></p>
+    <div class="tl-actions">
+      <button type="button" class="btn main" id="tlCreate"></button>
+      <button type="button" class="btn ghost" id="tlCopy" hidden></button>
+      <a class="btn wa" id="tlWa" target="_blank" rel="noopener noreferrer" hidden></a>
+      <button type="button" class="btn ghost" id="tlNative" hidden></button>
+      <button type="button" class="btn red" id="tlRevoke" hidden></button>
+      <button type="submit" class="btn ghost" id="tlClose"></button>
+    </div>
+  </form>
+</dialog>
 <dialog id="dakkaDialog" aria-labelledby="dakkaDialogTitle" aria-describedby="dakkaDialogMessage">
   <form id="dakkaDialogForm">
     <div class="dialog-icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5m0 4h.01"/></svg></div>
@@ -1854,6 +1876,7 @@ html:not(.dark) .st.delivered{color:#116346}html:not(.dark) .st.open{color:#8746
 <script type="module">
 import {DEFAULT_RADIUS_KM,RADIUS_CHOICES,slackKm,stillCovered,validCoord} from './geo.js';
 import {FEED_MODES,DEFAULT_FEED_MODE,WEIGHTS,rankOrders} from './feed-rank.js';
+import {buildLink,DEFAULT_TTL_H} from './tracking.js';
 (function(){
 "use strict";
 const L={
@@ -1921,6 +1944,10 @@ Object.assign(L.en,{hr:"h ago",day:"d ago",th_light:"☀️ Light mode",th_dark:
 Object.assign(L.he,{fmLabel:"סדר המשלוחים",fmNearest:"📍 הכי קרוב",fmSmart:"✨ חכם",fmPrice:"₪ מחיר",fmSmartHint:"דירוג חכם: הכנסה לק״מ {r}% · קרבה לאיסוף {p}% · זמן המתנה {w}% · דחיפות {u}%",fmScore:"ציון חכם {s}/100",bRevenue:"₪{v} לק״מ",bNear:"קרוב לאיסוף",bUrgent:"דחוף",bWaiting:"ממתין {v} דק׳"});
 Object.assign(L.ar,{fmLabel:"ترتيب الطلبات",fmNearest:"📍 الأقرب",fmSmart:"✨ ذكي",fmPrice:"₪ السعر",fmSmartHint:"الترتيب الذكي: الدخل لكل كم {r}% · قرب الاستلام {p}% · مدة الانتظار {w}% · الاستعجال {u}%",fmScore:"التقييم الذكي {s}/100",bRevenue:"₪{v} لكل كم",bNear:"قريب من الاستلام",bUrgent:"مستعجل",bWaiting:"ينتظر منذ {v} د"});
 Object.assign(L.en,{fmLabel:"Order of deliveries",fmNearest:"📍 Nearest",fmSmart:"✨ Smart",fmPrice:"₪ Price",fmSmartHint:"Smart ranking: revenue per km {r}% · pickup proximity {p}% · waiting time {w}% · urgency {u}%",fmScore:"Smart score {s}/100",bRevenue:"₪{v}/km",bNear:"Near pickup",bUrgent:"Urgent",bWaiting:"Waiting {v} min"});
+// Live Tracking Link strings
+Object.assign(L.he,{tlShare:"קישור מעקב ללקוח",tlTitle:"קישור מעקב ללקוח",tlNone:"אין קישור פעיל. הלקוח יוכל לעקוב בלי להירשם.",tlActive:"הקישור פעיל עד {t}",tlCreate:"יצירת קישור (6 שעות)",tlNew:"קישור חדש (מבטל את הקודם)",tlCopy:"העתקת הקישור",tlCopied:"הקישור הועתק",tlWa:"שליחה ב־WhatsApp",tlNative:"שיתוף…",tlRevoke:"ביטול הקישור",tlRevoked:"הקישור בוטל",tlClose:"סגירה",tlPrivacy:"הלקוח רואה רק את מצב המשלוח, ומיקום משוער (כ־200 מ׳) של השליח רק כשהוא בדרך אליו. הגישה מסתיימת אוטומטית במסירה, בביטול או בתום התוקף.",tlWaMsg:"אפשר לעקוב אחרי המשלוח שלך כאן: {u}",tlCourierNote:"אם השולח שיתף קישור מעקב, הלקוח רואה מיקום משוער שלך (כ־200 מ׳) רק בזמן שאתה בדרך אליו."});
+Object.assign(L.ar,{tlShare:"رابط تتبع للزبون",tlTitle:"رابط تتبع للزبون",tlNone:"لا يوجد رابط فعّال. يمكن للزبون التتبع دون تسجيل.",tlActive:"الرابط فعّال حتى {t}",tlCreate:"إنشاء رابط (6 ساعات)",tlNew:"رابط جديد (يلغي السابق)",tlCopy:"نسخ الرابط",tlCopied:"تم نسخ الرابط",tlWa:"إرسال عبر WhatsApp",tlNative:"مشاركة…",tlRevoke:"إلغاء الرابط",tlRevoked:"تم إلغاء الرابط",tlClose:"إغلاق",tlPrivacy:"يرى الزبون حالة الطلب فقط، وموقعًا تقريبيًا للمرسل (نحو 200 م) فقط أثناء توجّهه إليه. ينتهي الوصول تلقائيًا عند التسليم أو الإلغاء أو انتهاء الصلاحية.",tlWaMsg:"يمكنك تتبع طلبك من هنا: {u}",tlCourierNote:"إذا شارك صاحب الطلب رابط تتبع، يرى الزبون موقعك التقريبي (نحو 200 م) فقط أثناء توجّهك إليه."});
+Object.assign(L.en,{tlShare:"Tracking link for the customer",tlTitle:"Customer tracking link",tlNone:"No active link. The customer can follow the delivery without signing up.",tlActive:"Link active until {t}",tlCreate:"Create link (6 hours)",tlNew:"New link (revokes the old one)",tlCopy:"Copy link",tlCopied:"Link copied",tlWa:"Send via WhatsApp",tlNative:"Share…",tlRevoke:"Revoke link",tlRevoked:"Link revoked",tlClose:"Close",tlPrivacy:"The customer sees only the delivery status, and the courier's approximate location (about 200 m) only while the courier is on the way to them. Access ends automatically on delivery, cancellation or expiry.",tlWaMsg:"Track your delivery here: {u}",tlCourierNote:"If the sender shared a tracking link, the customer sees your approximate location (about 200 m) only while you are on the way to them."});
 let LANG='ar',langSaved=false;try{const s=localStorage.getItem('shlihli-lang');if(L[s]){LANG=s;langSaved=true;}}catch(e){}
 if(!langSaved){const n=(navigator.language||'').slice(0,2);if(n==='he'||n==='iw')LANG='he';else if(n==='en')LANG='en';}
 let ROLE='rest';try{const s=localStorage.getItem('shlihli-role');if(s==='drv')ROLE='drv';}catch(e){}
@@ -2375,7 +2402,7 @@ function deliveryProgress(status) {
   else if(mode==='job'){
     secondary=`<div class="acts"><a class="btn ghost" href="${o.status==='taken'?waze(o):'https://waze.com/ul?q='+encodeURIComponent(o.to)+'&navigate=yes'}" target="_blank" rel="noopener">🧭 ${T('waze')}</a><a class="btn ghost" href="${gmaps(o)}" target="_blank" rel="noopener">${T('map')}</a></div>`;
     if(o.status==='taken')acts+=`<div class="acts"><button class="btn main" data-step="picked" data-id="${esc(o.id)}">${T('picked')}</button></div>`;
-    else if(o.status==='picked')acts+=o.deliveryRequestedAt?`<div class="notes">${sparkText('waiting')}</div>`:`<div class="acts"><button class="btn ok" data-step="requestDelivery" data-id="${esc(o.id)}">${sparkText('request')}</button></div>`;
+    else if(o.status==='picked')acts+=o.deliveryRequestedAt?`<div class="notes">${sparkText('waiting')}</div>`:`<div class="acts"><button class="btn ok" data-step="requestDelivery" data-id="${esc(o.id)}">${sparkText('request')}</button></div><p class="tl-note">🔗 ${T('tlCourierNote')}</p>`;
     secondary+=`<div class="acts"><button class="btn ghost" data-chat="${esc(o.id)}">${T('chat')}</button></div><button class="rep" data-report="${esc(o.id)}">${T('report')}</button>`;
   } else if(mode==='hist'){
     if(o.courierRating)acts=`<div class="rate">${T('ratedS')} <span class="stars">${'⭐'.repeat(o.courierRating)}</span></div>`;
@@ -2385,6 +2412,7 @@ function deliveryProgress(status) {
     if(o.status==='picked' && o.deliveryRequestedAt)acts+=`<div class="acts"><button class="btn ok" data-step="delivered" data-id="${esc(o.id)}">${sparkText('confirm')}</button></div>`;
     if(o.status==='open')secondary+=`<div class="acts"><a class="btn wa" href="${waShare(o)}" target="_blank" rel="noopener">${T('waShare')}</a></div>`;
     if(o.courier)acts+=`<div class="who"><div class="av">${esc(nameOf(o.courier)[0])}</div><span>${T('by')} <b>${esc(nameOf(o.courier))}</b> ${starTxt(ratings[o.courier])}</span>${C(o).courierPhone?`<a class="tag" href="tel:${esc(C(o).courierPhone)}" dir="ltr" style="margin-inline-start:auto">📞 ${esc(C(o).courierPhone)}</a>`:''}</div>`;
+    if(['open','taken','picked'].includes(o.status)&&api&&api.createTrackLink)secondary+=`<div class="acts"><button class="btn ghost" data-share-track="${esc(o.id)}" data-st="${esc(o.status)}">🔗 ${T('tlShare')}</button></div>`;
     if(o.courier&&['taken','picked'].includes(o.status))secondary+=`<div class="acts"><button class="btn ghost" data-track="${esc(o.id)}">${T('trkBtn')}</button><button class="btn ghost" data-chat="${esc(o.id)}">${T('chat')}</button></div>`;
     if(o.status==='delivered'&&o.courier)acts+=o.rating?`<div class="rate">${T('rated')} <span class="stars">${'⭐'.repeat(o.rating)}</span></div>`:`<div class="rate">${T('rateQ')} <span>${[1,2,3,4,5].map(n=>`<button data-rate="${n}" data-id="${esc(o.id)}" aria-label="${n}">☆</button>`).join('')}</span></div>`;
     if(o.courier&&C(o).courierPhone&&o.status!=='cancelled')secondary+=`<div class="acts"><button class="btn bit" data-bit="${esc(o.id)}">${T('bitBtn')}</button></div>`;
@@ -3116,6 +3144,7 @@ document.addEventListener('click',async e=>{
   if(bt){const o=allOrders().find(x=>x.id===bt.dataset.bit);const ph=C(o||{}).courierPhone||'';
     try{await navigator.clipboard.writeText(ph.replace(/[^0-9+]/g,''));}catch(_){toast(T('errSend'));return;}
     toast(T('bitOk').replace('{p}',ph).replace('{a}',o?o.price:''));return;}
+  const sht=e.target.closest('[data-share-track]');if(sht){sht.closest('.order-menu')?.removeAttribute('open');openTrackLink(sht.dataset.shareTrack,sht.dataset.st);return;}
   const tr=e.target.closest('[data-track]');if(tr){openTrack(tr.dataset.track);return;}
   const us=e.target.closest('[data-use]');if(us){$('fPrice').value=us.dataset.use;saveDraft();return;}
   const lc=e.target.closest('[data-loc]');
@@ -3409,12 +3438,34 @@ function pollOnline(){if(!api||!api.onlineCount||ROLE!=='rest'||document.hidden)
   api.onlineCount().then(n=>{const e=$('onl');e.classList.remove('hide');e.classList.toggle('zero',!n);e.innerHTML='<i></i>'+(n===1?T('onl1'):n===2?T('onl2'):n?T(n<=10?'onlN':'onlM').replace('{n}',n):T('onl0'));}).catch(()=>{});}
 function pingMe(){if(api&&api.ping&&ROLE==='drv'&&avail&&!document.hidden&&canWrite)api.ping(myPos?{lat:Math.round(myPos.lat*100)/100,lng:Math.round(myPos.lng*100)/100}:null).catch(()=>{});}
 let watchId=null;const lastLive={};
+// Live Tracking Link dialog (owner). Failures only show a toast; they never touch the delivery itself.
+let tlOrder=null,tlStatus=null,tlBusy=false;
+const tlFmt=ms=>new Date(ms).toLocaleTimeString(LANG==='ar'?'ar':LANG==='he'?'he-IL':'en-GB',{hour:'2-digit',minute:'2-digit'});
+function tlShow(link){const d=$('tlDialog'),url=link?buildLink(location.origin,link.token,LANG):'';
+  $('tlTitle').textContent=T('tlTitle');$('tlPrivacy').textContent=T('tlPrivacy');$('tlClose').textContent=T('tlClose');
+  $('tlStatus').textContent=link?T('tlActive').replace('{t}',tlFmt(link.expiresAt)):T('tlNone');
+  $('tlCreate').textContent=link?T('tlNew'):T('tlCreate');
+  $('tlUrl').hidden=!link;$('tlUrl').value=url;
+  $('tlCopy').hidden=!link;$('tlCopy').textContent=T('tlCopy');
+  $('tlWa').hidden=!link;$('tlWa').textContent=T('tlWa');$('tlWa').href=link?'https://wa.me/?text='+encodeURIComponent(T('tlWaMsg').replace('{u}',url)):'#';
+  $('tlNative').hidden=!link||!navigator.share;$('tlNative').textContent=T('tlNative');
+  $('tlRevoke').hidden=!link;$('tlRevoke').textContent=T('tlRevoke');
+  if(!d.open)d.showModal();}
+async function openTrackLink(id,status){if(!api||!api.trackLink||needVerify())return;tlOrder=id;tlStatus=status;
+  let link=null;try{link=await api.trackLink(id);}catch(err){console.warn(err);}
+  tlShow(link&&link.expiresAt>Date.now()?link:null);}
+async function tlRun(fn,okMsg){if(tlBusy)return;tlBusy=true;try{const r=await fn();if(okMsg)toast(T(okMsg));return r;}catch(err){console.error(err);toast(T('errSend'));}finally{tlBusy=false;}}
+$('tlCreate').onclick=()=>tlRun(async()=>{const link=await api.createTrackLink(tlOrder,tlStatus,DEFAULT_TTL_H);tlShow(link);try{await navigator.clipboard.writeText($('tlUrl').value);toast(T('tlCopied'));}catch(_){}});
+$('tlCopy').onclick=()=>tlRun(async()=>{await navigator.clipboard.writeText($('tlUrl').value);},'tlCopied');
+$('tlNative').onclick=()=>tlRun(()=>navigator.share({title:T('tlTitle'),url:$('tlUrl').value}).catch(()=>{}));
+$('tlRevoke').onclick=()=>tlRun(async()=>{await api.revokeTrackLink(tlOrder);tlShow(null);},'tlRevoked');
 function syncLive(){if(!api||!api.setLive)return;
   const act=allOrders().filter(o=>o.courier===me&&(o.status==='taken'||o.status==='picked'));
   if(!act.length){if(watchId!=null){navigator.geolocation.clearWatch(watchId);watchId=null;}return;}
   if(watchId!=null||!navigator.geolocation)return;
   watchId=navigator.geolocation.watchPosition(p=>{const now=Date.now();
     allOrders().filter(o=>o.courier===me&&(o.status==='taken'||o.status==='picked')).forEach(o=>{
+      if(o.status==='picked'&&!o.deliveryRequestedAt&&api.shareTrack)api.shareTrack(o.id,p.coords.latitude,p.coords.longitude);
       if(now-(lastLive[o.id]||0)<15000)return;lastLive[o.id]=now;api.setLive(o.id,p.coords.latitude,p.coords.longitude);});
     myPos={lat:p.coords.latitude,lng:p.coords.longitude};},()=>{},{enableHighAccuracy:true,maximumAge:10000});}
 let trkMap=null,trkLayer=null,trkStop=null,trkTimer=null;
