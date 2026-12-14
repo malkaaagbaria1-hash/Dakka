@@ -24,8 +24,8 @@ const PROJECT = process.env.DAKKA_TEST_PROJECT || 'demo-dakka';
       setDoc(doc(db, 'orders', id), { ...base, createdAt: now(), by, status, courier, ...(courier ? { courierName: courier, takenAt: now() } : {}), ...extra }),
       setDoc(doc(db, 'orders', id, 'private', 'contact'), { phone: '050', courierPhone: '', from: 'x', to: 'y', notes: '', fromGeo: null, toGeo: null })]);
     await A(async db => {
-      for (const [u, role] of [['r1', 'rest'], ['r2', 'rest'], ...['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10'].map(c => [c, 'drv'])]) await setDoc(doc(db, 'users', u), { name: u, phone: '', adult: true, role });
-      for (const id of ['o1', 'o2', 'o3', 'o4', 'o5', 'o6', 'o7', 'o8', 'o9', 'x1', 'x2', 'x3', 'p1', 'p2', 'w1']) await mk(db, id, 'r1');
+      for (const [u, role] of [['r1', 'rest'], ['r2', 'rest'], ...['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10', 'c11'].map(c => [c, 'drv'])]) await setDoc(doc(db, 'users', u), { name: u, phone: '', adult: true, role });
+      for (const id of ['o1', 'o2', 'o3', 'o4', 'o5', 'o6', 'o7', 'o8', 'o9', 'x1', 'x2', 'x3', 'p1', 'p2', 'w1', 'w2', 'w3']) await mk(db, id, 'r1');
       await mk(db, 'S1', 'r2', 'open', null, { solo: true }); await mk(db, 'S2', 'r2', 'open', null, { solo: true }); await mk(db, 'S3', 'r2', 'open', null, { solo: true });
       // existing assignments from before the lists (legacy): c5 has 1, c6 has 4 (over the cap), c7 has 2 incl. a solo order
       await mk(db, 'L1', 'r1', 'picked', 'c5');
@@ -39,7 +39,7 @@ const PROJECT = process.env.DAKKA_TEST_PROJECT || 'demo-dakka';
       // no config document at all: rules must treat it as "switch off"
     });
     const ctx = u => env.authenticatedContext(u, { email_verified: true }).firestore();
-    const C = Object.fromEntries(['r1', 'r2', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10'].map(u => [u, ctx(u)]));
+    const C = Object.fromEntries(['r1', 'r2', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10', 'c11'].map(u => [u, ctx(u)]));
     const get = async (...p) => A(async db => { const d = await getDoc(doc(db, ...p)); return d.exists() ? d.data() : null; });
     // the client's acceptance shape: orders + contacts + list in one transaction
     const take = (u, ids, list, { legacy = false } = {}) => runTransaction(C[u], async t => {
@@ -107,41 +107,63 @@ const PROJECT = process.env.DAKKA_TEST_PROJECT || 'demo-dakka';
     is((await get('loads', 'c6')) === null, 'legacy acceptance wrote no list');
 
     // ---------------- migration ----------------
-    const store = (failAfter = Infinity) => { let commits = 0; return {
+    // same semantics as the Admin adapter (tools/migrate-loads.mjs): one transaction per courier, never a blind overwrite
+    const store = (failAfter = Infinity, hooks = {}) => { let calls = 0; return {
       activeOrders: () => A(async db => (await getDocs(query(collection(db, 'orders'), where('status', 'in', ['taken', 'picked'])))).docs.map(d => ({ id: d.id, courier: d.data().courier, status: d.data().status, takenAt: d.data().takenAt || 0, solo: d.data().solo === true }))),
       loads: () => A(async db => new Map((await getDocs(collection(db, 'loads'))).docs.map(d => [d.id, d.data().ids || []]))),
       track: id => A(async db => { const p = await getDoc(doc(db, 'orders', id, 'private', 'track')); const tk = p.exists() ? p.data().token : null; if (!tk) return null; const t = await getDoc(doc(db, 'tracks', tk)); return { token: tk, hasPos: t.exists() && t.data().pos != null && t.data().status !== 'ended' }; }),
-      commit: ops => { if (++commits > failAfter) return Promise.reject(new Error('simulated interruption')); return A(db => { const b = writeBatch(db);
-        for (const o of ops) { if (o.kind === 'load') b.set(doc(db, 'loads', o.uid), { ids: o.ids }); else if (o.kind === 'clear') b.update(doc(db, 'tracks', o.token), { pos: null, posAt: null }); else b.set(doc(db, 'config', 'rollout'), { loadsStrict: o.value }, { merge: true }); }
-        return b.commit(); }); },
+      reconcile: async (uid, planIds, tokens) => {
+        if (hooks.beforeReconcile) await hooks.beforeReconcile(uid);
+        if (++calls > failAfter) throw new Error('simulated interruption');
+        const r = await A(db => runTransaction(db, async t => {
+          const l = await t.get(doc(db, 'loads', uid));
+          const cur = l.exists() && Array.isArray(l.data().ids) ? l.data().ids.filter(x => typeof x === 'string') : [];
+          const cand = [...new Set([...cur, ...planIds])], keep = [];
+          for (const id of cand) { const o = await t.get(doc(db, 'orders', id)); if (o.exists() && o.data().courier === uid && ['taken', 'picked'].includes(o.data().status)) keep.push(id); }
+          const trs = []; if (keep.length > 1) for (const k of tokens) trs.push(await t.get(doc(db, 'tracks', k)));
+          t.set(doc(db, 'loads', uid), { ids: keep });
+          for (const d of trs) if (d.exists() && d.data().pos != null) t.update(d.ref, { pos: null, posAt: null });
+          return keep;
+        }));
+        if (hooks.afterReconcile) await hooks.afterReconcile(uid);
+        return r;
+      },
+      commit: async ops => { if (hooks.beforeCommit) await hooks.beforeCommit(ops);
+        return A(db => { const b = writeBatch(db); for (const o of ops) if (o.kind === 'strict') b.set(doc(db, 'config', 'rollout'), { loadsStrict: o.value }, { merge: true }); return b.commit(); }); },
       strict: () => A(async db => { const c = await getDoc(doc(db, 'config', 'rollout')); return c.exists() ? c.data().loadsStrict === true : null; }),
     }; };
     const dry = await M.migrateLoads(store(), { apply: false });
     is(dry.writes >= 2 && (await get('loads', 'c6')) === null, 'dry run writes nothing', JSON.stringify({ w: dry.writes }));
     is(dry.flags.some(f => f.uid === 'c6' && f.kind === 'over-cap' && f.n === 5), 'dry run flags the over-cap legacy courier', JSON.stringify(dry.flags));
     is(dry.flags.some(f => f.uid === 'c7' && f.kind === 'solo-batched'), 'dry run flags a solo order held together with another');
-    const first = await M.setStrict(store(), true);
-    is(!first.ok && first.reason === 'migration-pending' && (await store().strict()) === null, 'switch refused while the migration is pending');
-    let failed = null; try { await M.migrateLoads(store(1), { apply: true, batchOps: 2 }); } catch (e) { failed = e.message; }
+    let failed = null; try { await M.migrateLoads(store(1), { apply: true }); } catch (e) { failed = e.message; }
     is(failed === 'simulated interruption', 'interrupted migration reports the failure');
     const mid = await M.migrateLoads(store(), { apply: false });
-    is(mid.writes > 0 && mid.writes < dry.writes + 1, 'after the interruption some lists are still pending');
+    is(mid.writes > 0 && mid.writes < dry.writes, 'after the interruption some lists are still pending', JSON.stringify({ mid: mid.writes, dry: dry.writes }));
     // a legacy acceptance sneaks in between the interruption and the re-run
     await ok(take('c9', ['w1'], null, { legacy: true }), 'legacy acceptance (old client) during the migration window');
-    const rerun = await M.migrateLoads(store(), { apply: true, batchOps: 2 });
-    is(rerun.applied > 0, 're-run completes the migration');
+    // race: c9's updated client accepts w2 (list w1,w2) AFTER the migration planned ['w1'] for c9 and BEFORE its write
+    let raced = false, right = null;
+    const rerun = await M.migrateLoads(store(Infinity, { beforeReconcile: async uid => { if (uid !== 'c9' || raced) return; raced = true;
+      await ok(take('c9', ['w2'], ['w1', 'w2']), 'race: client adds an order to its list between plan and migration write'); },
+      afterReconcile: async uid => { if (uid === 'c9' && right === null) right = (await get('loads', 'c9')).ids; } }), { apply: true });
+    is(JSON.stringify(right) === '["w1","w2"]', 'race: right after the migration write the list is still complete (no transient single-order list)', JSON.stringify(right));
+    is(raced && rerun.applied > 0 && rerun.verified === true, 're-run completes and verifies the migration', JSON.stringify({ raced, a: rerun.applied, v: rerun.verified }));
+    is(JSON.stringify((await get('loads', 'c9')).ids) === '["w1","w2"]', 'race: the order added meanwhile is NOT dropped by the migration', JSON.stringify((await get('loads', 'c9')).ids));
     const again = await M.migrateLoads(store(), { apply: false });
     is(again.writes === 0 && again.clears === 0, 'migration is idempotent (nothing left)');
     is(JSON.stringify((await get('loads', 'c5')).ids) === '["L1","o8"]', 'courier who already had a list: unchanged');
-    is(JSON.stringify((await get('loads', 'c9')).ids) === '["w1"]', 'the acceptance made during the window is reconciled');
     is((await get('loads', 'c6')).ids.length >= 5, 'over-cap legacy courier: true list written (not truncated)');
     is((await get('loads', 'c7')).ids.length === 2, 'solo + other legacy courier: true list written');
     const trk = await get('tracks', (await get('orders', 'L6', 'private', 'track')).token);
     is(trk.pos === null && trk.status === 'onway', 'migration cleared the stale public position of a multi-order courier');
 
     // ---------------- switch on ----------------
-    const on = await M.setStrict(store(), true);
-    is(on.ok && (await store().strict()) === true, 'switch on after a clean dry run');
+    // pre-pass -> switch -> final pass: a legacy acceptance just before the switch is caught by the final pass
+    const on = await M.setStrict(store(Infinity, { beforeCommit: async ops => { if (ops[0].value === true) await ok(take('c11', ['w3'], null, { legacy: true }), 'legacy acceptance between the pre-pass and the switch'); } }), true);
+    is(on.ok && (await store().strict()) === true, 'switch on (pre-pass, switch, final pass)');
+    is(JSON.stringify((await get('loads', 'c11')).ids) === '["w3"]' && on.migration.verified === true, 'final pass after the switch lists the late legacy acceptance');
+    is(on.capacityEnforced === false && on.flags.some(f => f.uid === 'c6' && f.kind === 'over-cap'), 'capacity reported NOT enforced while a courier is over the cap', JSON.stringify(on.flags));
     await A(db => mk(db, 'q1', 'r1')); await A(db => mk(db, 'q2', 'r1'));
     await no(take('c10', ['q2'], null, { legacy: true }), 'strict: legacy acceptance refused (courier without a list)');
     await ok(take('c10', ['q2'], ['q2']), 'strict: the same courier accepts through a new list');

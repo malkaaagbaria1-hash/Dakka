@@ -34,45 +34,73 @@ test('public positions are cleared only for couriers with several orders', () =>
   assert.deepEqual(p.clears, [{ orderId: 'a', token: 'T1' }]);
 });
 
-function memStore(state, { failAt = Infinity } = {}) {
-  let commits = 0;
+// In-memory store with the same transactional reconcile semantics as the Admin adapter.
+function memStore(state, { failAt = Infinity, beforeReconcile } = {}) {
+  let calls = 0;
+  const activeFor = (uid, id) => state.orders.some(x => x.id === id && x.courier === uid && (x.status === 'taken' || x.status === 'picked'));
   return {
-    commits: () => commits,
     activeOrders: async () => state.orders.filter(x => x.status === 'taken' || x.status === 'picked'),
     loads: async () => new Map(Object.entries(state.loads)),
     track: async id => state.tracks[id] || null,
-    commit: async ops => { if (++commits >= failAt) throw new Error('interrupted');
-      for (const op of ops) { if (op.kind === 'load') state.loads[op.uid] = op.ids; else if (op.kind === 'clear') { for (const t of Object.values(state.tracks)) if (t.token === op.token) t.hasPos = false; } else state.strict = op.value; } },
+    reconcile: async (uid, planIds, tokens) => {
+      if (beforeReconcile) await beforeReconcile(uid, state);
+      if (++calls >= failAt) throw new Error('interrupted');
+      const cur = state.loads[uid] || [];
+      const keep = [...new Set([...cur, ...planIds])].filter(id => activeFor(uid, id));
+      state.loads[uid] = keep;
+      if (keep.length > 1) for (const t of Object.values(state.tracks)) if (tokens.includes(t.token)) t.hasPos = false;
+      return keep;
+    },
+    commit: async ops => { for (const op of ops) if (op.kind === 'strict') state.strict = op.value; },
     strict: async () => (state.strict === undefined ? null : state.strict),
   };
 }
-test('interrupted migration: re-run completes and a third run is a no-op', async () => {
+test('interrupted migration: re-run completes and a further run is a no-op', async () => {
   const state = { orders: Array.from({ length: 9 }, (_, i) => o('o' + i, 'k' + (i % 4), 'taken', i)), loads: {}, tracks: {} };
-  await assert.rejects(migrateLoads(memStore(state, { failAt: 2 }), { apply: true, batchOps: 1 }), /interrupted/);
+  await assert.rejects(migrateLoads(memStore(state, { failAt: 2 }), { apply: true }), /interrupted/);
   assert.equal(Object.keys(state.loads).length, 1);
-  const r = await migrateLoads(memStore(state), { apply: true, batchOps: 1 });
-  assert.equal(r.writes, 3);
+  const r = await migrateLoads(memStore(state), { apply: true });
+  assert.equal(r.writes, 3); assert.equal(r.verified, true);
   assert.equal((await migrateLoads(memStore(state), { apply: false })).writes, 0);
 });
-test('a courier\'s list and its position clearing are never split across batches', async () => {
-  const state = { orders: [o('a', 'k'), o('b', 'k'), o('c', 'm'), o('d', 'm')], loads: {}, tracks: { a: { token: 'A', hasPos: true }, c: { token: 'C', hasPos: true } } };
-  const sizes = []; const st = memStore(state); const commit = st.commit; st.commit = ops => { sizes.push(ops.map(x => x.kind).join()); return commit(ops); };
-  await migrateLoads(st, { apply: true, batchOps: 1 });
-  assert.deepEqual(sizes, ['load,clear', 'load,clear']);
+test('race: an order the client adds to its list during the migration is never dropped', async () => {
+  const state = { orders: [o('a', 'k', 'taken', 1)], loads: {}, tracks: { a: { token: 'A', hasPos: true } } };
+  let once = false;
+  const st = memStore(state, { beforeReconcile: (uid, s) => { if (once) return; once = true;   // client accepts b meanwhile
+    s.orders.push(o('b', 'k', 'taken', 2)); s.loads.k = ['a', 'b']; } });
+  const r = await migrateLoads(st, { apply: true });   // planned ['a'] before b existed
+  assert.deepEqual(state.loads.k, ['a', 'b']);
+  assert.equal(state.tracks.a.hasPos, false, 'several orders: public position cleared (verification pass)');
+  assert.equal(r.verified, true);
 });
-test('switch: refused while pending or too long, allowed after a clean run, rollback always allowed', async () => {
+test('race: an order finished during the migration is not re-added', async () => {
+  const state = { orders: [o('a', 'k', 'taken', 1), o('b', 'k', 'taken', 2)], loads: {}, tracks: {} };
+  let once = false;
+  const st = memStore(state, { beforeReconcile: (uid, s) => { if (once) return; once = true; s.orders[0].status = 'delivered'; } });
+  await migrateLoads(st, { apply: true });
+  assert.deepEqual(state.loads.k, ['b']);
+});
+test('a legacy acceptance after the pre-pass is caught by the final pass after the switch', async () => {
+  const state = { orders: [o('a', 'k', 'taken', 1)], loads: {}, tracks: {} };
+  const st = memStore(state); const commit = st.commit;
+  st.commit = async ops => { state.orders.push(o('late', 'm', 'taken', 9)); return commit(ops); }; // just before the switch
+  const r = await setStrict(st, true);
+  assert.equal(r.ok, true); assert.equal(state.strict, true);
+  assert.deepEqual(state.loads, { k: ['a'], m: ['late'] });
+  assert.equal(r.capacityEnforced, true);
+});
+test('switch: refused only for too-long; over the cap means not enforced; rollback always allowed', async () => {
   const state = { orders: [o('a', 'k')], loads: {}, tracks: {} };
-  assert.equal((await setStrict(memStore(state), true)).ok, false);
-  assert.equal(state.strict, undefined);
-  await migrateLoads(memStore(state), { apply: true });
-  assert.equal((await setStrict(memStore(state), true)).ok, true);
-  assert.equal(state.strict, true);
-  assert.equal((await setStrict(memStore(state), false)).ok, true);
-  assert.equal(state.strict, false);
-  const long = { orders: Array.from({ length: RULE_KEPT + 1 }, (_, i) => o('x' + i, 'k', 'taken', i)), loads: {}, tracks: {} };
-  await migrateLoads(memStore(long), { apply: true });
-  const r = await setStrict(memStore(long), true);
-  assert.equal(r.ok, false); assert.equal(long.strict, undefined);
+  const r = await setStrict(memStore(state), true);
+  assert.equal(r.ok, true); assert.equal(state.strict, true); assert.deepEqual(state.loads.k, ['a']); assert.equal(r.capacityEnforced, true);
+  assert.equal((await setStrict(memStore(state), false)).ok, true); assert.equal(state.strict, false);
+  const many = n => Array.from({ length: n }, (_, i) => o('x' + i, 'k', 'taken', i));
+  const long = { orders: many(RULE_KEPT + 1), loads: {}, tracks: {} };
+  const t = await setStrict(memStore(long), true);
+  assert.equal(t.ok, false); assert.equal(t.reason, 'too-long'); assert.equal(long.strict, undefined); assert.deepEqual(long.loads, {});
+  const over = { orders: many(MAX_ACTIVE + 1), loads: {}, tracks: {} };
+  const v = await setStrict(memStore(over), true);
+  assert.equal(v.ok, true); assert.equal(v.capacityEnforced, false);
 });
 test('planner: approved 10-minute safety margin is the default', () => {
   assert.equal(DEFAULTS.bufferMin, 10);

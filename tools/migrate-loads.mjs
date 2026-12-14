@@ -2,7 +2,9 @@
 //
 //   node tools/migrate-loads.mjs                     dry run: counts and flags only, writes nothing
 //   node tools/migrate-loads.mjs --apply             write the lists (idempotent; re-run after any failure)
-//   node tools/migrate-loads.mjs --strict on|off     rollout switch (on refuses unless the dry run is clean)
+//   node tools/migrate-loads.mjs --strict on         pre-pass, switch ON, final pass + verify (refused for too-long lists)
+//   exit codes: 0 ok · 1 error (re-run) · 2 refused target · 3 switch refused · 4 not verified / over cap (re-run, inspect flags)
+//   node tools/migrate-loads.mjs --strict off        rollback
 //
 // Safety: refuses to run unless FIRESTORE_EMULATOR_HOST is set, or --project <id> --confirm-project <same id> is given.
 // Output contains counts and shortened courier ids only (no names, addresses or phone numbers).
@@ -11,6 +13,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { migrateLoads, setStrict } from './loads-migration.mjs';
+import { adminStore } from './loads-admin-store.mjs';
 
 const arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : undefined; };
 const has = k => process.argv.includes(k);
@@ -25,36 +28,14 @@ const admin = require(require.resolve('firebase-admin', { paths: [path.join(here
 admin.initializeApp({ projectId: project });
 const db = admin.firestore();
 
-export function adminStore(db) {
-  return {
-    async activeOrders() {
-      const s = await db.collection('orders').where('status', 'in', ['taken', 'picked']).get();
-      return s.docs.map(d => ({ id: d.id, courier: d.get('courier'), status: d.get('status'), takenAt: d.get('takenAt') || 0, solo: d.get('solo') === true }));
-    },
-    async loads() { const s = await db.collection('loads').get(); return new Map(s.docs.map(d => [d.id, Array.isArray(d.get('ids')) ? d.get('ids') : []])); },
-    async track(orderId) {
-      const p = await db.doc(`orders/${orderId}/private/track`).get(); const token = p.exists ? p.get('token') : null; if (!token) return null;
-      const t = await db.doc(`tracks/${token}`).get();
-      return { token, hasPos: t.exists && t.get('pos') != null && t.get('status') !== 'ended' };
-    },
-    async commit(ops) {
-      const b = db.batch();
-      for (const o of ops) {
-        if (o.kind === 'load') b.set(db.doc(`loads/${o.uid}`), { ids: o.ids });
-        else if (o.kind === 'clear') b.update(db.doc(`tracks/${o.token}`), { pos: null, posAt: null });
-        else if (o.kind === 'strict') b.set(db.doc('config/rollout'), { loadsStrict: o.value }, { merge: true });
-      }
-      await b.commit();
-    },
-    async strict() { const c = await db.doc('config/rollout').get(); return c.exists ? c.get('loadsStrict') === true : null; },
-  };
-}
-
 const store = adminStore(db), short = u => String(u).slice(0, 6);
-const show = r => console.log(JSON.stringify({ ...r, plan: undefined, flags: (r.flags || []).map(f => ({ ...f, uid: short(f.uid) })) }, null, 1));
+const brief = m => m && { ...m, plan: undefined, flags: undefined };   // nested reports: counts only (flags shown once, shortened)
+const show = r => console.log(JSON.stringify({ ...r, plan: undefined, prePass: brief(r.prePass), migration: brief(r.migration),
+  flags: (r.flags || []).map(f => ({ ...f, uid: short(f.uid) })) }, null, 1));
 try {
   const s = arg('--strict');
-  if (s === 'on' || s === 'off') { const r = await setStrict(store, s === 'on'); show(r); process.exit(r.ok ? 0 : 3); }
-  const r = await migrateLoads(store, { apply: has('--apply'), onBatch: n => console.log('committed ops:', n) });
+  if (s === 'on' || s === 'off') { const r = await setStrict(store, s === 'on'); show(r); process.exit(!r.ok ? 3 : r.strict && !r.capacityEnforced ? 4 : 0); }
+  const r = await migrateLoads(store, { apply: has('--apply'), onCourier: n => console.log('couriers reconciled:', n) });
   show(r);
+  if (has('--apply') && !r.verified) process.exit(4);
 } catch (e) { console.error('migration failed (safe to re-run):', e && e.message); process.exit(1); }
