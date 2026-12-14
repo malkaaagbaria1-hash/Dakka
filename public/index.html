@@ -1609,6 +1609,30 @@ html:not(.dark) .st.delivered{color:#116346}html:not(.dark) .st.open{color:#8746
 @media (max-width: 360px) {
   #form .pickup-datetime { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }
+/* Order Assistant (rule-based, in-browser) */
+.oa{padding:0;overflow:hidden}
+.oa>summary{cursor:pointer;list-style:none;padding:14px 16px;font-weight:800;display:flex;align-items:center;gap:8px}
+.oa>summary::-webkit-details-marker{display:none}
+.oa>summary::before{content:'📋'}
+.oa>summary::after{content:'▾';margin-inline-start:auto;transition:transform .2s}
+.oa[open]>summary::after{transform:rotate(180deg)}
+.oa>:not(summary){margin:0 16px 12px}
+.oa-intro{font-size:14px;color:var(--muted,#5b6658)}
+.oa textarea{display:block;box-sizing:border-box;width:calc(100% - 32px);min-height:96px;font:inherit;font-size:16px}
+.oa-acts{display:flex;gap:8px;flex-wrap:wrap}
+.oa-acts .btn{min-width:120px}
+.oa-list{display:flex;flex-direction:column;gap:6px}
+.oa-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:9px 11px;border-radius:12px;background:var(--soft);font-size:14px;border:1px solid var(--line)}
+.oa-row b{font-weight:800}
+.oa-row bdi{font-weight:700;overflow-wrap:anywhere;min-width:0}
+.oa-row small{flex-basis:100%;color:var(--muted,#5b6658);font-size:12.5px}
+.oa-row button{border-radius:10px;padding:6px 11px;font-weight:700;font-size:13px;background:var(--ink);color:#fff;border:0;cursor:pointer}
+.oa-row.oa-conflict,.oa-row.oa-warn{background:#fff8e6}
+.oa-row.oa-fill,.oa-row.oa-same{border-color:#A3FF12}
+.oa-note{font-size:12.5px;color:var(--muted,#5b6658)}
+.oa-privacy{display:block;font-size:12px;color:var(--muted,#5b6658)}
+#form .oa-filled{outline:2px solid #A3FF12;outline-offset:1px}
+html.dark .oa-row.oa-conflict,html.dark .oa-row.oa-warn{background:#2a2414;color:#f0d9a0}
 </style>
 </head>
 <body>
@@ -1650,7 +1674,13 @@ html:not(.dark) .st.delivered{color:#116346}html:not(.dark) .st.open{color:#8746
   <div id="installBox" class="card hide" style="display:flex;align-items:center;gap:10px;padding:12px 14px"><img src="icon-192.png" alt="" style="width:44px;height:44px;border-radius:11px"><div style="flex:1;font-size:14px;font-weight:700" data-t="instTxt"></div><button class="btn ok" id="instBtn" data-t="instBtn" style="flex:0 0 auto"></button><button id="instX" aria-label="x" style="background:none;border:0;font-size:18px;color:#999">✕</button></div>
 
   <section id="restView" class="hide">
-    <div data-screen="create"><form class="card" id="form" autocomplete="off">
+    <div data-screen="create"><details class="card oa" id="oaBox"><summary><span id="oaTitle"></span></summary>
+      <p class="oa-intro" id="oaIntro"></p>
+      <textarea id="oaText" class="in" rows="4" maxlength="2000" dir="auto" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-labelledby="oaTitle"></textarea>
+      <div class="oa-acts"><button type="button" class="btn main" id="oaRun"></button><button type="button" class="btn ghost" id="oaClear"></button></div>
+      <div id="oaOut" aria-live="polite" hidden></div>
+      <small class="oa-privacy" id="oaPrivacy"></small>
+    </details><form class="card" id="form" autocomplete="off">
       <h2 data-t="newOrder"></h2>
       <div id="draftPanel" hidden>
         <div class="draft-top"><label><input id="draftEnabled" type="checkbox" checked><span id="draftLabel"></span></label><button id="draftDiscard" type="button" class="btn ghost" hidden></button></div>
@@ -1877,6 +1907,7 @@ html:not(.dark) .st.delivered{color:#116346}html:not(.dark) .st.open{color:#8746
 import {DEFAULT_RADIUS_KM,RADIUS_CHOICES,slackKm,stillCovered,validCoord} from './geo.js';
 import {FEED_MODES,DEFAULT_FEED_MODE,WEIGHTS,rankOrders} from './feed-rank.js';
 import {buildLink,DEFAULT_TTL_H} from './tracking.js';
+import {parseOrderMessage,planApply} from './order-parse.js';
 (function(){
 "use strict";
 const L={
@@ -1948,6 +1979,13 @@ Object.assign(L.en,{fmLabel:"Order of deliveries",fmNearest:"📍 Nearest",fmSma
 Object.assign(L.he,{tlShare:"קישור מעקב ללקוח",tlTitle:"קישור מעקב ללקוח",tlNone:"אין קישור פעיל. הלקוח יוכל לעקוב בלי להירשם.",tlActive:"הקישור פעיל עד {t}",tlCreate:"יצירת קישור (6 שעות)",tlNew:"קישור חדש (מבטל את הקודם)",tlCopy:"העתקת הקישור",tlCopied:"הקישור הועתק",tlWa:"שליחה ב־WhatsApp",tlNative:"שיתוף…",tlRevoke:"ביטול הקישור",tlRevoked:"הקישור בוטל",tlClose:"סגירה",tlPrivacy:"הלקוח רואה רק את מצב המשלוח, ומיקום משוער (כ־200 מ׳) של השליח רק כשהוא בדרך אליו. הגישה מסתיימת אוטומטית במסירה, בביטול או בתום התוקף.",tlWaMsg:"אפשר לעקוב אחרי המשלוח שלך כאן: {u}",tlCourierNote:"אם השולח שיתף קישור מעקב, הלקוח רואה מיקום משוער שלך (כ־200 מ׳) רק בזמן שאתה בדרך אליו."});
 Object.assign(L.ar,{tlShare:"رابط تتبع للزبون",tlTitle:"رابط تتبع للزبون",tlNone:"لا يوجد رابط فعّال. يمكن للزبون التتبع دون تسجيل.",tlActive:"الرابط فعّال حتى {t}",tlCreate:"إنشاء رابط (6 ساعات)",tlNew:"رابط جديد (يلغي السابق)",tlCopy:"نسخ الرابط",tlCopied:"تم نسخ الرابط",tlWa:"إرسال عبر WhatsApp",tlNative:"مشاركة…",tlRevoke:"إلغاء الرابط",tlRevoked:"تم إلغاء الرابط",tlClose:"إغلاق",tlPrivacy:"يرى الزبون حالة الطلب فقط، وموقعًا تقريبيًا للمرسل (نحو 200 م) فقط أثناء توجّهه إليه. ينتهي الوصول تلقائيًا عند التسليم أو الإلغاء أو انتهاء الصلاحية.",tlWaMsg:"يمكنك تتبع طلبك من هنا: {u}",tlCourierNote:"إذا شارك صاحب الطلب رابط تتبع، يرى الزبون موقعك التقريبي (نحو 200 م) فقط أثناء توجّهك إليه."});
 Object.assign(L.en,{tlShare:"Tracking link for the customer",tlTitle:"Customer tracking link",tlNone:"No active link. The customer can follow the delivery without signing up.",tlActive:"Link active until {t}",tlCreate:"Create link (6 hours)",tlNew:"New link (revokes the old one)",tlCopy:"Copy link",tlCopied:"Link copied",tlWa:"Send via WhatsApp",tlNative:"Share…",tlRevoke:"Revoke link",tlRevoked:"Link revoked",tlClose:"Close",tlPrivacy:"The customer sees only the delivery status, and the courier's approximate location (about 200 m) only while the courier is on the way to them. Access ends automatically on delivery, cancellation or expiry.",tlWaMsg:"Track your delivery here: {u}",tlCourierNote:"If the sender shared a tracking link, the customer sees your approximate location (about 200 m) only while you are on the way to them."});
+// Order Assistant strings
+Object.assign(L.he,{oaTitle:"מילוי מהיר מהודעה",oaIntro:"הדביקו הודעה מהלקוח (עברית, ערבית, אנגלית או מעורב). ההודעה מנותחת רק במכשיר הזה ולא נשמרת.",oaRun:"חילוץ פרטים",oaClear:"ניקוי",oaFill:"מילוי השדות הריקים",oaNothing:"לא נמצאו פרטים ברורים. אפשר למלא ידנית כרגיל.",oaEmpty:"הדביקו קודם הודעה.",oaWillFill:"ימולא בשדה ריק",oaSame:"זהה לערך שבטופס",oaConflict:"בטופס כבר יש: {c}. לא יוחלף בלי אישור.",oaReplace:"החלפה",oaSuggest:"לא בטוח: בדקו לפני שימוש",oaUse:"שימוש",oaChoose:"נמצאו כמה אפשרויות. בחרו אחת או מלאו ידנית.",oaAmountRole:"לא ברור אם זה התשלום לשליח או הסכום לגבייה.",oaAsPrice:"תשלום לשליח",oaAsCash:"לגבות",oaReview:"בדקו את כל השדות המסומנים לפני הפרסום. הסימונים הם רמזים מבוססי כללים, לא הבטחה.",oaGeo:"הכתובות לא נשלחות למפה עד שתערכו אותן או תפרסמו.",oaPrivacy:"ההודעה לא נשמרת, לא נשלחת לשום שירות ולא נרשמת ביומן.",oaFilledToast:"השדות הריקים מולאו. בדקו לפני הפרסום.",oaError:"לא ניתן לנתח את ההודעה. אפשר למלא ידנית.",
+ oaR_invalidPhone:"נמצא מספר טלפון לא תקין או חסר. בדקו אותו ידנית.",oaR_hour:"השעה לא ברורה (בוקר או ערב?). הזינו אותה ידנית.",oaR_weekday:"היום שצוין הוא היום בשבוע הנוכחי: היום או בשבוע הבא? בחרו ידנית.",oaR_range:"הסכום מחוץ לטווח המותר בטופס.",oaR_paid:"כתוב שהתשלום בוצע, אבל מופיע גם סכום לגבייה. בדקו ידנית.",oaR_date:"סדר היום והחודש בתאריך לא ברור.",oaR_same:"כתובת האיסוף והמסירה זהות. בדקו ידנית."});
+Object.assign(L.ar,{oaTitle:"تعبئة سريعة من رسالة",oaIntro:"الصق رسالة الزبون (عربي، عبري، إنجليزي أو مختلط). تُحلَّل الرسالة على هذا الجهاز فقط ولا تُحفظ.",oaRun:"استخراج التفاصيل",oaClear:"مسح",oaFill:"تعبئة الحقول الفارغة",oaNothing:"لم نجد تفاصيل واضحة. يمكنك التعبئة يدويًا كالمعتاد.",oaEmpty:"الصق رسالة أولًا.",oaWillFill:"سيُعبّأ في حقل فارغ",oaSame:"مطابق لما في النموذج",oaConflict:"في النموذج قيمة حالية: {c}. لن تُستبدل دون تأكيدك.",oaReplace:"استبدال",oaSuggest:"غير مؤكد: راجعه قبل الاستخدام",oaUse:"استخدام",oaChoose:"وجدنا أكثر من احتمال. اختر واحدًا أو عبّئ يدويًا.",oaAmountRole:"غير واضح إن كان هذا أجرة التوصيل أم مبلغ التحصيل.",oaAsPrice:"أجرة التوصيل",oaAsCash:"مبلغ التحصيل",oaReview:"راجع كل الحقول المعلَّمة قبل النشر. العلامات تلميحات مبنية على قواعد، وليست ضمانًا.",oaGeo:"لا تُرسل العناوين إلى الخريطة حتى تعدّلها أو تنشر الطلب.",oaPrivacy:"لا تُحفظ الرسالة ولا تُرسل لأي خدمة ولا تُسجَّل.",oaFilledToast:"تمت تعبئة الحقول الفارغة. راجعها قبل النشر.",oaError:"تعذّر تحليل الرسالة. يمكنك التعبئة يدويًا.",
+ oaR_invalidPhone:"وجدنا رقم هاتف ناقصًا أو غير صالح. تحقّق منه يدويًا.",oaR_hour:"الساعة غير واضحة (صباحًا أم مساءً؟). أدخلها يدويًا.",oaR_weekday:"اليوم المذكور هو نفس يوم اليوم: اليوم أم الأسبوع القادم؟ اختر يدويًا.",oaR_range:"المبلغ خارج الحدود المسموحة في النموذج.",oaR_paid:"مكتوب أن الطلب مدفوع، لكن يوجد أيضًا مبلغ للتحصيل. تحقّق يدويًا.",oaR_date:"ترتيب اليوم والشهر في التاريخ غير واضح.",oaR_same:"عنوان الاستلام والتسليم متطابقان. تحقّق يدويًا."});
+Object.assign(L.en,{oaTitle:"Quick fill from a message",oaIntro:"Paste a customer message (Hebrew, Arabic, English or mixed). It is analysed on this device only and is not saved.",oaRun:"Extract details",oaClear:"Clear",oaFill:"Fill empty fields",oaNothing:"No clear details found. You can fill the form manually as usual.",oaEmpty:"Paste a message first.",oaWillFill:"Will fill an empty field",oaSame:"Same as the form",oaConflict:"The form already has: {c}. It will not be replaced without your confirmation.",oaReplace:"Replace",oaSuggest:"Not certain: check before using",oaUse:"Use",oaChoose:"Several possibilities found. Pick one or fill it manually.",oaAmountRole:"It is not clear whether this is the courier's fee or the amount to collect.",oaAsPrice:"Courier fee",oaAsCash:"Cash to collect",oaReview:"Check every highlighted field before publishing. The labels are rule-based hints, not guarantees.",oaGeo:"Addresses are not looked up on the map until you edit them or publish.",oaPrivacy:"The message is not saved, not sent to any service and not logged.",oaFilledToast:"Empty fields filled. Check them before publishing.",oaError:"The message could not be analysed. You can fill the form manually.",
+ oaR_invalidPhone:"A phone number looks incomplete or invalid. Check it manually.",oaR_hour:"The hour is unclear (morning or evening?). Enter it manually.",oaR_weekday:"The weekday mentioned is today's weekday: today or next week? Choose manually.",oaR_range:"The amount is outside the form's allowed range.",oaR_paid:"It says the order is paid, but there is also an amount to collect. Check manually.",oaR_date:"The day/month order of the date is unclear.",oaR_same:"Pickup and drop-off addresses are identical. Check manually."});
 let LANG='ar',langSaved=false;try{const s=localStorage.getItem('shlihli-lang');if(L[s]){LANG=s;langSaved=true;}}catch(e){}
 if(!langSaved){const n=(navigator.language||'').slice(0,2);if(n==='he'||n==='iw')LANG='he';else if(n==='en')LANG='en';}
 let ROLE='rest';try{const s=localStorage.getItem('shlihli-role');if(s==='drv')ROLE='drv';}catch(e){}
@@ -2080,7 +2118,7 @@ document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.
 function applyLang(){document.documentElement.lang=LANG;document.documentElement.dir=LANG==='en'?'ltr':'rtl';
   document.querySelectorAll('[data-t]').forEach(e=>{e.innerHTML=T(e.dataset.t);});
   document.querySelectorAll('[data-lang]').forEach(b=>b.classList.toggle('on',b.dataset.lang===LANG));
-  updateNav();updateQuickLabels();updateTourLabels();renderDraft();renderNotifications();if(sound)$('soundBtn').textContent=T('soundIsOn');if($('avail'))showAvail();try{pollOnline();showVerify();showMe();const h=$('hint');if(h){h.dataset.k='';if(!h.classList.contains('hide'))suggest();}if(!$('acct').classList.contains('hide'))showTab($('inForm').classList.contains('hide')?'up':'in');}catch(_){}render();}
+  updateNav();updateQuickLabels();updateTourLabels();renderDraft();oaLabels();renderNotifications();if(sound)$('soundBtn').textContent=T('soundIsOn');if($('avail'))showAvail();try{pollOnline();showVerify();showMe();const h=$('hint');if(h){h.dataset.k='';if(!h.classList.contains('hide'))suggest();}if(!$('acct').classList.contains('hide'))showTab($('inForm').classList.contains('hide')?'up':'in');}catch(_){}render();}
 function applyRole(){document.querySelectorAll('[data-role]').forEach(b=>b.classList.toggle('on',b.dataset.role===ROLE));
   $('restView').classList.toggle('hide',ROLE!=='rest');$('drvView').classList.toggle('hide',ROLE!=='drv');updateNav();render();pingMe();pollOnline();if(ROLE==='drv'&&avail)startPos();else{stopPos();if(api&&api.offline)Promise.resolve(api.offline()).catch(()=>{});}}
 document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{LANG=b.dataset.lang;try{localStorage.setItem('shlihli-lang',LANG);}catch(e){}applyLang();});
@@ -3091,8 +3129,45 @@ async function suggest(){const f=$('fFrom').value.trim(),t=$('fTo').value.trim()
   const [a,b]=await Promise.all([geo(f),geo(t)]);const km=roadKm(a,b);if($('fFrom').value.trim()!==f||$('fTo').value.trim()!==t)return;if(km==null){h.classList.add('hide');return;}
   const pr=fairPrice(km),lo=Math.max(15,pr-5),hi=pr+10;if(h.dataset.k===pr+'/'+km&&!h.classList.contains('hide'))return;h.dataset.k=pr+'/'+km;
   h.innerHTML=`<span>${T('suggest')}: <b>₪${pr}</b> · ${T('about')} ${km} ${T('km')}<br><small>${T('range')} <bdi dir="ltr">₪${lo}–₪${hi}</bdi></small></span><button type="button" data-use="${pr}">${T('useIt')}</button>`;h.classList.remove('hide');
-  if($('fFrom').value.trim()!==f||$('fTo').value.trim()!==t){h.classList.add('hide');return;}if(!$('fPrice').value){$('fPrice').value=pr;saveDraft();}}
+  if($('fFrom').value.trim()!==f||$('fTo').value.trim()!==t){h.classList.add('hide');return;}if(!$('fPrice').value&&$('fPrice').dataset.oaSrc!=='msg'){$('fPrice').value=pr;saveDraft();}}
 ['fFrom','fTo'].forEach(id=>{$(id).addEventListener('change',suggest);$(id).addEventListener('input',()=>{clearTimeout(sugT);sugT=setTimeout(suggest,900);});});
+/* Order Assistant, Phase 1: rule-based and in-browser only. The pasted message is never stored, sent
+   anywhere or logged; values are written with .value (no input events), so nothing is geocoded until
+   the user edits an address or publishes, and a price taken from the message is never replaced by the
+   suggested price. Fields that already hold a value are only replaced after an explicit click. */
+const OA_FIELDS={from:'fFrom',to:'fTo',day:'fDay',time:'fTime',price:'fPrice',phone:'fPhone',cash:'fCash'};
+const OA_WARN={'invalid-phone':'oaR_invalidPhone','hour-without-period':'oaR_hour','period-unclear':'oaR_hour','weekday-is-today':'oaR_weekday','out-of-range':'oaR_range','paid-but-amount':'oaR_paid','date-order-unclear':'oaR_date','same-as-pickup':'oaR_same'};
+var oaTouched=new Set(),oaRes=null; // var: applyLang() may call oaLabels() before this line runs
+function oaMarkAuto(){window.__oaAuto={fDay:$('fDay').value,fTime:$('fTime').value};}
+function oaCurrent(){const a=window.__oaAuto||{},cur={};for(const [f,id] of Object.entries(OA_FIELDS)){let v=$(id).value.trim();if((id==='fDay'||id==='fTime')&&!oaTouched.has(id)&&v===a[id])v='';cur[f]=v;}return cur;}
+function oaFmt(f,v){v=String(v);if(f==='price'||f==='cash')return '₪'+v;if(f==='day'&&/^\d{4}-\d{2}-\d{2}$/.test(v))return v.split('-').reverse().join('/');return v;}
+function oaSet(f,v){const el=$(OA_FIELDS[f]);el.value=String(v);el.classList.add('oa-filled');if(f==='price')el.dataset.oaSrc='msg';}
+function oaBtn(txt,fn){const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=fn;return b;}
+function oaLabel(f){return T(OA_FIELDS[f]).replace(/\s*\(.*?\)\s*$/,'');}
+function oaLabels(){$('oaTitle').textContent=T('oaTitle');$('oaIntro').textContent=T('oaIntro');$('oaRun').textContent=T('oaRun');$('oaClear').textContent=T('oaClear');$('oaPrivacy').textContent=T('oaPrivacy');$('oaText').placeholder=T('oaIntro');if(oaRes)oaRender();}
+function oaRender(){const out=$('oaOut');out.textContent='';if(!oaRes){out.hidden=true;return;}out.hidden=false;
+  const plan=planApply(oaRes,oaCurrent()),list=document.createElement('div');list.className='oa-list';let shown=0,fills=0;
+  const row=(f,cls,value,note)=>{const r=document.createElement('div');r.className='oa-row oa-'+cls;r.dataset.oaField=f;const b=document.createElement('b');b.textContent=oaLabel(f);r.append(b);
+    if(value!==''&&value!=null){const v=document.createElement('bdi');v.textContent=oaFmt(f,value);r.append(v);}const s=document.createElement('small');s.textContent=note;r.append(s);list.append(r);shown++;return r;};
+  for(const f of Object.keys(OA_FIELDS)){const p=plan[f],res=oaRes.fields[f];
+    if(p.action==='fill'){row(f,'fill',p.value,T('oaWillFill'));fills++;}
+    else if(p.action==='same')row(f,'same',p.value,T('oaSame'));
+    else if(p.action==='conflict')row(f,'conflict',p.value,T('oaConflict').replace('{c}',oaFmt(f,p.current))).append(oaBtn(T('oaReplace'),()=>{oaSet(f,p.value);oaRender();}));
+    else if(p.action==='suggest')row(f,'suggest',p.value,T('oaSuggest')).append(oaBtn(T('oaUse'),()=>{oaSet(f,p.value);oaRender();}));
+    else if(p.action==='ambiguous'){
+      if(p.reason==='amount-without-role'){if(f==='cash'&&plan.price.reason==='amount-without-role')continue;const r=row(f,'warn','',T('oaAmountRole'));
+        for(const c of p.candidates){r.append(oaBtn('₪'+c+' → '+T('oaAsPrice'),()=>{oaSet('price',c);oaRender();}),oaBtn('₪'+c+' → '+T('oaAsCash'),()=>{oaSet('cash',c);oaRender();}));}}
+      else{const r=row(f,'warn','',OA_WARN[p.reason]?T(OA_WARN[p.reason]):T('oaChoose'));for(const c of p.candidates)r.append(oaBtn(oaFmt(f,c),()=>{oaSet(f,c);oaRender();}));}}
+    else if(OA_WARN[res.reason])row(f,'warn','',T(OA_WARN[res.reason]));}
+  if(!shown){const n=document.createElement('p');n.className='oa-note';n.textContent=T('oaNothing');out.append(n);return;}
+  out.append(list);
+  if(fills){const acts=document.createElement('div');acts.className='oa-acts';const b=document.createElement('button');b.type='button';b.className='btn main';b.id='oaFill';b.textContent=T('oaFill');
+    b.onclick=()=>{const pl=planApply(oaRes,oaCurrent());for(const f of Object.keys(OA_FIELDS))if(pl[f].action==='fill')oaSet(f,pl[f].value);oaRender();toast(T('oaFilledToast'));};acts.append(b);out.append(acts);}
+  for(const k of ['oaReview','oaGeo']){const n=document.createElement('p');n.className='oa-note';n.textContent=T(k);out.append(n);}}
+function oaReset(){$('oaText').value='';oaRes=null;oaRender();document.querySelectorAll('#form .oa-filled').forEach(el=>el.classList.remove('oa-filled'));delete $('fPrice').dataset.oaSrc;}
+$('oaRun').onclick=()=>{const txt=$('oaText').value;if(!txt.trim()){toast(T('oaEmpty'));return;}try{oaRes=parseOrderMessage(txt);}catch(_){oaRes=null;toast(T('oaError'));}oaRender();};
+$('oaClear').onclick=()=>{$('oaText').value='';oaRes=null;oaRender();$('oaText').focus();};
+['input','change'].forEach(ev=>$('form').addEventListener(ev,e=>{const id=e.target&&e.target.id;if(!id)return;oaTouched.add(id);e.target.classList.remove('oa-filled');if(id==='fPrice')delete e.target.dataset.oaSrc;}));
 /* chat */
 function openChat(id){if(!api||!api.listenChat)return;chatId=id;const o=allOrders().find(x=>x.id===id)||{};
   $('chatTitle').textContent=T('chatWith')+' · '+(o.rest||'');$('chatIn').placeholder=T('chatPh');$('chatMsgs').innerHTML=`<div class="mini">${T('chatEmpty')}</div>`;$('chat').classList.remove('hide');
@@ -3161,7 +3236,7 @@ $('form').addEventListener('submit',async e=>{e.preventDefault();unlock();if(!ap
     const [fg,tg]=await Promise.all([geo(v('fFrom')),geo(v('fTo'))]);
     const r=await api.add({rest:v('fRest'),from:v('fFrom'),to:v('fTo'),time:v('fTime'),day:v('fDay')||today(),price:Math.round(+v('fPrice')),cash:Math.round(+v('fCash')||0),
       notes:v('fNotes'),status:'open',by:me,byName:profile.name,courier:null,createdAt:Date.now(),fromGeo:fg||null,toGeo:tg||null,km:roadKm(fg,tg)},{phone:v('fPhone')||profile.phone});
-    ['fTo','fPrice','fCash','fNotes','fPhone'].forEach(id=>$(id).value='');clearDraft();$('hint').classList.add('hide');toast(T('sent'));navigateScreen('orders');try{if(api.pushReady&&api.enablePush&&'Notification'in window&&Notification.permission!=='denied')api.enablePush(false).catch(()=>{});}catch(_){}}
+    ['fTo','fPrice','fCash','fNotes','fPhone'].forEach(id=>$(id).value='');clearDraft();$('hint').classList.add('hide');oaReset();toast(T('sent'));navigateScreen('orders');try{if(api.pushReady&&api.enablePush&&'Notification'in window&&Notification.permission!=='denied')api.enablePush(false).catch(()=>{});}catch(_){}}
   catch(err){console.error(err);toast(T('errSend'));}
   b.disabled=false;b.textContent=T('send');});
 /* Dakka - Remove legacy shared address data */
@@ -3172,7 +3247,7 @@ try {
   localStorage.removeItem('dakka-addrs');
 } catch (e) {}
   (function(){$('fDay').value=today();$('fDay').min=today();})();
-(function(){const d=new Date(Date.now()+20*60000);$('fTime').value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');})();
+(function(){const d=new Date(Date.now()+20*60000);$('fTime').value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');oaMarkAuto();})();
 
 /* ---------- phone numbers (private: only sender + courier) ---------- */
 const contacts={},loadingC={};
@@ -3425,7 +3500,7 @@ $('favoritesList').addEventListener('click', e => {
   }));
 });
 function reorder(o){$('fRest').value=o.rest||'';$('fFrom').value=o.from||'';$('fTo').value=o.to||'';$('fPrice').value=o.price||'';$('fCash').value=o.cash||'';$('fNotes').value=o.notes||'';
-  $('fDay').value=today();const d=new Date(Date.now()+20*60000);$('fTime').value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  $('fDay').value=today();const d=new Date(Date.now()+20*60000);$('fTime').value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');oaMarkAuto();
   saveDraft();navigateScreen('create');$('form').scrollIntoView({behavior:'smooth',block:'start'});toast(T('reorderOk'));}
 let posWatch=null;
 function stopPos(){if(posWatch!=null){navigator.geolocation.clearWatch(posWatch);posWatch=null;}myPos=null;}
@@ -3527,7 +3602,7 @@ $('apOut').onclick = async () => {
 
   try {
     await api.signOut();
-    clearDraft();
+    clearDraft();oaReset();
 
     try {
       localStorage.removeItem('shlihli-profile');
@@ -3608,7 +3683,7 @@ $('draftDiscard').onclick=async()=>{
  if(!(await askDialog({title:w.title,message:w.message,ok:'confirm',danger:true})))return;
  clearTimeout(sugT);
  for(const id of [...draftFields,'fPhone','fNotes'])$(id).value='';
- $('fDay').value=today();const d=new Date(Date.now()+20*60000);$('fTime').value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+ $('fDay').value=today();const d=new Date(Date.now()+20*60000);$('fTime').value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');oaMarkAuto();
  $('hint').classList.add('hide');$('hint').dataset.k='';clearDraft();$('fRest').focus();
 };
 
