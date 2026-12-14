@@ -11,6 +11,21 @@ import { distanceKm, validCoord } from './geo.js';
 export const MAX_EXACT_STOPS = 10; // exact search up to 5 orders (legacy over-cap couriers); beyond that a greedy route
 export const stopKey = s => s.id + ':' + s.kind;
 
+// Courier position used as the route's starting point. A position is used only if it is valid, recent and precise
+// enough; otherwise the estimate starts from the first stop (never from a wrong place). There is deliberately NO
+// distance limit: a far but valid, fresh and precise position is real and is shown as such.
+//   maxAgeMin: browsers deliver positions only on change, so an old fix may no longer be where the courier is.
+//   maxAccuracyM: desktop/network (IP, Wi-Fi) fixes report accuracies of kilometres and can be far off.
+export const POS_LIMITS = { maxAgeMin: 10, maxAccuracyM: 2000 };
+/** -> { start: {lat,lng} | null, reason: 'ok'|'missing'|'invalid'|'stale'|'inaccurate' } */
+export function usableStart(pos, now, lim = POS_LIMITS) {
+  if (pos == null) return { start: null, reason: 'missing' };
+  if (!validCoord(pos)) return { start: null, reason: 'invalid' };
+  if (!Number.isFinite(pos.at) || now - pos.at > lim.maxAgeMin * 60000 || pos.at - now > 60000) return { start: null, reason: 'stale' };
+  if (!Number.isFinite(pos.acc) || pos.acc < 0 || pos.acc > lim.maxAccuracyM) return { start: null, reason: 'inaccurate' };
+  return { start: { lat: pos.lat, lng: pos.lng }, reason: 'ok' };
+}
+
 /** Local ready time from the order's day (YYYY-MM-DD) and time (HH:MM); NaN when unknown. */
 export function readyAtOf(o) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(o.day || '') || !/^\d{2}:\d{2}$/.test(o.time || '')) return NaN;

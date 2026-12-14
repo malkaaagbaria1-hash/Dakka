@@ -167,3 +167,47 @@ test('privacy (UI): pasted text is not saved in drafts or logged, and the box is
   const box = html.indexOf('id="oaBox"'), form = html.indexOf('id="form"');
   assert.ok(box > 0 && form > box && html.slice(box, form).includes('</details>'), 'assistant box sits before and outside the order form');
 });
+
+// ---------- M4 stabilization: regressions found in the manual emulator demo (synthetic messages) ----------
+test('Arabic natural phrasing: "من شارع X" ends at the drop-off cue (لشارع / الى شارع)', () => {
+  let f = P('من شارع الجليل 12 حيفا لشارع هرتسل 5 تل ابيب، التوصيل 30 شيكل');
+  assert.equal(f.from.value, 'شارع الجليل 12 حيفا'); assert.equal(f.to.value, 'شارع هرتسل 5 تل ابيب'); assert.equal(f.price.value, 30);
+  f = P('بدي توصيلة من شارع الجليل 12 حيفا الى شارع هرتسل 5 تل ابيب الساعة 6 المسا');
+  assert.equal(f.from.value, 'شارع الجليل 12 حيفا'); assert.equal(f.to.value, 'شارع هرتسل 5 تل ابيب'); assert.equal(f.time.value, '18:00');
+});
+test('Arabic labels: "التسليم:" / "الاستلام:" are labels, never part of an address', () => {
+  let f = P('من شارع يافا 20 القدس التسليم: شارع الملك جورج 7');
+  assert.equal(f.from.value, 'شارع يافا 20 القدس'); assert.equal(f.to.value, 'شارع الملك جورج 7');
+  f = P('الاستلام: شارع يافا 20 القدس\nالتسليم: شارع الملك جورج 7 القدس\nالتوصيل 25 شيكل');
+  assert.equal(f.from.value, 'شارع يافا 20 القدس'); assert.equal(f.to.value, 'شارع الملك جورج 7 القدس'); assert.equal(f.price.value, 25);
+  for (const k of ['from', 'to']) assert.ok(!/تسليم|استلام/.test(f[k].value || ''), k);
+  f = P('التوصيل 30 شيكل، الدفع عند التسليم 80 شيكل، من شارع يافا 20 الى شارع هرتسل 3');
+  assert.equal(f.cash.value, 80); assert.equal(f.price.value, 30); assert.equal(f.to.value, 'شارع هرتسل 3');
+});
+test('direction cues in Hebrew and English end the pickup address', () => {
+  let f = P('איסוף מרחוב הרצל 10 חיפה לרחוב יפו 5 ירושלים');
+  assert.equal(f.from.value, 'רחוב הרצל 10 חיפה'); assert.equal(f.to.value, 'רחוב יפו 5 ירושלים');
+  f = P('from Herzl St 10 to Jaffa St 5');
+  assert.equal(f.from.value, 'Herzl St 10'); assert.equal(f.to.value, 'Jaffa St 5');
+  f = P('pickup from 12 Main Street to 5 Oak Road');
+  assert.equal(f.from.value, '12 Main Street'); assert.equal(f.to.value, '5 Oak Road');
+});
+test('mixed-language messages: cues in one language, addresses in another', () => {
+  let f = P('من Herzl St 10 الى Jaffa St 5، التوصيل 25 شيكل');
+  assert.equal(f.from.value, 'Herzl St 10'); assert.equal(f.to.value, 'Jaffa St 5'); assert.equal(f.price.value, 25);
+  f = P('من רחוב הרצל 10 חיפה الى רחוב יפו 5 ירושלים، التوصيل 30 شيكل');
+  assert.equal(f.from.value, 'רחוב הרצל 10 חיפה'); assert.equal(f.to.value, 'רחוב יפו 5 ירושלים'); assert.equal(f.price.value, 30);
+  f = P('איסוף: شارع الجليل 12 حيفا\nמסירה: רחוב יפו 5 ירושלים');
+  assert.equal(f.from.value, 'شارع الجليل 12 حيفا'); assert.equal(f.to.value, 'רחוב יפו 5 ירושלים');
+  f = P('pickup: Herzl St 10 Haifa\nالتسليم: شارع يافا 20 القدس\n0521234567');
+  assert.equal(f.from.value, 'Herzl St 10 Haifa'); assert.equal(f.to.value, 'شارع يافا 20 القدس'); assert.equal(f.phone.value, '0521234567');
+  f = P('הי, from Herzl St 10 to רחוב יפו 5 ירושלים, 30 ₪ משלוח');
+  assert.equal(f.from.value, 'Herzl St 10'); assert.equal(f.to.value, 'רחוב יפו 5 ירושלים'); assert.equal(f.price.value, 30);
+  // a price without an explicit delivery-fee role stays unfilled in every language (never guessed)
+  for (const s of ['מחיר 40 ש"ח', 'price 35 ILS', 'السعر 40 شيكل']) assert.equal(P(s).price.value ?? null, null, s);
+});
+test('a street word alone is never an address', () => {
+  const f = P('من حي الكرمل شارع 4 الى دوار الساعة');
+  assert.equal(f.from.value, 'حي الكرمل شارع 4');
+  assert.notEqual(f.to.value, 'دوار');
+});

@@ -58,9 +58,9 @@ const W = {
   paid: ['שולם', 'כבר שולם', 'שולם באשראי', 'לא לגבות', 'לא לגבות כלום', 'ללא גבייה', 'לא צריך לשלם', 'לא צריך לשלם כלום', 'مدفوع', 'مدفوعة', 'مدفوع مسبقا', 'مدفوعه', 'already paid', 'paid', 'prepaid', 'pre-paid', 'no cash', 'nothing to collect'],
   currency: ['₪', 'ש"ח', 'שח', 'שקל', 'שקלים', 'שקל חדש', 'شيكل', 'شيقل', 'شواقل', 'ليرة', 'ليرات', 'nis', 'ils', 'shekel', 'shekels', 'shekalim'],
   phoneWord: ['טלפון', 'טל', "טל'", 'נייד', 'פלאפון', 'רقم', 'رقم', 'تلفون', 'تلفوني', 'جوال', 'موبايل', 'phone', 'tel:', 'tel.', 'mobile', 'call', 'number'],
-  toStrong: ['כתובת למסירה', 'כתובת מסירה', 'כתובת', 'מסירה', 'למסור', 'יעד', 'לכתובת', 'משלוח', 'המשלוח', 'לשלוח', 'العنوان', 'عنوان', 'لعند', 'توصيل على', 'التوصيل على', 'التوصيلة على', 'توصيلة على', 'وصل على', 'وصلها على', 'address', 'destination', 'deliver to', 'delivery to', 'drop off at', 'drop-off at', 'drop off', 'drop-off', 'deliver at', 'el 3enwan'],
+  toStrong: ['כתובת למסירה', 'כתובת מסירה', 'כתובת', 'מסירה', 'למסור', 'יעד', 'לכתובת', 'משלוח', 'המשלוח', 'לשלוח', 'العنوان', 'عنوان', 'لعند', 'توصيل على', 'التوصيل على', 'التوصيلة على', 'توصيلة على', 'وصل على', 'وصلها على', 'تسليم', 'تسليم على', 'تسليم الى', 'تسليم إلى', 'عنوان التسليم', 'مكان التسليم', 'توصيل الى', 'توصيل إلى', 'address', 'destination', 'deliver to', 'delivery to', 'drop off at', 'drop-off at', 'drop off', 'drop-off', 'deliver at', 'el 3enwan'],
   toWeak: ['على', 'الى', 'إلى', 'to'],
-  fromStrong: ['איסוף', 'לאסוף', 'استلام من', 'استلام', 'pickup from', 'pick up from', 'pickup at', 'pick up at', 'pick-up at', 'pickup', 'pick up', 'collect from'],
+  fromStrong: ['איסוף', 'לאסוף', 'استلام من', 'استلام', 'عنوان الاستلام', 'مكان الاستلام', 'pickup from', 'pick up from', 'pickup at', 'pick up at', 'pick-up at', 'pickup', 'pick up', 'collect from'],
   fromWeak: ['من', 'خذ من', 'from'],
   street: ['רחוב', "רח'", 'שדרות', "שד'", 'דרך', 'סמטת', 'כיכר', 'שכונת', 'شارع', 'حي', 'حارة', 'دوار', 'طريق', 'ساحة', 'st', 'st.', 'street', 'rd', 'rd.', 'road', 'blvd', 'boulevard', 'ave', 'avenue', 'lane', 'way', 'square', 'sq'],
   detail: ['קומה', 'דירה', 'כניסה', 'בניין', 'طابق', 'الطابق', 'شقة', 'مدخل', 'floor', 'apt', 'apartment', 'entrance', 'flat', 'suite'],
@@ -90,6 +90,11 @@ const FRAC_ALT = `${alts(W.half)}|${alts(W.quarter)}|${alts(W.quarterTo)}`;
 const MARK_ALT = alts(W.marker);
 const CURRENCY_RE = new RegExp(`(?:₪|${alts(W.currency.filter(c => c !== '₪'))})`, 'u');
 const STREET_RE = new RegExp(`${B}(?:${alts(W.street)})${E}`, 'u');
+// A direction cue that starts the OTHER address ends the current one: "من شارع X الى شارع Y", "from X to 5 Y St",
+// "מרחוב X לרחוב Y", "لشارع Y". Requires a street word (or, for English to/from, a house number) right after the cue.
+const EN_STREETS = W.street.filter(w => /^[a-z.]+$/.test(w)), AR_STREETS = W.street.filter(w => /[\u0600-\u06FF]/.test(w)), HE_STREETS = W.street.filter(w => /[\u0590-\u05FF]/.test(w));
+const DIR_RE = new RegExp(`${B}(?:(?:${alts([...W.toWeak, ...W.fromWeak, 'خذ من'])})\\s+(?=(?:${alts(W.street)})${E})|(?:${alts([...W.toWeak, ...W.fromWeak])})\\s+(?=\\d|(?:[a-z'.-]+\\s+){1,2}(?:${alts(EN_STREETS)})${E})|ل(?=(?:${alts(AR_STREETS)})${E})|[ו]?[למ](?=-|(?:${alts(HE_STREETS)})${E}))`, 'gu');
+const STREET_ONLY_RE = new RegExp(`^(?:(?:${alts(W.street)})\\s*)+$`, 'u');
 // Any cue that ends an address: other fields' keywords, days, periods, markers.
 const STOP_RE = new RegExp(`${B}${PFX}(?:${[W.today, W.tomorrow, W.after, W.pm, W.am, W.noon, W.now, W.cash, W.price.filter(p => !['משלוח', 'המשלוח'].includes(p)), W.paid, W.phoneWord, W.toStrong, W.fromStrong, W.marker.filter(m => !['ב-', '@'].includes(m)), ['please', 'בבקשה', 'لو سمحت', 'شكرا', 'תודה', 'thanks', 'thank you', 'call', 'phone']].map(alts).join('|')})${E}`, 'gu');
 
@@ -263,6 +268,7 @@ function capture(t, start) {
   const hard = t.s.slice(start).search(/[\n;!?·|\uE000⏰💵📞]|\.(?:\s|$)|\s\/\s|\s-\s|\s–\s/u); if (hard >= 0) end = start + hard;
   STOP_RE.lastIndex = 0; const seg = t.f.slice(start, end); let sm; let cut = seg.length;
   while ((sm = STOP_RE.exec(seg))) { if (sm.index > 0 || sm[0].length) { cut = Math.min(cut, sm.index); break; } }
+  DIR_RE.lastIndex = 0; while ((sm = DIR_RE.exec(seg))) { if (sm.index > 0) { cut = Math.min(cut, sm.index); break; } }
   const raw = t.s.slice(start, start + cut);
   const parts = raw.split(/([,،])/u); const keep = []; let words = 0;
   for (let i = 0; i < parts.length; i += 2) {
@@ -291,6 +297,7 @@ function addrCandidates(t, kind) {
     const start = m.index + m[0].length; let raw = capture(t, start); if (!raw) return;
     const sp = stripPrefix(raw, null); const text = sp.text.trim();
     if (!/\p{L}/u.test(text) || text.length > LIMITS.address) return;
+    if (STREET_ONLY_RE.test(fold(text))) return;          // a street word alone ("دوار", "street") is not an address
     if (/\d{5,}/.test(text) || CURRENCY_RE.test(fold(text))) return; // never an address: long numbers or money
     const hasNum = /(?<![\d])\d{1,4}(?![\d])/.test(text), hasStreet = STREET_RE.test(fold(text)), wc = text.split(/\s+/).length;
     if (!isStrong && !hasStreet) return;                // weak cues (to/from/على/من) need a street word

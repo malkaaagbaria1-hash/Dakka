@@ -103,12 +103,35 @@ The per-language intervals overlap almost completely: **the data do not show tha
 1. **Explicit address confirmation.** Pickup and drop-off taken from a message must be confirmed by the sender with a
    dedicated action (e.g. a per-address "Confirm" checkbox that blocks publishing until ticked) — highlighting alone is not
    enough. Reason: all 4 critical test errors were addresses, and address recall/precision are the weakest measures.
-   *Status: not implemented in Phase 1; required before release.*
+   *Status (M4 stabilization): implemented.* Every pickup or drop-off filled from a message, whether by "fill" or by an
+   explicit "replace", gets a checkbox "I checked this address" next to the field. Publishing is blocked until each such box
+   is ticked. A manual edit of the field removes the requirement, because the text is then the user's own. The check runs
+   before any geocoding or write. Tested: `tests/m4-static.test.mjs` and the browser test `m4-fix-ui` (Arabic, dark mode),
+   including a mutation run that removes the gate and is caught. Still needs the team's review (B8).
 2. **Independent, team-authored test set.** At least ~150 synthetic messages written by team members who did not see the
    parser or the existing fixtures, covering the real styles they expect (WhatsApp habits, Arabizi, number words, landmark
    addresses), hashed before the run and run once. The figures in this document come from a single author (see
    *Single-author bias*) and must not be presented as production accuracy until that run exists.
 3. Re-check compatibility after the integration of PRs #34–#36 (see `docs/INTEGRATION-ORDER.md`).
+
+## M4 stabilization changes (after the held-out run)
+
+Found in the manual emulator demo; fixed with regression tests in `tests/order-parse.test.mjs` (5 new tests, 25/25):
+- **Natural Arabic phrasing:** in "من شارع X لشارع Y" / "من شارع X الى شارع Y", the pickup used to swallow the
+  drop-off. A direction cue that starts the other address now ends the current one. Hebrew ("מרחוב … לרחוב …") and
+  English ("from Herzl St 10 to Jaffa St 5") are handled the same way.
+- **Arabic labels:** «التسليم» / «تسليم» / «عنوان التسليم» / «مكان التسليم» are drop-off labels, and «عنوان الاستلام» /
+  «مكان الاستلام» are pickup labels. Before, «التسليم:» was not a label, so the drop-off was missed or the word stayed
+  inside the pickup.
+- **Mixed-language messages:** an Arabic cue before an English address ("من Herzl St 10 الى Jaffa St 5") used to
+  leave the drop-off inside the pickup. Every weak direction cue now ends the address before a number or an English
+  street name. The new test also covers Arabic/Hebrew/English combinations and checks that a price without an explicit
+  delivery-fee role stays unfilled in all three languages.
+- **A street word alone** ("دوار", "street") is no longer accepted as an address.
+- **Dev set** (120 messages, used for tuning): the results are identical before and after the change (measured).
+- **Held-out test set:** **not re-run.** Its figures above were measured **before** these changes. A new run would no
+  longer be a held-out result, and the file is unchanged (SHA-256 verified). Release gate 2 still requires a new,
+  independent set.
 
 ## Dataset integrity
 - `tests/fixtures/order-messages-test.json` is unchanged since it was hashed: SHA-256

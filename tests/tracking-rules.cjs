@@ -1,6 +1,6 @@
 // Security tests for the Live Tracking Link (emulator). Run: npm run test:rules
 // Covers creation, ownership, public read by exact token, enumeration, courier state/position
-// rules (grid, throttle, picked-only), atomic rotation/revocation, expiry, delivered orders, and
+// rules (grid, throttle, picked-only), atomic rotation/revocation, expiry, delivered and cancelled orders, and
 // already-open listeners (including a client that ignores its local expiry timer).
 const { initializeTestEnvironment, assertFails, assertSucceeds } = require('@firebase/rules-unit-testing');
 const { doc, collection, getDoc, getDocFromServer, getDocs, setDoc, updateDoc, writeBatch, onSnapshot, query, limit } = require('firebase/firestore');
@@ -23,6 +23,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
       await setDoc(doc(db, 'orders', 'o1'), { by: 'a', courier: 'c', status: 'taken', privacyVersion: 2 });
       await setDoc(doc(db, 'orders', 'o2'), { by: 'a', courier: null, status: 'open', privacyVersion: 2 });
       await setDoc(doc(db, 'orders', 'o3'), { by: 'a', courier: 'c', status: 'delivered', privacyVersion: 2 });
+      await setDoc(doc(db, 'orders', 'o4'), { by: 'a', courier: 'c', status: 'picked', privacyVersion: 2 });
       // public positions need the rollout switch and a single-order active list (tracking-privacy-rules.cjs covers the multi-order cases)
       await setDoc(doc(db, 'config', 'rollout'), { loadsStrict: true });
       await setDoc(doc(db, 'loads', 'c'), { ids: ['o1'] });
@@ -40,7 +41,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
       return B.commit();
     };
     const endBatch = (db, B, token) => { B.update(doc(db, 'trackKeys', token), { revoked: true }); B.update(doc(db, 'tracks', token), { status: 'ended', pos: null, posAt: null }); };
-    const t1 = T.newToken(), t2 = T.newToken(), t3 = T.newToken(), tx = T.newToken();
+    const t1 = T.newToken(), t2 = T.newToken(), t3 = T.newToken(), t4 = T.newToken(), tx = T.newToken();
 
     // --- creation and ownership ---
     await no(link(b, 'o1', tx, { by: 'b' }), 'non-owner sender creates link');
@@ -158,6 +159,17 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const lastPosIdx = ev3.map(e => !!e.pos).lastIndexOf(true);
     if (ev3.filter(e => e.pos).length > 1) throw new Error('new position delivered after expiry');
     n++;
+
+    // --- order cancelled while the link is live (e.g. by an older client that does not end tracking) ---
+    await admin(db => setDoc(doc(db, 'loads', 'c'), { ids: ['o4'] }));
+    await ok(link(a, 'o4', t4, { status: 'onway' }), 'link on o4 (picked)');
+    await ok(updateDoc(doc(c, 'tracks', t4), P(32.08, 34.78, now())), 'position before cancellation');
+    await ok(getDocFromServer(doc(fresh(), 'tracks', t4)), 'public read before cancellation');
+    await admin(db => updateDoc(doc(db, 'orders', 'o4'), { status: 'cancelled', cancelReason: 'synthetic', cancelledAt: now() }));
+    await no(getDocFromServer(doc(fresh(), 'tracks', t4)), 'fresh read after cancellation');
+    await no(updateDoc(doc(c, 'tracks', t4), P(32.082, 34.78, now() + 30000)), 'courier position after cancellation');
+    await ok(updateDoc(doc(a, 'tracks', t4), { status: 'ended', pos: null, posAt: null }), 'owner ends after cancellation');
+    await no(getDoc(doc(anon, 'tracks', t4)), 'ended link after cancellation');
 
     // --- revoke without replacement; blocked owner can still revoke ---
     await admin(db => setDoc(doc(db, 'blocked', 'a'), { at: 1 }));

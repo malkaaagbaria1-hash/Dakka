@@ -101,3 +101,25 @@ test('navigation per stop: address text first, else exact coordinates, else none
   assert.match(navLinks({ text: '', at: pt(0, 0) }).gmaps, /destination=32\.080000,34\.780000/);
   assert.equal(navLinks({ text: '', at: null }), null);
 });
+
+// M4 stabilization: the starting position is used only when valid, recent and precise (no distance limit).
+import { usableStart, POS_LIMITS } from '../public/route-view.js';
+test('usableStart: missing, invalid, stale, future, imprecise positions are never used; far valid ones are', () => {
+  const now = Date.UTC(2026, 11, 14, 12), ok = { lat: 32.08, lng: 34.78, acc: 20, at: now - 60000 };
+  assert.deepEqual(usableStart(ok, now), { start: { lat: 32.08, lng: 34.78 }, reason: 'ok' });
+  assert.equal(usableStart(null, now).reason, 'missing');
+  for (const bad of [{ lat: NaN, lng: 1 }, { lat: 0, lng: 0 }, { lat: 95, lng: 1 }, { lat: '32', lng: 34 }]) assert.equal(usableStart({ ...ok, ...bad }, now).reason, 'invalid');
+  assert.equal(usableStart({ ...ok, at: now - (POS_LIMITS.maxAgeMin * 60000 + 1) }, now).reason, 'stale');
+  assert.equal(usableStart({ ...ok, at: undefined }, now).reason, 'stale');
+  assert.equal(usableStart({ ...ok, at: now + 5 * 60000 }, now).reason, 'stale');
+  assert.equal(usableStart({ ...ok, acc: POS_LIMITS.maxAccuracyM + 1 }, now).reason, 'inaccurate');
+  assert.equal(usableStart({ ...ok, acc: undefined }, now).reason, 'inaccurate');
+  const far = { lat: 51.5, lng: -0.12, acc: 15, at: now };           // ~3,600 km away but a real, precise fix
+  assert.equal(usableStart(far, now).reason, 'ok', 'no arbitrary distance limit');
+});
+test('route card start: missing/stale/imprecise position gives no first leg (timeline from stop 1)', () => {
+  const now = Date.UTC(2026, 11, 14, 12);
+  const stops = [{ id: 'a', kind: 'P', at: { lat: 32.08, lng: 34.78 } }, { id: 'a', kind: 'D', at: { lat: 32.1, lng: 34.8 } }];
+  const r = timeline(usableStart({ lat: 10, lng: 10, acc: 50000, at: now }, now).start, now, stops);
+  assert.equal(r.rows[0].legKm, 0, 'imprecise start ignored: first leg is 0, not thousands of km');
+});

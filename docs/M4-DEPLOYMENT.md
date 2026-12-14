@@ -66,3 +66,28 @@ What rollback does **not** undo: lists already written stay (harmless data); cle
 - No production migration was run. No service account was created.
 - No deploy of Cloud Functions (Spark).
 - No change to `fairPrice` or to the 1.3 distance coefficient.
+
+## 5. Push and PR plan (prepared, NOT executed — needs explicit approval)
+
+Nothing below has been run. Each command needs the team's approval first.
+
+**Pre-flight (read-only):**
+```bash
+git fetch origin
+git status                                   # clean working tree
+git log --oneline origin/main..main          # must be empty: main untouched locally
+git branch -r --contains security/tracking-single-order   # expected: none (not pushed yet)
+git diff main..feature/multi-delivery --name-only | grep -iE '\.env|credential|service-?account|\.pem|secret'   # expected: none
+```
+
+**Push (new branches only, no force, no change to existing remote branches):**
+```bash
+git push -u origin security/tracking-single-order
+git push -u origin feature/multi-delivery
+```
+
+**Pull requests (draft, so they cannot be merged by accident):**
+1. `security/tracking-single-order` → base `feature/live-tracking` (#36), because it is built on #36. Retarget to `main` after #36 is merged. Review it on its own (B8, B9).
+2. `feature/multi-delivery` → base `main`, as a **draft**. Mark it "do not merge before #34, #35, #36, the security PR and #37". Its diff includes those branches until they are merged.
+
+**Never in this plan:** force-push, pushing `main`, merging, `firebase deploy`, production migration, Blaze.

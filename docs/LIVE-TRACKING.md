@@ -155,6 +155,15 @@ A real browser test confirmed this: a page left open showed the map and two mark
 7. **Background tracking.** There is no background location in a PWA. The position updates only while the courier's app is open, and the page then shows "the location is not available right now".
 8. **Several active orders (fixed on `security/tracking-single-order`).** A courier with several active orders used to share a position with every one of those customers. Positions are now allowed only while the order is the courier's only active order, enforced by the rules: see [LOCATION-PRIVACY.md](LOCATION-PRIVACY.md).
 
+### Delay before the first position (measured in M4)
+
+- The courier's device re-reads the link token at most every 120 s, and writes a position at most every 30 s. This keeps reads low.
+- So a new or renewed link can take up to about 2.5 minutes to show a position. Until then the page says the position will appear.
+- Measured in the M4 browser test (`m4-track-ui`, emulator):
+  - **105 s and 108 s** for a first link (two runs);
+  - **58 s** for a renewed link. After a failed write, the client re-reads the token sooner.
+- Shortening this means more reads; that is a product decision, not a bug.
+
 ## 9. Firebase quotas and operating cost
 
 ### Verified figures

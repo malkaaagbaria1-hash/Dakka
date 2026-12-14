@@ -33,6 +33,15 @@ With **two or more** active orders (taken or picked), the "Active jobs" screen s
 - Driven pickup → drop-off with nothing in between.
 - Once picked up, the drop-off is the first stop. Moves that would break this are disabled.
 
+**Courier start position (M4 stabilization).** The first leg is measured from the courier's position only if `usableStart()` (`route-view.js`) accepts it:
+- the coordinates are valid;
+- the fix is recent: at most 10 minutes old, judged by its timestamp, and not in the future;
+- its reported accuracy is at most 2 km.
+
+Otherwise the card shows no first leg and says why ("unknown", or "old or imprecise"). There is **no distance limit**: a precise, recent position far away is shown as it is. The card re-checks the start on each new position and once a minute.
+
+Root cause of the 4029 km first leg in the manual demo: before the emulator location was set, the browser reported a position far from the synthetic orders. The calculation was correct for that input, but the code did not check accuracy or age.
+
 **Stops without exact coordinates** (no geocoded private location) are listed under "No map location – not included in the estimate". They are still navigable by address.
 - An order with an unknown pickup is kept out of the plan entirely.
 - An order with an unknown drop-off is planned up to the pickup.

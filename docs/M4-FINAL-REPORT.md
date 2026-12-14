@@ -80,7 +80,7 @@ Spark quotas: 50k reads, 20k writes and 20k deletes per day, shared by the whole
 
 | ID | Blocker | Area |
 |---|---|---|
-| B1 | Order Assistant: explicit per-address confirmation is not implemented | Order Assistant |
+| B1 | Order Assistant: explicit per-address confirmation — **implemented in the stabilization (§7), pending second review (B8)** | Order Assistant |
 | B2 | Order Assistant: independent, team-authored test set not yet run | Order Assistant |
 | B3 | No client minimum-version gate. Old cached PWAs are locked out of accepting once their courier has a list, so an update window and a release note are needed | Rollout |
 | B4 | Billable reads and the `orders(courier, status)` index not verified on a real test project (the emulator enforces neither) | Spark / cost |
@@ -97,4 +97,37 @@ Spark quotas: 50k reads, 20k writes and 20k deletes per day, shared by the whole
 
 - No push, no merge into `main`, no deploy, no production migration, no Blaze, no paid services.
 - No change to `fairPrice` or to the 1.3 coefficient.
-- No fix for B1, B2 or B6. Each needs a team decision or a separate, reviewed change.
+- No fix for B2 or B6 (B1 was implemented later, see §7). Each needs a team decision or a separate, reviewed change.
+
+## 7. Stabilization after the manual demo (14/12/2026)
+
+Issues reported in the manual emulator demo, fixed on `feature/multi-delivery` with regression tests. All data synthetic.
+
+| Issue (reported) | Root cause | Fix | Test |
+|---|---|---|---|
+| OA: Arabic "من شارع X لشارع Y" did not split pickup / drop-off | Weak direction cues did not end the current address | A direction cue that starts the other address ends the current one (ar/he/en and mixed) | `order-parse.test.mjs` (5 new tests) |
+| OA: «التسليم:» stayed inside the address | Not a known label | Added Arabic pickup / drop-off labels | same |
+| OA: "Replace" button white on white in dark mode | `--ink` is near-white in dark mode; text used `var(--ink)` on `var(--ink)` | Dark text on these buttons (also `.hint button`) | `m4-static.test.mjs`, browser contrast 18.61:1 |
+| OA: explicit address confirmation (B1) | Not implemented | Per-address checkbox; publishing is refused until every filled address is ticked; a manual edit or reset removes the need | browser `m4-fix-ui` 28/28; mutation caught |
+| OA: an Arabic cue before an English address ("من Herzl St 10 الى Jaffa St 5") left the drop-off inside the pickup | Only "to/from" were recognized before English addresses | All weak cues are | `order-parse.test.mjs` (mixed-language test) |
+| Route: first leg 4029.1 km | The browser position was far from the synthetic orders; the start position had no validity, age or accuracy check. The distance calculation was correct | `usableStart()`: missing, invalid, stale (> 10 min) or imprecise (> 2 km) positions are not used; the card says so and estimates from the first stop. **No distance cap** (a precise far position is still shown) | `route-view.test.mjs`, browser |
+| Route: card did not update after a position change | No re-render on position updates | Re-render on each position and every 60 s | browser |
+| Route: stop numbers invisible in dark mode | Same `--ink` cause | Dark text | browser contrast 14.68:1 |
+
+The OA dev set (120 messages) gives identical results before and after these changes (measured). The held-out set was **not re-run** (see `ORDER-ASSISTANT.md`).
+
+**Tests after the stabilization (measured, local emulator):**
+
+| Suite | Result |
+|---|---|
+| `npm test` (node unit tests) | 73/73, plus geo 14, feed-rank 14, i18n 102, tracking 8, i18n-tracking 48 |
+| Rules: roles, geohash, tracking, tracking-privacy, multi-delivery | all passed; 14, **63** (7 new cancellation checks, mutation caught), 41, 68 checks |
+| Browser: multi-flow, m3-ui, sec-ui, m4-regress, m4-demo-check, migration CLI | 26/26, 47/47, 21/21, 37/37, 11/11, 14/14 |
+| Browser: OA and route fixes (`m4-fix-ui`) | 28/28 (re-run after the mixed-language fix) |
+| Browser: live tracking, 3 contexts (`m4-track-ui`) | 28/28: anonymous page, live update, coarse position, 2 orders → no position (20 s, no public or private writes), back to 1 order, expiry, rotation, revocation, completion |
+
+The full browser regression ran before the mixed-language parser fix; after it, `npm test`, `m4-fix-ui` and the rules suites were re-run.
+
+**Live tracking, measured:** the first position appears 105–108 s after a first link (by design: the courier re-reads the token every 120 s), 58 s after a renewed link.
+
+**Not covered here:** real devices (B7), billable reads (B4), a second reviewer (B8), an independent OA test set (B2).

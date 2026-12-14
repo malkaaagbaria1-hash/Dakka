@@ -16,6 +16,7 @@ node tools/demo-seed.mjs                                                      # 
 - Accounts (password `Demo1234!`): `sender1@demo.test`, `sender2@demo.test`, `courier1@demo.test`, `courier2@demo.test`.
 - To start over, stop the emulators (Ctrl+C), start them again and re-run the seed.
 - Language: the language menu (he / ar / en). Hebrew and Arabic are RTL; English is LTR.
+- Theme: the ☀️/🌙/🌗 button. Dark mode is supported, including the route numbers and the assistant buttons.
 
 Location: allow location in the browser, or set it in DevTools → Sensors to `32.08, 34.78` (the demo orders are around this point).
 
@@ -47,7 +48,10 @@ Location: allow location in the browser, or set it in DevTools → Sensors to `3
    - The fields are filled and highlighted for review.
    - Ambiguous values are shown, not guessed.
    - The text is not stored or sent anywhere: no network request is made on extraction.
-4. **Release gate:** an explicit per-address confirmation is **not implemented** (see `docs/ORDER-ASSISTANT.md`). Do not present the feature as release-ready.
+4. Tap **Fill empty fields**. Every address filled from the message gets a checkbox, **«تأكدت من صحة العنوان»** / "I checked this address". **📢 Send to all couriers** is refused until each box is ticked. Editing the address by hand removes the box.
+5. A field that already holds a value is never overwritten by "fill". Only the per-field **Replace** button changes it, and that address then needs confirmation too.
+6. Natural Arabic phrasing works, e.g. `من شارع الجليل 12 حيفا لشارع هرتسل 5 تل ابيب، التوصيل 30 شيكل`, and so do labels like `الاستلام: … / التسليم: …`.
+7. **Still a release gate:** an independent, team-authored test set (`docs/ORDER-ASSISTANT.md`). Do not present the accuracy figures as production accuracy.
 
 ## 4. Existing single-order workflow + Live Tracking (#36 + security fix)
 
@@ -57,6 +61,7 @@ Location: allow location in the browser, or set it in DevTools → Sensors to `3
    - **📍 Where's my courier?** shows the courier on the map, because a single verified order is allowed.
    - **Customer tracking link → Create link (6 hours)** creates a public link. Open it in a third window (`track.html`): it shows the status and an approximate position, with no addresses or names.
 4. Courier: **Request delivery completion**. Sender: **Confirm delivery** → dialog → OK. The order becomes Delivered, and the tracking link shows "ended".
+   Note: after a link is created or renewed, the first position can take up to about 2.5 minutes to appear. The courier's device re-reads the link at most every 120 s and shares a position at most every 30 s. This is by design, to save reads.
 5. Privacy check: as `courier1`, accept **D2** while D1 is still active (repeat steps 1–2 before confirming). With 2 active orders:
    - the public position stops;
    - no new private position is written.
@@ -68,10 +73,11 @@ Location: allow location in the browser, or set it in DevTools → Sensors to `3
    - pickup before drop-off;
    - R2 is already picked, so its drop-off can come first.
    Each stop has a navigation link, built from the private exact location of that party's order only.
-3. Estimated times and distances are labelled **estimates** (straight line × road factor, 25 km/h, 4 min per stop). They are experimental. The public `km` and `fairPrice` still use the unchanged 1.3 coefficient.
-4. Use **Up/Down** to reorder manually: invalid orders are refused. **Use suggested order** returns to the automatic order.
-5. Capacity: as `courier2`, accept D3 (third order) → accepted. A fourth acceptance (D5, radius All) is refused with "You already have 3 active deliveries". D4 is "direct delivery only": it cannot be accepted while carrying other orders. The rules refuse it; the app currently shows the generic "already taken" message (known UX gap, no dedicated text yet).
-6. There is no suggestion, compatibility score or bulk acceptance for open orders, by design (M3 decision).
+3. The first leg starts at your position only if it is valid, recent (≤ 10 min) and precise (accuracy ≤ 2 km). Otherwise the card says «موقعك قديم أو غير دقيق» / "unknown" and the estimate starts at the first stop. There is no distance limit. **Set the emulator location first** (Sensors → 32.08, 34.78): a desktop's real or network position can be far from the synthetic orders. That is what produced the 4029 km first leg in the manual demo.
+4. Estimated times and distances are labelled **estimates** (straight line × road factor, 25 km/h, 4 min per stop). They are experimental. The public `km` and `fairPrice` still use the unchanged 1.3 coefficient.
+5. Use **Up/Down** to reorder manually: invalid orders are refused. **Use suggested order** returns to the automatic order.
+6. Capacity: as `courier2`, accept D3 (third order) → accepted. A fourth acceptance (D5, radius All) is refused with "You already have 3 active deliveries". D4 is "direct delivery only": it cannot be accepted while carrying other orders. The rules refuse it; the app currently shows the generic "already taken" message (known UX gap, no dedicated text yet).
+7. There is no suggestion, compatibility score or bulk acceptance for open orders, by design (M3 decision).
 
 ## 6. Migration and switch (operator view, emulator)
 
