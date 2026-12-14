@@ -1921,7 +1921,7 @@ const L={
   soundOn:"🔔 Tap here to turn on sound for new deliveries",soundIsOn:"🔔 Sound is on – it rings for every new delivery",
   emptyRest:"<b>📭</b>You haven't sent anything yet.<br>Fill in the form above and every courier will see it instantly.",
   emptyOpen:"<b>🛵</b>No deliveries right now.<br>Keep this page open – it rings as soon as someone posts.",emptyJobs:"<b>✨</b>You haven't accepted any deliveries yet.",
-  ready:"Ready at",forDrv:"for courier",collect:"Collect cash",accept:"✅ I'll take it",taken:"Sorry, another courier took it 😅",gotIt:"🎉 It's yours! Head to the pickup address",
+  ready:"Ready at",forDrv:"for courier",collect:"Collect cash",accept:"✅ I'll take it",taken:"Sorry, another courier took it 😅",loadFull:"You already have 3 active deliveries",gotIt:"🎉 It's yours! Head to the pickup address",
   map:"🗺️ Map",waze:"Waze",picked:"📦 Picked up",delivered:"✅ Delivered",del:"Delete",call:"📞 Call",
   stOpen:"Waiting for a courier",stTaken:"Courier on the way to pickup",stPicked:"On the way to drop-off",stDelivered:"Delivered",
   by:"Courier:",posted:"Posted",min:"min ago",now:"just now",sent:"📢 Sent to all couriers",newOne:"🔔 New delivery!",someone:"Courier",
@@ -1935,7 +1935,7 @@ const L={
   soundOn:"🔔 اضغط هنا لتفعيل تنبيه الطلبات الجديدة",soundIsOn:"🔔 التنبيه الصوتي مفعّل لكل طلب جديد",
   emptyRest:"<b>📭</b>لم ترسل أي طلب بعد.<br>املأ النموذج أعلاه وسيظهر طلبك لجميع المرسلين فوراً.",
   emptyOpen:"<b>🛵</b>لا توجد طلبات حالياً.<br>أبقِ الصفحة مفتوحة، وسيصلك تنبيه عند وصول طلب جديد.",emptyJobs:"<b>✨</b>لم تقبل أي طلب بعد.",
-  ready:"جاهز الساعة",forDrv:"للمرسل",collect:"تحصيل",accept:"✅ قبول الطلب",taken:"عذراً، قبل مرسل آخر هذا الطلب",gotIt:"🎉 الطلب لك! توجّه إلى عنوان الاستلام",
+  ready:"جاهز الساعة",forDrv:"للمرسل",collect:"تحصيل",accept:"✅ قبول الطلب",taken:"عذراً، قبل مرسل آخر هذا الطلب",loadFull:"لديك 3 طلبات نشطة بالفعل",gotIt:"🎉 الطلب لك! توجّه إلى عنوان الاستلام",
   map:"🗺️ الخريطة",waze:"Waze",picked:"📦 تم الاستلام",delivered:"✅ تم التسليم",del:"حذف",call:"📞 اتصال",
   stOpen:"بانتظار مرسل",stTaken:"المرسل في الطريق للاستلام",stPicked:"في الطريق إلى المستلم",stDelivered:"تم التسليم",
   by:"المرسل:",posted:"نُشر قبل",min:"د",now:"الآن",sent:"📢 تم إرسال الطلب لجميع المرسلين",newOne:"🔔 طلب جديد!",someone:"مرسل",
@@ -1949,7 +1949,7 @@ const L={
   soundOn:"🔔 לחץ כאן כדי להפעיל צליל להזמנות חדשות",soundIsOn:"🔔 הצליל פועל, יצלצל עם כל הזמנה חדשה",
   emptyRest:"<b>📭</b>עוד לא שלחת הזמנות.<br>מלא את הטופס וכל השליחים יראו את ההזמנה מיד.",
   emptyOpen:"<b>🛵</b>אין הזמנות כרגע.<br>השאר את הדף פתוח, כשמסעדה תשלח הזמנה זה יצלצל.",emptyJobs:"<b>✨</b>עוד לא קיבלת הזמנות.",
-  ready:"מוכן בשעה",forDrv:"לשליח",collect:"לגבות מזומן",accept:"✅ אני לוקח",taken:"שליח אחר כבר לקח 😅",gotIt:"🎉 המשלוח שלך! סע לכתובת האיסוף",
+  ready:"מוכן בשעה",forDrv:"לשליח",collect:"לגבות מזומן",accept:"✅ אני לוקח",taken:"שליח אחר כבר לקח 😅",loadFull:"יש לך כבר 3 משלוחים פעילים",gotIt:"🎉 המשלוח שלך! סע לכתובת האיסוף",
   map:"🗺️ מפה",waze:"Waze",picked:"📦 אספתי",delivered:"✅ מסרתי",del:"מחק",call:"📞 התקשר",
   stOpen:"מחכה לשליח",stTaken:"השליח בדרך לאיסוף",stPicked:"בדרך ללקוח",stDelivered:"נמסר",
   by:"השליח:",posted:"נשלח לפני",min:"דק׳",now:"עכשיו",sent:"📢 ההזמנה נשלחה לכל השליחים",newOne:"🔔 הזמנה חדשה!",someone:"שליח",
@@ -3199,7 +3199,7 @@ document.addEventListener('click',async e=>{
   if(!e.target.closest('#profileMenu'))$('profileMenu').open=false;
   if(clickedMenu&&e.target.closest('.order-menu-panel button,.order-menu-panel a'))clickedMenu.open=false;
   const tk=e.target.closest('[data-take]');
-  if(tk){if(needVerify())return;if(!(await adultOk()))return;tk.disabled=true;try{const r=await api.take(tk.dataset.take,profile);toast(r?T('gotIt'):T('taken'));if(r)navigateScreen('jobs');else tk.disabled=false;}catch(err){console.error(err);toast(T('taken'));tk.disabled=false;}return;}
+  if(tk){if(needVerify())return;if(!(await adultOk()))return;tk.disabled=true;try{const r=await api.take(tk.dataset.take,profile);toast(r===true?T('gotIt'):T(r==='full'?'loadFull':'taken'));if(r===true)navigateScreen('jobs');else tk.disabled=false;}catch(err){console.error(err);toast(T('taken'));tk.disabled=false;}return;}
   const sp=e.target.closest('[data-step]');
   if(sp){let code;if(sp.dataset.step==='delivered'&&!(await askDialog({title:'deliveryTitle',message:sparkText('question'),ok:'deliveryOk'})))return;
     sp.disabled=true;try{const result=await api.step(sp.dataset.id,sp.dataset.step,code);if(result&&result.success===false){toast(T('badCode'));sp.disabled=false;}}catch(err){console.error(err);toast(T(err.code==='functions/resource-exhausted'?'tooManyAttempts':'errSend'));sp.disabled=false;}return;}
@@ -3536,13 +3536,16 @@ $('tlNative').onclick=()=>tlRun(()=>navigator.share({title:T('tlTitle'),url:$('t
 $('tlRevoke').onclick=()=>tlRun(async()=>{await api.revokeTrackLink(tlOrder);tlShow(null);},'tlRevoked');
 function syncLive(){if(!api||!api.setLive)return;
   const act=allOrders().filter(o=>o.courier===me&&(o.status==='taken'||o.status==='picked'));
+  const lk=act.map(o=>o.id).sort().join();if(api.syncLoad&&ROLE==='drv'&&lk!==syncLive.lk){syncLive.lk=lk;api.syncLoad(act.map(o=>o.id));}
   if(!act.length){if(watchId!=null){navigator.geolocation.clearWatch(watchId);watchId=null;}return;}
   if(watchId!=null||!navigator.geolocation)return;
-  watchId=navigator.geolocation.watchPosition(p=>{const now=Date.now();
-    allOrders().filter(o=>o.courier===me&&(o.status==='taken'||o.status==='picked')).forEach(o=>{
+  watchId=navigator.geolocation.watchPosition(p=>{const now=Date.now();myPos={lat:p.coords.latitude,lng:p.coords.longitude};
+    // location privacy: share a position (private or public) only while exactly one order is active;
+    // with several, every customer would see the courier heading to someone else (the rules enforce it too)
+    const cur=allOrders().filter(o=>o.courier===me&&(o.status==='taken'||o.status==='picked'));if(cur.length!==1)return;
+    cur.forEach(o=>{
       if(o.status==='picked'&&!o.deliveryRequestedAt&&api.shareTrack)api.shareTrack(o.id,p.coords.latitude,p.coords.longitude);
-      if(now-(lastLive[o.id]||0)<15000)return;lastLive[o.id]=now;api.setLive(o.id,p.coords.latitude,p.coords.longitude);});
-    myPos={lat:p.coords.latitude,lng:p.coords.longitude};},()=>{},{enableHighAccuracy:true,maximumAge:10000});}
+      if(now-(lastLive[o.id]||0)<15000)return;lastLive[o.id]=now;api.setLive(o.id,p.coords.latitude,p.coords.longitude);});},()=>{},{enableHighAccuracy:true,maximumAge:10000});}
 let trkMap=null,trkLayer=null,trkStop=null,trkTimer=null;
 function closeTrack(){$('trk').classList.add('hide');if(trkStop){trkStop();trkStop=null;}clearInterval(trkTimer);}
 $('trkX').onclick=closeTrack;

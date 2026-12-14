@@ -13,7 +13,7 @@
     "bench:feed": "node --no-warnings tests/feed-bench.mjs",
     "test:rules": "firebase emulators:exec --only firestore --project demo-dakka \"node tests/roles.cjs && node --no-warnings tests/geohash-rules.cjs\"",
     "bench:geohash": "firebase emulators:exec --only firestore --project demo-dakka \"node --no-warnings tests/geohash-bench.cjs\"",
-    "test:tracking-rules": "firebase emulators:exec --only firestore --project demo-dakka \"node tests/roles.cjs && node --no-warnings tests/tracking-rules.cjs\"",
+    "test:tracking-rules": "firebase emulators:exec --only firestore --project demo-dakka \"node tests/roles.cjs && node --no-warnings tests/tracking-rules.cjs && node --no-warnings tests/tracking-privacy-rules.cjs\"",
     "emulate": "firebase emulators:start --only auth,firestore,hosting --project demo-dakka"
   },
   "devDependencies": {

@@ -153,6 +153,7 @@ A real browser test confirmed this: a page left open showed the map and two mark
 5. **Courier truthfulness.** The rules enforce the grid, the rate and freshness, but cannot verify that the position is real. A modified courier client could send a false position, but never a more precise one.
 6. **No TTL on Spark.** Firestore TTL deletion requires a billing account. Expired and ended documents therefore remain, about 0.3 KB per link across three documents. They are unreadable through the rules. Cleanup needs controlled admin maintenance, or a TTL policy on `tracks` and `trackKeys` after a move to Blaze.
 7. **Background tracking.** There is no background location in a PWA. The position updates only while the courier's app is open, and the page then shows "the location is not available right now".
+8. **Several active orders (fixed on `security/tracking-single-order`).** A courier with several active orders used to share a position with every one of those customers. Positions are now allowed only while the order is the courier's only active order, enforced by the rules: see [LOCATION-PRIVACY.md](LOCATION-PRIVACY.md).
 
 ## 9. Firebase quotas and operating cost
 
@@ -202,6 +203,7 @@ These are **estimates** from the rule structure, not billing measurements. The e
 | `tests/i18n-tracking.test.cjs`: app strings in he/ar/en, scripts and placeholders | 48 strings checked |
 | `tests/tracking-rules.cjs`: security rules, including open listeners and a client that ignores its timer | 56/56 checks passed |
 | `tests/roles.cjs`: existing role and delivery rules, still passing with the new rules | Passed |
+| `tests/tracking-privacy-rules.cjs`: single-order location privacy (see LOCATION-PRIVACY.md) | 41/41 checks passed |
 | End-to-end through the real `public/db.js` in a browser: create, rotate, take, pickup, position, delivery request, delivery, revoke, cancel, plus the failure scenario | 22/22 passed |
 | Public page in a headless browser: 6 link states (waiting, assigned, on the way with position, revoked, ended, expired) × 3 languages | 18/18 rendered as expected; no coordinates in the DOM except for the active link; no CSP or JS errors |
 | Live revocation in an open browser page | Map and markers removed, "not available" shown |
@@ -211,7 +213,7 @@ These are **estimates** from the rule structure, not billing measurements. The e
 To run the rules suites locally, start the emulators and use a separate test project, so the demo data is not wiped:
 
 ```
-firebase emulators:exec --only firestore --project demo-dakka "node tests/roles.cjs && node --no-warnings tests/tracking-rules.cjs"
+firebase emulators:exec --only firestore --project demo-dakka "node tests/roles.cjs && node --no-warnings tests/tracking-rules.cjs && node --no-warnings tests/tracking-privacy-rules.cjs"
 # or, against an already-running emulator:
 DAKKA_TEST_PROJECT=demo-dakka-tests node --no-warnings tests/tracking-rules.cjs
 ```

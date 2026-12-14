@@ -23,6 +23,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
       await setDoc(doc(db, 'orders', 'o1'), { by: 'a', courier: 'c', status: 'taken', privacyVersion: 2 });
       await setDoc(doc(db, 'orders', 'o2'), { by: 'a', courier: null, status: 'open', privacyVersion: 2 });
       await setDoc(doc(db, 'orders', 'o3'), { by: 'a', courier: 'c', status: 'delivered', privacyVersion: 2 });
+      // public positions need the rollout switch and a single-order active list (tracking-privacy-rules.cjs covers the multi-order cases)
+      await setDoc(doc(db, 'config', 'rollout'), { loadsStrict: true });
+      await setDoc(doc(db, 'loads', 'c'), { ids: ['o1'] });
     });
     const ctx = id => env.authenticatedContext(id, { email_verified: true }).firestore();
     const a = ctx('a'), b = ctx('b'), c = ctx('c'), d = ctx('d'), anon = env.unauthenticatedContext().firestore();
@@ -140,7 +143,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     n++;
 
     // --- expiry with an already-open listener; the client ignores its local timer ---
-    await admin(db => updateDoc(doc(db, 'orders', 'o2'), { status: 'picked', courier: 'c' }));
+    await admin(async db => { await updateDoc(doc(db, 'orders', 'o2'), { status: 'picked', courier: 'c' }); await setDoc(doc(db, 'loads', 'c'), { ids: ['o2'] }); });
     await ok(link(a, 'o2', t3, { status: 'onway' }), 'link on o2');
     await admin(db => updateDoc(doc(db, 'tracks', t3), { expiresAt: now() + 3000 })); // shorten for the test
     const ev3 = [];
