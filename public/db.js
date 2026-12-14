@@ -229,22 +229,27 @@ await A.setPersistence(auth, A.browserLocalPersistence);
     },
     // Verifies the courier's active-order list against the server's active orders and repairs it when it can:
     // removes finished orders, creates a missing list (legacy assignments) and adds missing active orders.
+    // The check is a fresh server query AFTER any write: once a list exists the rules refuse every acceptance that
+    // does not update it, so an order accepted elsewhere just before the write is always seen by that query.
     // Returns the verified list, or null when the list is missing, incomplete or could not be verified. Location
     // sharing treats null as unsafe (the rules enforce the same independently).
     async syncLoad() {
       if (role !== 'drv') return null;
+      const me = uid();
+      const activeNow = async () => (await fs.getDocs(fs.query(col, fs.where('courier', '==', me), fs.where('status', 'in', ['taken', 'picked'])))).docs.map(d => d.id);
+      const readList = async () => { const l = await fs.getDoc(loadRef()); return l.exists() && Array.isArray(l.data().ids) && l.data().ids.every(x => typeof x === 'string') ? l.data().ids : null; };
+      const same = (a, b) => !!a && a.length === b.length && b.every(x => a.includes(x));
       try {
-        const me = uid();
-        const act = (await fs.getDocs(fs.query(col, fs.where('courier', '==', me), fs.where('status', 'in', ['taken', 'picked'])))).docs.map(d => d.id);
-        const l = await fs.getDoc(loadRef());
-        const cur = l.exists() && Array.isArray(l.data().ids) && l.data().ids.every(x => typeof x === 'string') ? l.data().ids : null;
-        if (cur && cur.length === act.length && act.every(x => cur.includes(x))) return cur;
-        if (act.length > MAX_ACTIVE && !cur) return null;                   // legacy over-cap: only the admin migration writes it
-        const next = cur ? [...cur.filter(x => act.includes(x)), ...act.filter(x => !cur.includes(x))] : act;
-        await bounded(() => fs.setDoc(loadRef(), { ids: next }));
-        const v = await fs.getDoc(loadRef());
-        const got = v.exists() && Array.isArray(v.data().ids) ? v.data().ids : null;
-        return got && got.length === act.length && act.every(x => got.includes(x)) ? got : null;
+        for (let round = 0; round < 2; round++) {
+          const act = await activeNow(), cur = await readList();
+          if (same(cur, act)) return cur;
+          if (act.length > MAX_ACTIVE && !cur) return null;                 // legacy over-cap: only the admin migration writes it
+          const next = cur ? [...cur.filter(x => act.includes(x)), ...act.filter(x => !cur.includes(x))] : act;
+          await testHook('syncLoad:beforeWrite'); // test-only: lets the emulator test an acceptance racing this write
+          await bounded(() => fs.setDoc(loadRef(), { ids: next }));
+        }
+        const act = await activeNow(), cur = await readList();
+        return same(cur, act) ? cur : null;
       } catch (e) { console.warn('loads (unverified, no location sharing):', e && e.code || e); return null; }
     },
     // استلمت / وصّلت. "وصّلت" بتنقبل بس مع كود التسليم الصح (السيرفر بيفحص)

@@ -62,7 +62,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await ok(setDoc(doc(c, 'loads', 'c'), { ids: ['A'] }), 'courier creates its list with its one active order');
     await no(pos(c, 'A'), 'transitional: even a single-order courier cannot publish (list not provably complete)');
     await ok(live(c, 'A'), 'transitional: private live position for the single order');
-    await ok(live(c2, 'D'), 'transitional: legacy courier without a list keeps the private live position (documented residual)');
+    await no(live(c2, 'D'), 'transitional: courier without a list (old client) gets no private live position either');
     await ok(take(c2, 'c2', ['E']), 'transitional: legacy acceptance without a list (old client) still works');
     await no(take(c, 'c', ['G']), 'courier who has a list cannot accept outside it (old client tab)');
 

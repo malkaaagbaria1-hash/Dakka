@@ -68,9 +68,9 @@ function isAdmin() {
     function loadHasAfter(id) { return existsAfter(loadPath()) && getAfter(loadPath()).data.ids.hasAny([id]); }
     function onlyActive(id)   { return exists(loadPath()) && get(loadPath()).data.ids.size() == 1 && get(loadPath()).data.ids[0] == id; }
     function posAllowed(id)   { return loadsStrict() && onlyActive(id); }
-    // Private live position (order parties only): single-order rule once a list exists; couriers without
-    // a list keep the previous behaviour until the rollout switch (documented residual risk).
-    function liveAllowed(id)  { return (exists(loadPath()) && onlyActive(id)) || (!exists(loadPath()) && !loadsStrict()); }
+    // Private live position (order parties only): only with a single-order list, in every rollout phase. Old clients
+    // (no list) can no longer share a position with every customer at once; they lose the live position instead.
+    function liveAllowed(id)  { return onlyActive(id); }
     function oAfter(x)        { return getAfter(/databases/$(database)/documents/orders/$(x)).data; }
     function mineActive(x)    { return oAfter(x).courier == request.auth.uid && oAfter(x).status in ['taken', 'picked']; }
     function newIds()         { return request.resource.data.ids; }

@@ -40,7 +40,7 @@ config/rollout     = { loadsStrict: bool }       // rollout switch; admin SDK on
 | Accepting an order | After the switch, or once the courier has a list, the order must be in the list after the transaction (`getAfter`). The list is written in the same transaction as the acceptance. |
 | Writing the list | Only by the courier, with the field `ids` only. Every new entry must really be an active order of this courier (`getAfter` on each order). No active order may be dropped (checked on the first five old entries). At most 3 entries. A longer list, possible only from the admin migration, may only shrink. No delete. |
 | Public position (`tracks`) | Allowed only if the switch is on **and** the list is exactly `[thisOrder]`. |
-| Private live position (`live/pos`) | Allowed if the list is exactly `[thisOrder]`. A courier with no list keeps the old behaviour **only before the switch** (see residual risk R1). |
+| Private live position (`live/pos`) | Allowed only if the list is exactly `[thisOrder]`, **in every phase** (changed in M4). Old clients (no list) lose the live position until they update: privacy is preferred over availability. |
 | Stale snapshot | When a list goes from one active order to several, the same write must also remove that first order's public position. Otherwise the list write is denied. The position counts as removed if `pos == null`, the link is `ended`, or the link has expired. An already-open listener receives the cleared document, so no stale coordinate stays readable once the courier holds two orders. |
 
 **Why the switch?** Before every client writes the list, a courier could accept a second order through an old client without updating the list. The list would then be incomplete, and the rules would wrongly see "one order".
@@ -59,24 +59,31 @@ config/rollout     = { loadsStrict: bool }       // rollout switch; admin SDK on
   - If the rules still reject it, the acceptance fails as before.
 - Falls back to the previous acceptance only when the courier has no list and the rules refuse the list. That covers rules not yet deployed and the transitional phase. After the switch the rules refuse that path too, so it is never a bypass.
 
-**Keeping the list current (`syncLoad`)**
-- Removes finished orders from the list. It never adds.
-- Runs only when the courier's set of active orders changes, so there is no extra read per snapshot.
+**Verifying the list (`syncLoad`, M4)**
+- Runs when the courier's set of active orders changes (no extra read per snapshot).
+- Compares `loads/{uid}` with a **server query** of the courier's active orders. Where the rules allow, it repairs the list: removes finished orders, creates a missing list (legacy assignment), adds missing active orders.
+- After any write it runs the query **again**. Once a list exists, the rules refuse every acceptance that does not update it, so an order accepted on another (old) device just before the write is always seen by that second query.
+- Returns the verified list, or `null` (missing, incomplete or unverifiable list).
 
 **Sharing (`syncLive`)**
-- Shares a position only while exactly one order is active. The rules enforce the same condition independently.
+- Shares a position (private or public) only while exactly one order is active **and** the verified list is exactly that order. `null` means no sharing; verification is retried after 60 s.
+- The rules enforce the same condition independently.
 
-## 5. Rollout and rollback
+## 5. Rollout and rollback (this branch on its own)
 
-1. Deploy the rules (switch off). Old and new clients keep working.
-   - Public positions are off for everyone.
-   - Private live positions keep the old behaviour for couriers without a list.
-2. Release the new client. New clients create and maintain lists.
-3. Run the admin migration (planned in M2): write the true list for every courier with active orders.
-4. Turn the switch on (`config/rollout.loadsStrict = true`, admin SDK).
-5. Run the migration again as a reconciliation pass. It catches acceptances made by old clients between steps 3 and 4.
+1. **Deploy the rules (switch off).**
+   - Old clients keep accepting and delivering orders.
+   - No public position for anyone. A private live position only for couriers with a verified single-order list (new clients).
+   - No phase shares a position with several customers.
+2. **Release the new client.** New clients create, verify and maintain their lists.
+3. **Turn the switch on** (`config/rollout.loadsStrict = true`, written with the admin SDK or the Firebase console; clients cannot read or write it).
+   - Public positions start for verified single-order couriers.
+   - Old clients can no longer accept orders and must update.
+   - Do this only once client update coverage is acceptable (release blocker: there is no minimum-version gate).
 
-**Rollback:** set `loadsStrict = false`. Public positions stop again; deliveries are unaffected.
+For privacy, this branch needs **no migration**: every position requires a list, and lists are verified by the client and protected by the rules. The admin migration (Multi-Delivery M2) is needed only for the capacity limit.
+
+**Rollback:** set `loadsStrict = false`. Public positions stop again; private positions stay single-order only; deliveries are unaffected. Reverting the rules deployment brings back the original leak, so it should be the last resort.
 
 ## 6. Threat model and residual risks
 
@@ -93,12 +100,13 @@ config/rollout     = { loadsStrict: bool }       // rollout switch; admin SDK on
 
 **Residual risks (not fixed by rules):**
 
-- **R1. Before the switch:** a courier **without** a list (old client) still writes private live positions for every active order, as before. This affects only the order's parties and the precise `live/pos` channel. It ends with the switch.
+- **R1. (Resolved in M4.)** Before M4, a courier without a list (old client) could still write private live positions for every active order until the switch. The private position now requires a single-order list in every phase (tested).
 - **R2. Snapshots already delivered** cannot be recalled (unchanged from LIVE-TRACKING.md §8).
 - **R3. A malicious courier** can always share their location by other means (they already have each customer's exact address). The rules protect customers from honest-but-outdated clients and from other customers. They cannot stop a courier who wants to leak.
 - **R4. Lists longer than five entries** (impossible through the client; only if the migration finds such a courier) are checked for dropped orders on the first five entries only. The migration must flag such couriers for manual handling.
-- **R5. (Resolved in M3.)** The race in which a link is revoked or rotated between the client's pre-read and its transaction is now tested deterministically end to end, through a local-only test pause point. See [MULTI-DELIVERY-M3.md](MULTI-DELIVERY-M3.md) §4.
-- **Client verification (M3).** The client shares only when the list has been verified against the server's active orders. An incomplete or unverifiable list means no sharing (MULTI-DELIVERY-M3.md §3).
+- **R5. (Resolved.)** The race in which a link is revoked or rotated between the client's pre-read and its transaction is tested deterministically through a local-only test pause point (§7).
+- **R6. Two devices, same moment (resolved in M4).** An old device accepting an order while the new device writes the first list could leave the list incomplete. The re-query after the write closes it. A mutation test removing the re-query makes `syncLoad` report the incomplete list as verified, and the test catches it.
+- **Route card (M3)** uses the same verified list; see [MULTI-DELIVERY-M3.md](MULTI-DELIVERY-M3.md) §3.
 
 ## 7. Tests (local emulator, synthetic data only)
 
@@ -107,8 +115,10 @@ config/rollout     = { loadsStrict: bool }       // rollout switch; admin SDK on
 | `tests/tracking-privacy-rules.cjs` (new): transitional phase, switch on, stale snapshot (including an already-open listener), simultaneous active orders, forged lists and next-stop fields, the switch, visitor reads, legacy acceptance before and after the switch, an over-cap migrated list, a race on the same order, batch acceptance up to 3 | 41/41 checks passed |
 | `tests/tracking-rules.cjs`: setup now turns the switch on and gives the courier a single-order list | 56/56 checks passed |
 | `tests/roles.cjs` | Passed |
+| `tests/location-gate.test.mjs` (M4): verified-list gate, re-query after write, single-order private position rule, local-only pause points | 4/4 |
 | `npm test` | Passed |
-| End-to-end through the real `public/db.js` in headless Edge (scratch script, not in the repo) | 25/25 passed |
+| End-to-end through the real `public/db.js` in headless Edge (scratch, not in the repo) | 26/26 passed |
+| End-to-end through the real `index.html` (scratch, M4): legacy assignment, incomplete list repaired, unverifiable list, two-device race (UI and API), revocation race in 3 variants | 21/21 passed; the mutation without the re-query fails the API race check |
 
 The end-to-end run covered:
 - transitional and strict phases;
