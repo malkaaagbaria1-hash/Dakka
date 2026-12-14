@@ -119,6 +119,9 @@ the take rule was tested in an isolated emulator project (`demo-md-proto-*`). **
   forced client update. Single-order acceptance becomes "a batch of one" — same transaction, same UI.
 
 ## Live Tracking: cross-customer location leakage
+> **Update (M2):** fixed differently from the plan below: positions only while the order is the courier's only
+> active order, enforced by the rules, no next-stop state trusted. See [LOCATION-PRIVACY.md](LOCATION-PRIVACY.md) and [MULTI-DELIVERY-M2.md](MULTI-DELIVERY-M2.md).
+
 - **Existing issue, found in the integration branch:** `syncLive()` publishes the courier's position to *every* order in
   `picked` status (`shareTrack`) and to every active order (`setLive`) — `public/index.html` (position watch loop).
   With two picked orders, customer A can watch the courier drive to customer B. This is possible **today** (no cap).
@@ -142,6 +145,8 @@ the take rule was tested in an isolated emulator project (`demo-md-proto-*`). **
 - Fleet experiment: small instances (≤ 6 orders, 3 couriers) only.
 
 ## Decisions needed before M2 (rules) and M3 (UI)
+> Decided on 2026-12-14; implementation in [MULTI-DELIVERY-M2.md](MULTI-DELIVERY-M2.md).
+
 1. Q1 follow-up: privacy review of a coarse drop-off area — or no batching suggestions at all with public data.
 2. Planning buffer (recommend 10 min) and whether to show any time estimate to couriers.
 3. Capacity rollout: transitional → strict, and how to force client updates.

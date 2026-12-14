@@ -11,7 +11,7 @@ import { distanceKm, encode, decodeBounds } from '../../public/geo.js';
 
 const arg = (k, def) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : def; };
 const N = +arg('--n', 1000), JSON_OUT = arg('--json', null), SAMPLE_OUT = arg('--sample', null);
-const O = { ...DEFAULTS };
+const O = { ...DEFAULTS, bufferMin: 0 }; // variants set their own planning buffer (O_PLAN)
 
 // ---------- seeded synthetic world ----------
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -113,7 +113,7 @@ const APPROACHES = {
 };
 
 // ---------- evaluation with TRUE coordinates ----------
-const OT = { ...DEFAULTS }; // true window for evaluation (no planning buffer)
+const OT = { ...DEFAULTS, bufferMin: 0 }; // true window for evaluation (no planning buffer)
 function trueStops(sc, seqIds) {
   const byId = new Map([...sc.active, ...sc.open].map(o => [o.id, o]));
   const out = [];

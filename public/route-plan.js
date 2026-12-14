@@ -14,7 +14,7 @@ import { distanceKm, validCoord } from './geo.js';
 export const DEFAULTS = Object.freeze({
   maxOrders: 3,          // max orders carried at once (active + suggested)
   windowMin: 45,         // EXPERIMENTAL planning assumption: deliver within readyAt + 45 min (not a guarantee)
-  bufferMin: 0,          // planning safety margin: plan as if the window were windowMin - bufferMin
+  bufferMin: 10,         // planning safety margin (approved experimental default, M0: buf10): plan as if the window were windowMin - bufferMin
   speedKmh: 25,          // assumed average urban speed
   serviceMin: 4,         // assumed minutes per stop (parking, handover)
   roadFactor: 1.45,      // straight-line -> road, for TIME estimates (median measured with local OSRM, dense area; see docs)
