@@ -1417,6 +1417,9 @@ html .order.delivery-card.new {border:2px solid #82cc0e}
 .delivery-card .meta .tag {display:inline-flex;align-items:center;gap:5px;border-radius:8px;padding:6px 8px;font-size:12px;line-height:1.4;max-width:100%;overflow-wrap:anywhere}
 .delivery-card .meta .tag svg {flex:none}
 .delivery-card .meta .tag.time {background:var(--soft);color:var(--ink)}
+.smart-badges{display:contents}
+.tag.smart{background:var(--soft);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--brand)}
+.feed-hint{flex-basis:100%;font-size:.8em;opacity:.75;line-height:1.4}
 .delivery-card .notes {display:flex;align-items:flex-start;gap:8px;padding:12px;line-height:1.5;overflow-wrap:anywhere}
 .delivery-card .notes svg {flex:none;margin-top:2px}
 .delivery-card .who {padding-top:12px;border-top:1px solid var(--line);flex-wrap:wrap}
@@ -1712,7 +1715,7 @@ html:not(.dark) .st.delivered{color:#116346}html:not(.dark) .st.open{color:#8746
     <div data-screen="jobs" hidden>
     <div id="jobsWrap"><div class="sec"><span data-t="myJobs" style="font-size:16px;font-weight:800;color:var(--ink)"></span></div>
     <div id="jobList"></div></div></div>
-    <div data-screen="available" hidden><div class="chips" id="near"></div>
+    <div data-screen="available" hidden><div class="chips" id="near"></div><div class="chips" id="feedMode" role="group"></div>
     <div class="sec"><span data-t="openOrders" style="font-size:16px;font-weight:800;color:var(--ink)"></span><span class="live" data-t="liveTxt"></span></div>
     <div class="delivery-filters" id="openFilters">
   <div class="filter-toolbar">
@@ -1850,6 +1853,7 @@ html:not(.dark) .st.delivered{color:#116346}html:not(.dark) .st.open{color:#8746
 
 <script type="module">
 import {DEFAULT_RADIUS_KM,RADIUS_CHOICES,slackKm,stillCovered,validCoord} from './geo.js';
+import {FEED_MODES,DEFAULT_FEED_MODE,WEIGHTS,rankOrders} from './feed-rank.js';
 (function(){
 "use strict";
 const L={
@@ -1913,6 +1917,10 @@ Object.assign(L.en,{hr:"h ago",day:"d ago",th_light:"☀️ Light mode",th_dark:
  emptyHist:"No deliveries yet.",suggest:"💡 Suggested price",useIt:"Use it",about:"about",km:"km",far:"from you",trip:"trip",nearNote:"Showing orders within {r} km · orders without a location appear under “All”",nearMore:"Not every order in this area may be shown · try a smaller radius",nearMe:"📍 Use my location",all:"All",locOk:"Done, sorted by distance",
  locNo:"Couldn't get your location. Allow location in browser settings",mapTitle:"🗺️ Orders on the map",chat:"💬 Chat",chatWith:"Chat about the order",chatPh:"Type a message…",chatEmpty:"No messages yet. Talk here.",
  report:"🚩 Report",problem:"🚩 Problem with this delivery?",doneQ:"Did you actually hand over the delivery?",range:"Typical price for this distance:",reportQ:"What's wrong? (fraud, prohibited item, bad behavior…)",reportOk:"Report received, thanks 🙏",age:'I agree to the <a href="terms.html" target="_blank">Terms & Privacy</a>',terms:"Terms & Privacy"});
+// Smart Feed strings
+Object.assign(L.he,{fmLabel:"סדר המשלוחים",fmNearest:"📍 הכי קרוב",fmSmart:"✨ חכם",fmPrice:"₪ מחיר",fmSmartHint:"דירוג חכם: הכנסה לק״מ {r}% · קרבה לאיסוף {p}% · זמן המתנה {w}% · דחיפות {u}%",fmScore:"ציון חכם {s}/100",bRevenue:"₪{v} לק״מ",bNear:"קרוב לאיסוף",bUrgent:"דחוף",bWaiting:"ממתין {v} דק׳"});
+Object.assign(L.ar,{fmLabel:"ترتيب الطلبات",fmNearest:"📍 الأقرب",fmSmart:"✨ ذكي",fmPrice:"₪ السعر",fmSmartHint:"الترتيب الذكي: الدخل لكل كم {r}% · قرب الاستلام {p}% · مدة الانتظار {w}% · الاستعجال {u}%",fmScore:"التقييم الذكي {s}/100",bRevenue:"₪{v} لكل كم",bNear:"قريب من الاستلام",bUrgent:"مستعجل",bWaiting:"ينتظر منذ {v} د"});
+Object.assign(L.en,{fmLabel:"Order of deliveries",fmNearest:"📍 Nearest",fmSmart:"✨ Smart",fmPrice:"₪ Price",fmSmartHint:"Smart ranking: revenue per km {r}% · pickup proximity {p}% · waiting time {w}% · urgency {u}%",fmScore:"Smart score {s}/100",bRevenue:"₪{v}/km",bNear:"Near pickup",bUrgent:"Urgent",bWaiting:"Waiting {v} min"});
 let LANG='ar',langSaved=false;try{const s=localStorage.getItem('shlihli-lang');if(L[s]){LANG=s;langSaved=true;}}catch(e){}
 if(!langSaved){const n=(navigator.language||'').slice(0,2);if(n==='he'||n==='iw')LANG='he';else if(n==='en')LANG='en';}
 let ROLE='rest';try{const s=localStorage.getItem('shlihli-role');if(s==='drv')ROLE='drv';}catch(e){}
@@ -1921,6 +1929,7 @@ const T=k=>L[LANG][k]||k;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let api=null,me=null,canWrite=true,orders=[],myOrders=[],first=true,sound=false,actx=null,seen=new Set();
+let feedMode=(()=>{try{const v=localStorage.getItem('dakka-feed-mode');return FEED_MODES.includes(v)?v:DEFAULT_FEED_MODE;}catch(e){return DEFAULT_FEED_MODE;}})(),feedInfo=new Map();
 let myPos=null,radius=(()=>{try{const v=localStorage.getItem('dakka-radius');return v!=null&&RADIUS_CHOICES.includes(+v)?+v:DEFAULT_RADIUS_KM;}catch(e){return DEFAULT_RADIUS_KM;}})(),codes={},ratings={},map=null,mapLayer=null,mapKey='',chatId=null,chatUnsub=null;
 const allOrders=()=>{const m=new Map();orders.forEach(o=>m.set(o.id,o));myOrders.forEach(o=>m.set(o.id,o));return [...m.values()].map(o=>{const c=contacts[o.id];return c&&(o.by===me||o.courier===me)?{...o,...Object.fromEntries(['from','to','notes','fromGeo','toGeo'].filter(k=>k in c).map(k=>[k,c[k]]))}:o;}).sort((a,b)=>b.createdAt-a.createdAt);};
 function distKm(a,b){if(!a||!b)return null;const R=6371,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dn=r(b.lng-a.lng);
@@ -2405,6 +2414,7 @@ function deliveryProgress(status) {
       ${C(o).phone&&mode!=='open'?`<a class="tag" href="tel:${esc(C(o).phone)}" dir="ltr">${cardIcon('phone')}<span>${esc(C(o).phone)}</span></a>`:''}
       ${o.km?tag('distance',`${T('trip')} ${T('about')} ${esc(o.km)} ${T('km')}`):''}
       ${mode==='open'&&myPos&&o.fromGeo?tag('dropoff',`${Math.round(distKm(myPos,o.fromGeo)*10)/10} ${T('km')} ${T('far')}`,'time'):''}
+      ${mode==='open'&&feedMode==='smart'&&feedInfo.has(o.id)?`<span class="smart-badges" title="${esc(T('fmScore').replace('{s}',Math.round(feedInfo.get(o.id).score*100)))}">${feedInfo.get(o.id).badges.map(b=>tag({revenue:'cash',near:'pickup',urgent:'clock',waiting:'clock'}[b.key],esc(T({revenue:'bRevenue',near:'bNear',urgent:'bUrgent',waiting:'bWaiting'}[b.key]).replace('{v}',String(b.value))),'smart')).join('')}</span>`:''}
       ${tag('clock',ago(o.createdAt))}
     </div>
     ${!privateHidden&&o.notes?`<div class="notes">${cardIcon('note',18)}<div><strong>${esc(deliveryCardLabel('note'))}</strong><div dir="auto">${esc(o.notes)}</div></div></div>`:''}
@@ -2557,7 +2567,10 @@ function render(){
   const all=allOrders();
   const mine=all.filter(o=>o.by===me);
   let open=ROLE==='drv'?all.filter(o=>o.status==='open'&&o.by!==me):[];
-  if(myPos){open=open.map(o=>({o,d:o.fromGeo?distKm(myPos,o.fromGeo):1e9})).filter(x=>!radius||x.d<=radius).sort((a,b)=>a.d-b.d).map(x=>x.o);}
+  if(myPos&&radius)open=open.filter(o=>o.fromGeo&&distKm(myPos,o.fromGeo)<=radius);
+  // Smart Feed: rank locally (no extra reads). Nearest without a position keeps the previous newest-first order.
+  const ranked=ROLE==='drv'?rankOrders(open,{mode:feedMode,pos:myPos,now:Date.now(),proximityKm:radius||DEFAULT_RADIUS_KM}):[];
+  feedInfo=new Map(ranked.map(e=>[e.order.id,e]));if(ROLE==='drv')open=ranked.map(e=>e.order);
   const jobs=all.filter(o=>o.courier===me&&o.status!=='delivered'&&(o.status!=='cancelled'||Date.now()-(o.cancelledAt||0)<30*60000));
   const done=all.filter(o=>o.courier===me&&o.status==='delivered').sort((a,b)=>(b.deliveredAt||0)-(a.deliveredAt||0));
   if(feedState.mine==='ready'){
@@ -2570,7 +2583,7 @@ function render(){
 renderDash(done,open);
 if(feedState.mine!=='ready'){$('dEarn').textContent='—';$('dCash').textContent='—';}
 if(feedState.open!=='ready')$('dDemand').textContent=stateText(feedState.open==='loading'?'loading':'error');
-renderNear();
+renderNear();renderFeedMode();
 if(ROLE==='drv'&&activeScreen==='home')drawMap(open);
   renderSearchList(mine, 'mySearch', 'myList', 'mine', 'emptyRest');
   renderSearchList(open, 'openSearch', 'openList', 'open', 'emptyOpen');
@@ -3022,6 +3035,12 @@ function renderDailyGoal(done) {
   function renderEarn(done){if(!$('earn'))return;const wk=Date.now()-7*864e5;
   const w=done.filter(o=>(o.deliveredAt||0)>=wk),sum=a=>a.reduce((s,o)=>s+(+o.price||0),0);if(me)loadRating(me);
   $('earn').innerHTML=`<h2>${T('earnTitle')}</h2><div class="earn"><div><b>₪${sum(w)}</b><span>${T('week')} · ${w.length} ${T('deliveries')}</span></div><div><b>₪${sum(done)}</b><span>${T('total')} · ${done.length} ${T('deliveries')}</span></div><div><b>${ratings[me]&&ratings[me].count?'⭐ '+ratings[me].avg.toFixed(1):'–'}</b><span>${T('myRating')}</span></div></div>`;}
+function renderFeedMode(){const el=$('feedMode');if(!el)return;if(ROLE!=='drv'){el.hidden=true;return;}el.hidden=false;
+  el.setAttribute('aria-label',T('fmLabel'));
+  const pct=k=>Math.round(WEIGHTS[k]*100);
+  const html=FEED_MODES.map(m=>`<button type="button" class="chip ${feedMode===m?'on':''}" data-feed="${m}" aria-pressed="${feedMode===m}">${T({nearest:'fmNearest',smart:'fmSmart',price:'fmPrice'}[m])}</button>`).join('')
+   +(feedMode==='smart'?`<small class="feed-hint">${T('fmSmartHint').replace('{r}',pct('revenue')).replace('{p}',pct('proximity')).replace('{w}',pct('waiting')).replace('{u}',pct('urgency'))}</small>`:'');
+  if(el.dataset.html!==html){el.innerHTML=html;el.dataset.html=html;}}
 function renderNear(){if(!$('near'))return;
   $('near').innerHTML=`<button class="chip ${myPos?'on':''}" data-loc="1">${T('nearMe')}</button>`+(myPos?RADIUS_CHOICES.map(r=>`<button class="chip ${radius===r?'on':''}" data-rad="${r}">${r?r+' '+T('km'):T('all')}</button>`).join('')+(radius?`<small class="near-note" style="flex-basis:100%;font-size:.8em;opacity:.75">${T('nearNote').replace('{r}',radius)}</small>`+(openMeta&&openMeta.mode==='near'&&openMeta.truncated?`<small class="near-note" style="flex-basis:100%;font-size:.8em">${T('nearMore')}</small>`:''):''):'');}
 let leafletLoading=null;
@@ -3101,6 +3120,7 @@ document.addEventListener('click',async e=>{
   const us=e.target.closest('[data-use]');if(us){$('fPrice').value=us.dataset.use;saveDraft();return;}
   const lc=e.target.closest('[data-loc]');
   if(lc){if(!navigator.geolocation){toast(T('locNo'));return;}navigator.geolocation.getCurrentPosition(p=>{myPos={lat:p.coords.latitude,lng:p.coords.longitude};toast(T('locOk'));render();},()=>toast(T('locNo')),{enableHighAccuracy:true,timeout:10000});return;}
+  const fm=e.target.closest('[data-feed]');if(fm&&FEED_MODES.includes(fm.dataset.feed)){feedMode=fm.dataset.feed;try{localStorage.setItem('dakka-feed-mode',feedMode);}catch(_){}render();return;}
   const rd=e.target.closest('[data-rad]');if(rd){radius=+rd.dataset.rad;try{localStorage.setItem('dakka-radius',String(radius));}catch(_){}refreshOpenFeed(true);render();return;}
   const dl=e.target.closest('[data-del]');
   if(dl){dl.disabled=true;try{await api.del(dl.dataset.del);toast(T('delOk'));}catch(err){console.error(err);toast(T('errSend'));dl.disabled=false;}}
