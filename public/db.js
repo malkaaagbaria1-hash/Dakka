@@ -1,5 +1,6 @@
 // طبقة البيانات: كل التواصل مع Firebase موجود هون.
 import { firebaseConfig, vapidKey } from './firebase-config.js';
+import { orderGeohash, queryBounds, mergeById, validCoord, normalizeRadius } from './geo.js';
 const V = '10.12.2';
 const SDK = n => import(`https://www.gstatic.com/firebasejs/${V}/firebase-${n}.js`);
 
@@ -80,7 +81,36 @@ await A.setPersistence(auth, A.browserLocalPersistence);
     listen(onData, onErr) {
       if (!acct().verified || role !== 'drv') { onData([]); return () => {}; }
       const q = fs.query(col, fs.where('privacyVersion','==',2), fs.where('status','==','open'), fs.limit(100));
-      return fs.onSnapshot(q, s => onData(docs(s)), onErr);
+      return fs.onSnapshot(q, s => onData(docs(s), { mode: 'all', queries: 1, docs: s.size }), onErr);
+    },
+    // Nearby open orders (Geohash): one listener per geohash range, merged without duplicates.
+    // Returns an unsubscribe function. Falls back to listen() (all open orders) when the centre or
+    // radius is unusable, or when a query fails (e.g. the composite index is not deployed yet).
+    // The result may include orders slightly outside the radius (cells are rectangles):
+    // the caller filters by exact distance on fromGeo.
+    listenNear(center, radiusKm, onData, onErr) {
+      if (!acct().verified || role !== 'drv') { onData([], { mode: 'none', queries: 0, docs: 0 }); return () => {}; }
+      const ranges = validCoord(center) && normalizeRadius(radiusKm) ? queryBounds(center, radiusKm) : [];
+      if (!ranges.length) return this.listen(onData, onErr);
+      const parts = ranges.map(() => null);
+      let unsubs = [], fallback = null, stopped = false;
+      const emit = () => {
+        if (parts.some(p => p === null)) return; // wait until every range answered once
+        const list = mergeById(parts.map(p => p.list));
+        onData(list, { mode: 'near', queries: ranges.length, docs: parts.reduce((n, p) => n + p.size, 0), unique: list.length, truncated: parts.filter(p => p.size >= 100).length });
+      };
+      const fail = err => {
+        if (stopped || fallback) return;
+        console.warn('Nearby query failed, showing all open orders instead', err && err.code);
+        unsubs.forEach(u => u()); unsubs = [];
+        fallback = this.listen((list, meta) => onData(list, { ...meta, mode: 'all-fallback' }), onErr);
+      };
+      unsubs = ranges.map(([start, end], i) => fs.onSnapshot(
+        fs.query(col, fs.where('privacyVersion', '==', 2), fs.where('status', '==', 'open'),
+          fs.orderBy('geohash'), fs.startAt(start), fs.endAt(end), fs.limit(100)),
+        s => { if (stopped || fallback) return; parts[i] = { list: docs(s), size: s.size }; emit(); },
+        fail));
+      return () => { stopped = true; unsubs.forEach(u => u()); if (fallback) fallback(); };
     },
     // طلباتي أنا: اللي بعتتها، واللي أخذتها كمرسل (للتاريخ والأرباح)
     listenMine(onData, onErr) {
@@ -93,7 +123,7 @@ await A.setPersistence(auth, A.browserLocalPersistence);
       const b = fs.writeBatch(db);
       const {from,to,notes,fromGeo,toGeo,...summary} = order;
       const approx = fromGeo ? {lat: Math.round(fromGeo.lat*100)/100, lng: Math.round(fromGeo.lng*100)/100} : null;
-      b.set(ref, {...summary, from:'',to:'',notes:'',fromGeo:approx,toGeo:null,privacyVersion:2});
+      b.set(ref, {...summary, from:'',to:'',notes:'',fromGeo:approx,toGeo:null,privacyVersion:2,geohash:orderGeohash(approx)});
       b.set(priv(ref.id), {phone:contact.phone || '',courierPhone:'',from,to,notes,fromGeo,toGeo});
       const random = new Uint32Array(1); crypto.getRandomValues(random);
       b.set(secret(ref.id), {code:String(random[0]%10000).padStart(4,'0')});

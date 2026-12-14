@@ -9,8 +9,13 @@ service cloud.firestore {
     function courier() { return roleIs('drv'); }
     function str(v, max) { return v is string && v.size() <= max; }
     function geo(v) { return v == null || (v is map && v.keys().hasOnly(['lat','lng']) && v.lat is number && v.lng is number && v.lat >= -90 && v.lat <= 90 && v.lng >= -180 && v.lng <= 180); }
+    // Geohash (optional for backward compatibility with older clients): only the public, rounded
+    // fromGeo is hashed by the client; a hash without fromGeo is refused. A wrong hash can only hide
+    // the sender's own order from nearby queries - couriers still filter by fromGeo distance.
+    function geohashOk(d) { return !('geohash' in d) || d.geohash == null
+      || (d.fromGeo != null && d.geohash is string && d.geohash.matches('^[0-9b-hjkmnp-z]{1,12}$')); }
     function validOrder(d) {
-      return d.keys().hasOnly(['rest','from','to','time','day','price','cash','notes','status','by','byName','courier','createdAt','fromGeo','toGeo','km','privacyVersion'])
+      return d.keys().hasOnly(['rest','from','to','time','day','price','cash','notes','status','by','byName','courier','createdAt','fromGeo','toGeo','km','privacyVersion','geohash'])
         && d.privacyVersion == 2 && str(d.rest,80) && str(d.byName,60)
         && d.from == '' && d.to == '' && d.notes == '' && d.toGeo == null
         && d.price is int && d.price >= 1 && d.price <= 10000
@@ -18,7 +23,8 @@ service cloud.firestore {
         && d.time is string && d.time.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')
         && d.day is string && d.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && d.createdAt is int && d.createdAt >= request.time.toMillis()-300000 && d.createdAt <= request.time.toMillis()+300000
-        && geo(d.fromGeo) && (d.km == null || (d.km is number && d.km >= 0 && d.km <= 1000));
+        && geo(d.fromGeo) && (d.km == null || (d.km is number && d.km >= 0 && d.km <= 1000))
+        && geohashOk(d);
     }
     function orderPath(id)  { return /databases/$(database)/documents/orders/$(id); }
     function order(id)      { return get(orderPath(id)).data; }
