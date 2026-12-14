@@ -67,9 +67,11 @@ What rollback does **not** undo: lists already written stay (harmless data); cle
 - No deploy of Cloud Functions (Spark).
 - No change to `fairPrice` or to the 1.3 distance coefficient.
 
-## 5. Push and PR plan (prepared, NOT executed — needs explicit approval)
+## 5. Push and PR plan (executed 14/12/2026 with the user's authorization)
 
-Nothing below has been run. Each command needs the team's approval first.
+Executed: both branches pushed as new branches (no force); draft PRs **#39** (`security/tracking-single-order` → `feature/live-tracking`) and **#40** (`feature/multi-delivery` → `main`). Nothing was merged or deployed.
+
+The commands below are the ones that were run. Merging still needs the team's approval.
 
 **Pre-flight (read-only):**
 ```bash
