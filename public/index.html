@@ -3422,15 +3422,17 @@ $('tlCreate').onclick=()=>tlRun(async()=>{const link=await api.createTrackLink(t
 $('tlCopy').onclick=()=>tlRun(async()=>{await navigator.clipboard.writeText($('tlUrl').value);},'tlCopied');
 $('tlNative').onclick=()=>tlRun(()=>navigator.share({title:T('tlTitle'),url:$('tlUrl').value}).catch(()=>{}));
 $('tlRevoke').onclick=()=>tlRun(async()=>{await api.revokeTrackLink(tlOrder);tlShow(null);},'tlRevoked');
+var verifiedLoad=null;
 function syncLive(){if(!api||!api.setLive)return;
   const act=allOrders().filter(o=>o.courier===me&&(o.status==='taken'||o.status==='picked'));
-  const lk=act.map(o=>o.id).sort().join();if(api.syncLoad&&ROLE==='drv'&&lk!==syncLive.lk){syncLive.lk=lk;api.syncLoad(act.map(o=>o.id));}
+  // the active-order list must be verified against the server before any location is shared (null = unsafe)
+  const lk=act.map(o=>o.id).sort().join();if(api.syncLoad&&ROLE==='drv'&&lk!==syncLive.lk){syncLive.lk=lk;verifiedLoad=null;api.syncLoad().then(v=>{if(syncLive.lk!==lk)return;verifiedLoad=v;if(!v)setTimeout(()=>{if(syncLive.lk===lk){syncLive.lk=null;syncLive();}},60000);});}
   if(!act.length){if(watchId!=null){navigator.geolocation.clearWatch(watchId);watchId=null;}return;}
   if(watchId!=null||!navigator.geolocation)return;
   watchId=navigator.geolocation.watchPosition(p=>{const now=Date.now();myPos={lat:p.coords.latitude,lng:p.coords.longitude};
     // location privacy: share a position (private or public) only while exactly one order is active;
     // with several, every customer would see the courier heading to someone else (the rules enforce it too)
-    const cur=allOrders().filter(o=>o.courier===me&&(o.status==='taken'||o.status==='picked'));if(cur.length!==1)return;
+    const cur=allOrders().filter(o=>o.courier===me&&(o.status==='taken'||o.status==='picked'));if(cur.length!==1||!verifiedLoad||verifiedLoad.length!==1||verifiedLoad[0]!==cur[0].id)return;
     cur.forEach(o=>{
       if(o.status==='picked'&&!o.deliveryRequestedAt&&api.shareTrack)api.shareTrack(o.id,p.coords.latitude,p.coords.longitude);
       if(now-(lastLive[o.id]||0)<15000)return;lastLive[o.id]=now;api.setLive(o.id,p.coords.latitude,p.coords.longitude);});},()=>{},{enableHighAccuracy:true,maximumAge:10000});}
