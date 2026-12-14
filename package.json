@@ -2,12 +2,14 @@
   "name": "dakka",
   "private": true,
   "scripts": {
-    "deploy": "firebase deploy --only firestore:rules,hosting",
+    "deploy": "firebase deploy --only firestore:rules,firestore:indexes,hosting",
     "app:setup": "npx cap add ios && npx cap add android",
     "app:sync": "npx cap sync",
     "app:ios": "npx cap open ios",
     "app:android": "npx cap open android",
-    "test": "node tests/check-syntax.cjs",
+    "test": "node tests/check-syntax.cjs && node --no-warnings tests/geo.test.mjs",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-dakka \"node tests/roles.cjs && node --no-warnings tests/geohash-rules.cjs\"",
+    "bench:geohash": "firebase emulators:exec --only firestore --project demo-dakka \"node --no-warnings tests/geohash-bench.cjs\"",
     "emulate": "firebase emulators:start --only auth,firestore,hosting --project demo-dakka"
   },
   "devDependencies": {

@@ -2,7 +2,7 @@ const { initializeTestEnvironment, assertFails, assertSucceeds } = require('@fir
 const { doc, collection, getDoc, getDocs, setDoc, updateDoc, deleteDoc, query, where } = require('firebase/firestore');
 const { readFileSync } = require('node:fs');
 (async()=>{
- const env=await initializeTestEnvironment({projectId:'demo-dakka',firestore:{rules:readFileSync('firestore.rules','utf8'),host:'127.0.0.1',port:8080}});
+ const env=await initializeTestEnvironment({projectId:process.env.DAKKA_TEST_PROJECT||'demo-dakka',firestore:{rules:readFileSync('firestore.rules','utf8'),host:'127.0.0.1',port:8080}});
  try {
  await env.clearFirestore();
  await env.withSecurityRulesDisabled(async c=>{
