@@ -9,8 +9,13 @@ service cloud.firestore {
     function courier() { return roleIs('drv'); }
     function str(v, max) { return v is string && v.size() <= max; }
     function geo(v) { return v == null || (v is map && v.keys().hasOnly(['lat','lng']) && v.lat is number && v.lng is number && v.lat >= -90 && v.lat <= 90 && v.lng >= -180 && v.lng <= 180); }
+    // Geohash (optional for backward compatibility with older clients): only the public, rounded
+    // fromGeo is hashed by the client; a hash without fromGeo is refused. A wrong hash can only hide
+    // the sender's own order from nearby queries - couriers still filter by fromGeo distance.
+    function geohashOk(d) { return !('geohash' in d) || d.geohash == null
+      || (d.fromGeo != null && d.geohash is string && d.geohash.matches('^[0-9b-hjkmnp-z]{1,12}$')); }
     function validOrder(d) {
-      return d.keys().hasOnly(['rest','from','to','time','day','price','cash','notes','status','by','byName','courier','createdAt','fromGeo','toGeo','km','privacyVersion'])
+      return d.keys().hasOnly(['rest','from','to','time','day','price','cash','notes','status','by','byName','courier','createdAt','fromGeo','toGeo','km','privacyVersion','geohash','solo'])
         && d.privacyVersion == 2 && str(d.rest,80) && str(d.byName,60)
         && d.from == '' && d.to == '' && d.notes == '' && d.toGeo == null
         && d.price is int && d.price >= 1 && d.price <= 10000
@@ -18,7 +23,10 @@ service cloud.firestore {
         && d.time is string && d.time.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')
         && d.day is string && d.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && d.createdAt is int && d.createdAt >= request.time.toMillis()-300000 && d.createdAt <= request.time.toMillis()+300000
-        && geo(d.fromGeo) && (d.km == null || (d.km is number && d.km >= 0 && d.km <= 1000));
+        && geo(d.fromGeo) && (d.km == null || (d.km is number && d.km >= 0 && d.km <= 1000))
+        && geohashOk(d)
+        // direct delivery only (never batched); immutable after creation (no update rule lists it)
+        && (!('solo' in d) || d.solo is bool);
     }
     function orderPath(id)  { return /databases/$(database)/documents/orders/$(id); }
     function order(id)      { return get(orderPath(id)).data; }
@@ -34,6 +42,83 @@ function isAdmin() {
         ];
 }    // مستخدم محظور ما بيقدر ينشر، ولا ياخذ طلب، ولا يبعت بالشات
     function notBlocked()   { return !exists(/databases/$(database)/documents/blocked/$(request.auth.uid)); }
+
+    // ===== Live Tracking Link (see docs/LIVE-TRACKING.md) =====
+    // tracks/{token}    public by exact token (get only): status, approximate position, expiry. No ids, no names.
+    // trackKeys/{token} never readable by clients: links the token to the order and its owner, revocation flag.
+    // orders/{id}/private/track: the active token of the order (owner and assigned courier only).
+    function tokenOk(t)        { return t is string && t.matches('^[A-Za-z0-9_-]{22}$'); }
+    function trackKey(t)       { return get(/databases/$(database)/documents/trackKeys/$(t)).data; }
+    function trackKeyAfter(t)  { return getAfter(/databases/$(database)/documents/trackKeys/$(t)).data; }
+    function trackAfter(t)     { return getAfter(/databases/$(database)/documents/tracks/$(t)).data; }
+    function nowMs()           { return request.time.toMillis(); }
+    // ~200 m grid: value * 500 must be an integer (0.002 degrees).
+    function onGrid(v)         { return v is number && math.abs(v * 500 - math.round(v * 500)) < 0.000001; }
+    function pubState(s)       { return s == 'open' ? 'waiting' : (s == 'taken' ? 'assigned' : (s == 'picked' ? 'onway' : 'ended')); }
+    // The assigned courier may only mirror the real order state; a position only while picked,
+    // before the delivery-confirmation request, on the grid, fresh and at most every ~25 s.
+    // ---- Single-order location privacy (security fix) ----------------------------------------
+    // loads/{uid} lists the courier's active orders. Rules cannot query, so the list is only known to be
+    // complete once every acceptance must update it: that is the rollout switch config/rollout.loadsStrict
+    // (admin only, set after all clients are updated and migrate-loads has run). Until then no public
+    // position can be published at all.
+    function cfgPath()        { return /databases/$(database)/documents/config/rollout; }
+    function loadsStrict()    { return exists(cfgPath()) && get(cfgPath()).data.get('loadsStrict', false) == true; }
+    function loadPath()       { return /databases/$(database)/documents/loads/$(request.auth.uid); }
+    function loadHasAfter(id) { return existsAfter(loadPath()) && getAfter(loadPath()).data.ids.hasAny([id]); }
+    function onlyActive(id)   { return exists(loadPath()) && get(loadPath()).data.ids.size() == 1 && get(loadPath()).data.ids[0] == id; }
+    function posAllowed(id)   { return loadsStrict() && onlyActive(id); }
+    // Private live position (order parties only): only with a single-order list, in every rollout phase. Old clients
+    // (no list) can no longer share a position with every customer at once; they lose the live position instead.
+    function liveAllowed(id)  { return onlyActive(id); }
+    function oAfter(x)        { return getAfter(/databases/$(database)/documents/orders/$(x)).data; }
+    function mineActive(x)    { return oAfter(x).courier == request.auth.uid && oAfter(x).status in ['taken', 'picked']; }
+    function newIds()         { return request.resource.data.ids; }
+    function oldIds()         { return resource == null ? [] : resource.data.ids; }
+    function idOk(i)          { return newIds().size() <= i || mineActive(newIds()[i]); }
+    function keptOk(i)        { return oldIds().size() <= i || newIds().hasAny([oldIds()[i]]) || !mineActive(oldIds()[i]); }
+    // A "direct delivery only" order is never in a list with other orders (any list that gains an entry).
+    function soloFree(i)      { return newIds().size() <= i || oAfter(newIds()[i]).get('solo', false) != true; }
+    function noSoloBatch()    { return newIds().size() <= 1 || oldIds().hasAll(newIds()) || (soloFree(0) && soloFree(1) && soloFree(2)); }
+    // When a courier goes from one active order to several, the public position of the first order must be
+    // removed in the same write (no stale snapshot can stay readable after the courier takes another order).
+    function trackCleared(x) {
+      let p = /databases/$(database)/documents/orders/$(x)/private/track;
+      let tok = exists(p) ? get(p).data.token : null;
+      return tok == null
+        || getAfter(/databases/$(database)/documents/tracks/$(tok)).data.pos == null
+        || getAfter(/databases/$(database)/documents/tracks/$(tok)).data.status == 'ended'
+        || getAfter(/databases/$(database)/documents/tracks/$(tok)).data.expiresAt <= nowMs();
+    }
+
+    function courierTrackOk(o, n, r, oid) {
+      return o.courier == request.auth.uid && (
+        (o.status == 'taken' && n.status == 'assigned' && n.pos == null && n.posAt == null)
+        || (o.status == 'picked' && n.status == 'onway' && n.pos == null && n.posAt == null)
+        || (o.status == 'picked' && !('deliveryRequestedAt' in o) && n.status == 'onway'
+            && n.pos is map && n.pos.keys().hasOnly(['lat','lng']) && geo(n.pos)
+            && onGrid(n.pos.lat) && onGrid(n.pos.lng)
+            && n.posAt is int && n.posAt >= nowMs() - 60000 && n.posAt <= nowMs() + 60000
+            && (r.posAt == null || n.posAt >= r.posAt + 25000)
+            && posAllowed(oid)));
+    }
+
+    match /loads/{uid} {
+      allow read: if signed() && request.auth.uid == uid;
+      allow create, update: if courier() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['ids'])
+        && newIds() is list
+        // at most 3 entries; a longer list (only possible from the admin migration) may only shrink
+        && (newIds().size() <= 3 || (newIds().size() < oldIds().size() && oldIds().hasAll(newIds())))
+        && idOk(0) && idOk(1) && idOk(2)
+        && keptOk(0) && keptOk(1) && keptOk(2) && keptOk(3) && keptOk(4)
+        && (!(oldIds().size() == 1 && newIds().size() > 1) || !mineActive(oldIds()[0]) || trackCleared(oldIds()[0]))
+        && noSoloBatch();
+      allow delete: if false;
+    }
+    match /config/{doc} {
+      allow read, write: if false; // admin SDK only (rollout switch)
+    }
 
     match /orders/{id} {
       // المطعم يرى طلباته فقط؛ المرسل يرى الطلبات المفتوحة والمخصصة له.
@@ -62,6 +147,10 @@ function isAdmin() {
           && str(request.resource.data.courierName,60)
           && request.resource.data.takenAt is int
           && notBlocked()
+          // after the rollout switch, or once a courier has a list, every acceptance must be in the list
+          && (loadHasAfter(id) || (!loadsStrict() && !existsAfter(loadPath())))
+          // direct-delivery-only orders: only through the list (whose rule forbids batching them), never the legacy path
+          && (resource.data.get('solo', false) != true || loadHasAfter(id))
           && request.resource.data.diff(resource.data).affectedKeys()
                .hasOnly(['status', 'courier', 'courierName', 'takenAt']))
         ||
@@ -131,6 +220,28 @@ function isAdmin() {
           && orderAfter(id).courier == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['courierPhone']);
         allow delete: if false;
+        // Live Tracking Link: one active token per order. Replacing or clearing it requires the old
+        // token to be revoked and its public document ended (position cleared) in the same batch.
+        allow create: if restaurant() && notBlocked() && doc == 'track' && order(id).by == request.auth.uid
+          && order(id).status in ['open','taken','picked']
+          && request.resource.data.keys().hasOnly(['token','expiresAt'])
+          && tokenOk(request.resource.data.token)
+          && trackKeyAfter(request.resource.data.token).orderId == id
+          && trackKeyAfter(request.resource.data.token).revoked == false
+          && trackAfter(request.resource.data.token).expiresAt == request.resource.data.expiresAt;
+        allow update: if restaurant() && doc == 'track' && order(id).by == request.auth.uid
+          && request.resource.data.keys().hasOnly(['token','expiresAt'])
+          && (resource.data.token == null
+              || (trackKeyAfter(resource.data.token).revoked == true
+                  && trackAfter(resource.data.token).status == 'ended'
+                  && trackAfter(resource.data.token).pos == null))
+          && ((request.resource.data.token == null && request.resource.data.expiresAt == null)
+              || (notBlocked() && order(id).status in ['open','taken','picked']
+                  && tokenOk(request.resource.data.token)
+                  && request.resource.data.token != resource.data.token
+                  && trackKeyAfter(request.resource.data.token).orderId == id
+                  && trackKeyAfter(request.resource.data.token).revoked == false
+                  && trackAfter(request.resource.data.token).expiresAt == request.resource.data.expiresAt));
       }
 
       // كود التسليم: بس صاحب الطلب بيشوفه (المرسل لازم ياخده من المستلم)
@@ -153,6 +264,7 @@ function isAdmin() {
         allow write: if courier() && notBlocked() && order(id).courier == request.auth.uid
           && order(id).status in ['taken', 'picked']
           && request.resource.data.keys().hasOnly(['lat', 'lng', 'at'])
+          && liveAllowed(id)
           && geo({'lat': request.resource.data.lat, 'lng': request.resource.data.lng}) && request.resource.data.at is int;
       }
 
@@ -166,6 +278,54 @@ function isAdmin() {
           && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 500
           && request.resource.data.keys().hasOnly(['from', 'name', 'text', 'at']);
       }
+    }
+
+    match /trackKeys/{t} {
+      allow read: if false;
+      allow create: if restaurant() && notBlocked() && tokenOk(t)
+        && request.resource.data.keys().hasOnly(['orderId','by','revoked','createdAt'])
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.revoked == false
+        && request.resource.data.createdAt is int
+        && request.resource.data.createdAt >= nowMs() - 300000 && request.resource.data.createdAt <= nowMs() + 300000
+        && request.resource.data.orderId is string
+        && order(request.resource.data.orderId).by == request.auth.uid
+        && order(request.resource.data.orderId).status in ['open','taken','picked']
+        && existsAfter(/databases/$(database)/documents/tracks/$(t))
+        && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.orderId)/private/track).data.token == t;
+      // Revocation is final and must end the public document in the same batch.
+      allow update: if restaurant() && resource.data.by == request.auth.uid
+        && resource.data.revoked == false && request.resource.data.revoked == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['revoked'])
+        && trackAfter(t).status == 'ended' && trackAfter(t).pos == null;
+      allow delete: if false;
+    }
+
+    match /tracks/{t} {
+      // Anyone holding the exact token, no account needed. Denied once ended, expired, revoked,
+      // or when the real order is delivered/cancelled. Listing (enumeration) is impossible.
+      allow get: if resource.data.status != 'ended'
+        && resource.data.expiresAt > nowMs()
+        && trackKey(t).revoked == false
+        && order(trackKey(t).orderId).status in ['open','taken','picked'];
+      allow list: if false;
+      allow create: if restaurant() && notBlocked() && tokenOk(t)
+        && request.resource.data.keys().hasOnly(['status','pos','posAt','expiresAt'])
+        && request.resource.data.pos == null && request.resource.data.posAt == null
+        && request.resource.data.expiresAt is int
+        && request.resource.data.expiresAt > nowMs() + 60000
+        && request.resource.data.expiresAt <= nowMs() + 24 * 3600000 + 60000
+        && trackKeyAfter(t).by == request.auth.uid
+        && request.resource.data.status == pubState(order(trackKeyAfter(t).orderId).status);
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','pos','posAt']) && (
+        // Owner can always end the link; ending always clears the position.
+        (restaurant() && trackKey(t).by == request.auth.uid
+          && request.resource.data.status == 'ended' && request.resource.data.pos == null && request.resource.data.posAt == null)
+        ||
+        (courier() && notBlocked() && resource.data.status != 'ended' && trackKey(t).revoked == false
+          && resource.data.expiresAt > nowMs()
+          && courierTrackOk(order(trackKey(t).orderId), request.resource.data, resource.data, trackKey(t).orderId)));
+      allow delete: if false;
     }
 
     // تقييم المرسلين: بيتحدّث بس مع تقييم حقيقي لطلب انوصل

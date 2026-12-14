@@ -243,6 +243,17 @@ html.dark .gobtn.on{background:#2e2944}
 .hint{margin-top:8px;background:#fff8e6;border-radius:12px;padding:9px 12px;font-size:13.5px;display:flex;align-items:center;gap:8px;justify-content:space-between}
 .hint button{background:var(--ink);color:#fff;border-radius:10px;padding:6px 12px;font-weight:700;font-size:13px}
 .mini{font-size:12.5px;color:var(--muted);font-weight:600;padding:4px 2px}
+.rt{background:#fff;border-radius:22px;padding:16px;box-shadow:0 6px 24px rgba(40,20,120,.08);margin-bottom:14px;max-width:100%;overflow:hidden}html.dark .rt{background:var(--soft)}
+.rt-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.rt-h b{font-size:15.5px;color:var(--ink)}
+.rt-mode{font-size:12px;font-weight:700;color:var(--muted);background:var(--soft);border-radius:999px;padding:3px 10px}
+.rt ol{list-style:none;margin:0;padding:0}.rt li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
+.rt-n{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;background:var(--soft);color:var(--ink)}.rt-n.D{background:var(--ink);color:#fff}
+.rt-t{min-width:0}.rt-t b{display:block;font-size:14px;color:var(--ink);overflow-wrap:anywhere}.rt-a{font-size:13px;color:var(--ink);overflow-wrap:anywhere}.rt-m{font-size:12px;color:var(--muted);font-weight:600}
+.rt-solo{display:inline-block;font-size:11px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:1px 7px;margin-inline-start:6px}
+.rt-mv{display:flex;flex-direction:column;gap:4px}.rt-mv button{min-width:40px;min-height:36px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:14px}.rt-mv button:disabled{opacity:.35}
+.rt-nav{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.rt-nav a{font-size:12.5px;font-weight:700;padding:6px 10px;border-radius:10px;background:var(--soft);color:var(--ink);text-decoration:none}
+.rt-note{font-size:12px;color:var(--muted);margin:8px 0 0}.rt-un{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+
 .chatbox{display:flex;flex-direction:column;max-height:86vh}
 .chathd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.chathd button{font-size:20px;padding:4px 8px}
 .msgs{flex:1;overflow:auto;min-height:220px;max-height:55vh;background:var(--soft);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
@@ -1417,6 +1428,9 @@ html .order.delivery-card.new {border:2px solid #82cc0e}
 .delivery-card .meta .tag {display:inline-flex;align-items:center;gap:5px;border-radius:8px;padding:6px 8px;font-size:12px;line-height:1.4;max-width:100%;overflow-wrap:anywhere}
 .delivery-card .meta .tag svg {flex:none}
 .delivery-card .meta .tag.time {background:var(--soft);color:var(--ink)}
+.smart-badges{display:contents}
+.tag.smart{background:var(--soft);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--brand)}
+.feed-hint{flex-basis:100%;font-size:.8em;opacity:.75;line-height:1.4}
 .delivery-card .notes {display:flex;align-items:flex-start;gap:8px;padding:12px;line-height:1.5;overflow-wrap:anywhere}
 .delivery-card .notes svg {flex:none;margin-top:2px}
 .delivery-card .who {padding-top:12px;border-top:1px solid var(--line);flex-wrap:wrap}
@@ -1474,7 +1488,12 @@ html.font-large .delivery-card .route li,html.font-xl .delivery-card .route li {
 
 /* Dakka 2.0 – Phase 6: accessible confirmation dialogs */
 #dakkaDialog{box-sizing:border-box;width:min(440px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;margin:auto;padding:0;border:1px solid var(--line);border-radius:22px;background:var(--ui-surface);color:var(--ink);box-shadow:0 24px 80px #0005;text-align:start}
-#dakkaDialog::backdrop{background:rgba(10,15,12,.62)}
+#dakkaDialog::backdrop,#tlDialog::backdrop{background:rgba(10,15,12,.62)}
+#tlDialog{box-sizing:border-box;width:min(440px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;margin:auto;padding:0;border:1px solid var(--line);border-radius:22px;background:var(--ui-surface);color:var(--ink);box-shadow:0 24px 80px #0005;text-align:start}
+#tlDialog form{padding:24px;display:flex;flex-direction:column;gap:12px}#tlDialog h2{margin:0;font-size:20px}#tlDialog p{margin:0}
+#tlDialog .dialog-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:14px;background:var(--soft);font-size:22px}
+.tl-actions{display:flex;flex-direction:column;gap:8px}.tl-actions .btn{width:100%;margin:0;text-align:center}
+.tl-note{font-size:12.5px;opacity:.75;line-height:1.45;margin:6px 0 0}
 #dakkaDialog form{padding:24px;display:flex;flex-direction:column;gap:16px}
 #dakkaDialog .dialog-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:14px;background:var(--soft);color:var(--ui-accent)}
 #dakkaDialog[data-tone="danger"] .dialog-icon{color:#d13e48;background:#ffe8e9}
@@ -1601,6 +1620,34 @@ html:not(.dark) .st.delivered{color:#116346}html:not(.dark) .st.open{color:#8746
 @media (max-width: 360px) {
   #form .pickup-datetime { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }
+/* Order Assistant (rule-based, in-browser) */
+.oa{padding:0;overflow:hidden}
+.oa>summary{cursor:pointer;list-style:none;padding:14px 16px;font-weight:800;display:flex;align-items:center;gap:8px}
+.oa>summary::-webkit-details-marker{display:none}
+.oa>summary::before{content:'📋'}
+.oa>summary::after{content:'▾';margin-inline-start:auto;transition:transform .2s}
+.oa[open]>summary::after{transform:rotate(180deg)}
+.oa>:not(summary){margin:0 16px 12px}
+.oa-intro{font-size:14px;color:var(--muted,#5b6658)}
+.oa textarea{display:block;box-sizing:border-box;width:calc(100% - 32px);min-height:96px;font:inherit;font-size:16px}
+.oa-acts{display:flex;gap:8px;flex-wrap:wrap}
+.oa-acts .btn{min-width:120px}
+.oa-list{display:flex;flex-direction:column;gap:6px}
+.oa-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:9px 11px;border-radius:12px;background:var(--soft);font-size:14px;border:1px solid var(--line)}
+.oa-row b{font-weight:800}
+.oa-row bdi{font-weight:700;overflow-wrap:anywhere;min-width:0}
+.oa-row small{flex-basis:100%;color:var(--muted,#5b6658);font-size:12.5px}
+.oa-row button{border-radius:10px;padding:6px 11px;font-weight:700;font-size:13px;background:var(--ink);color:#fff;border:0;cursor:pointer}
+.oa-row.oa-conflict,.oa-row.oa-warn{background:#fff8e6}
+.oa-row.oa-fill,.oa-row.oa-same{border-color:#A3FF12}
+.oa-note{font-size:12.5px;color:var(--muted,#5b6658)}
+.oa-privacy{display:block;font-size:12px;color:var(--muted,#5b6658)}
+#form .oa-filled{outline:2px solid #A3FF12;outline-offset:1px}
+html.dark .oa-row.oa-conflict,html.dark .oa-row.oa-warn{background:#2a2414;color:#f0d9a0}
+.oa-confirm{display:flex;gap:8px;align-items:center;margin-top:6px;padding:8px 10px;border-radius:10px;font-size:13.5px;font-weight:700;background:#fff8e6;color:#5a4300;cursor:pointer}.oa-confirm input{width:20px;height:20px;flex:none;margin:0}
+html.dark .oa-confirm{background:#2a2414;color:#f0d9a0}
+/* text on a var(--ink) background: --ink is near-white in dark mode, so the text must be dark there */
+html.dark .rt-n.D,html.dark .oa-row button,html.dark .hint button{color:#0B0B0B}
 </style>
 </head>
 <body>
@@ -1642,7 +1689,13 @@ html:not(.dark) .st.delivered{color:#116346}html:not(.dark) .st.open{color:#8746
   <div id="installBox" class="card hide" style="display:flex;align-items:center;gap:10px;padding:12px 14px"><img src="icon-192.png" alt="" style="width:44px;height:44px;border-radius:11px"><div style="flex:1;font-size:14px;font-weight:700" data-t="instTxt"></div><button class="btn ok" id="instBtn" data-t="instBtn" style="flex:0 0 auto"></button><button id="instX" aria-label="x" style="background:none;border:0;font-size:18px;color:#999">✕</button></div>
 
   <section id="restView" class="hide">
-    <div data-screen="create"><form class="card" id="form" autocomplete="off">
+    <div data-screen="create"><details class="card oa" id="oaBox"><summary><span id="oaTitle"></span></summary>
+      <p class="oa-intro" id="oaIntro"></p>
+      <textarea id="oaText" class="in" rows="4" maxlength="2000" dir="auto" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-labelledby="oaTitle"></textarea>
+      <div class="oa-acts"><button type="button" class="btn main" id="oaRun"></button><button type="button" class="btn ghost" id="oaClear"></button></div>
+      <div id="oaOut" aria-live="polite" hidden></div>
+      <small class="oa-privacy" id="oaPrivacy"></small>
+    </details><form class="card" id="form" autocomplete="off">
       <h2 data-t="newOrder"></h2>
       <div id="draftPanel" hidden>
         <div class="draft-top"><label><input id="draftEnabled" type="checkbox" checked><span id="draftLabel"></span></label><button id="draftDiscard" type="button" class="btn ghost" hidden></button></div>
@@ -1711,8 +1764,8 @@ html:not(.dark) .st.delivered{color:#116346}html:not(.dark) .st.open{color:#8746
     <button class="soundbtn" id="pushBtn" data-t="pushBtn"></button></div>
     <div data-screen="jobs" hidden>
     <div id="jobsWrap"><div class="sec"><span data-t="myJobs" style="font-size:16px;font-weight:800;color:var(--ink)"></span></div>
-    <div id="jobList"></div></div></div>
-    <div data-screen="available" hidden><div class="chips" id="near"></div>
+    <div id="routePanel" class="rt" hidden aria-live="polite"></div><div id="jobList"></div></div></div>
+    <div data-screen="available" hidden><div class="chips" id="near"></div><div class="chips" id="feedMode" role="group"></div>
     <div class="sec"><span data-t="openOrders" style="font-size:16px;font-weight:800;color:var(--ink)"></span><span class="live" data-t="liveTxt"></span></div>
     <div class="delivery-filters" id="openFilters">
   <div class="filter-toolbar">
@@ -1823,6 +1876,23 @@ html:not(.dark) .st.delivered{color:#116346}html:not(.dark) .st.open{color:#8746
 </form></div>
 
 
+<dialog id="tlDialog" aria-labelledby="tlTitle">
+  <form method="dialog" id="tlForm">
+    <div class="dialog-icon" aria-hidden="true">🔗</div>
+    <h2 id="tlTitle"></h2>
+    <p id="tlStatus" role="status"></p>
+    <input id="tlUrl" class="in" readonly dir="ltr" hidden aria-label="URL">
+    <p id="tlPrivacy" class="tl-note"></p>
+    <div class="tl-actions">
+      <button type="button" class="btn main" id="tlCreate"></button>
+      <button type="button" class="btn ghost" id="tlCopy" hidden></button>
+      <a class="btn wa" id="tlWa" target="_blank" rel="noopener noreferrer" hidden></a>
+      <button type="button" class="btn ghost" id="tlNative" hidden></button>
+      <button type="button" class="btn red" id="tlRevoke" hidden></button>
+      <button type="submit" class="btn ghost" id="tlClose"></button>
+    </div>
+  </form>
+</dialog>
 <dialog id="dakkaDialog" aria-labelledby="dakkaDialogTitle" aria-describedby="dakkaDialogMessage">
   <form id="dakkaDialogForm">
     <div class="dialog-icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5m0 4h.01"/></svg></div>
@@ -1849,6 +1919,12 @@ html:not(.dark) .st.delivered{color:#116346}html:not(.dark) .st.open{color:#8746
 </dialog>
 
 <script type="module">
+import {DEFAULT_RADIUS_KM,RADIUS_CHOICES,slackKm,stillCovered,validCoord} from './geo.js';
+import {FEED_MODES,DEFAULT_FEED_MODE,WEIGHTS,rankOrders} from './feed-rank.js';
+import {buildLink,DEFAULT_TTL_H} from './tracking.js';
+import {parseOrderMessage,planApply} from './order-parse.js';
+import {routeInput,reconcileRoute,moveStop,navLinks,stopKey,usableStart} from './route-view.js';
+import {DEFAULTS as RT_OPTS} from './route-plan.js';
 (function(){
 "use strict";
 const L={
@@ -1862,7 +1938,7 @@ const L={
   soundOn:"🔔 Tap here to turn on sound for new deliveries",soundIsOn:"🔔 Sound is on – it rings for every new delivery",
   emptyRest:"<b>📭</b>You haven't sent anything yet.<br>Fill in the form above and every courier will see it instantly.",
   emptyOpen:"<b>🛵</b>No deliveries right now.<br>Keep this page open – it rings as soon as someone posts.",emptyJobs:"<b>✨</b>You haven't accepted any deliveries yet.",
-  ready:"Ready at",forDrv:"for courier",collect:"Collect cash",accept:"✅ I'll take it",taken:"Sorry, another courier took it 😅",gotIt:"🎉 It's yours! Head to the pickup address",
+  ready:"Ready at",forDrv:"for courier",collect:"Collect cash",accept:"✅ I'll take it",taken:"Sorry, another courier took it 😅",loadFull:"You already have 3 active deliveries",rtTitle:"Route for your accepted orders",rtAuto:"Suggested order (calculated)",rtManual:"Your order",rtReset:"Use suggested order",rtResetNote:"The route changed, so the suggested order was restored",rtPickup:"Pickup",rtDrop:"Drop-off",rtSolo:"Direct delivery",rtUp:"Move up",rtDown:"Move down",rtLeg:"≈ {k} km straight-line",rtEta:"est. arrival {t}",rtTotal:"Total ≈ {k} km straight-line · est. finish {t}",rtNoPos:"Your location is unknown – estimates start at the first stop",rtBadPos:"Your location is old or imprecise – estimates start from the first stop",rtNoCoords:"No map location – not included in the estimate",rtNote:"Estimate only: straight-line distance; times assume {s} km/h, road factor {f} and {m} min per stop. Actual distance and time may differ.",gotIt:"🎉 It's yours! Head to the pickup address",
   map:"🗺️ Map",waze:"Waze",picked:"📦 Picked up",delivered:"✅ Delivered",del:"Delete",call:"📞 Call",
   stOpen:"Waiting for a courier",stTaken:"Courier on the way to pickup",stPicked:"On the way to drop-off",stDelivered:"Delivered",
   by:"Courier:",posted:"Posted",min:"min ago",now:"just now",sent:"📢 Sent to all couriers",newOne:"🔔 New delivery!",someone:"Courier",
@@ -1876,7 +1952,7 @@ const L={
   soundOn:"🔔 اضغط هنا لتفعيل تنبيه الطلبات الجديدة",soundIsOn:"🔔 التنبيه الصوتي مفعّل لكل طلب جديد",
   emptyRest:"<b>📭</b>لم ترسل أي طلب بعد.<br>املأ النموذج أعلاه وسيظهر طلبك لجميع المرسلين فوراً.",
   emptyOpen:"<b>🛵</b>لا توجد طلبات حالياً.<br>أبقِ الصفحة مفتوحة، وسيصلك تنبيه عند وصول طلب جديد.",emptyJobs:"<b>✨</b>لم تقبل أي طلب بعد.",
-  ready:"جاهز الساعة",forDrv:"للمرسل",collect:"تحصيل",accept:"✅ قبول الطلب",taken:"عذراً، قبل مرسل آخر هذا الطلب",gotIt:"🎉 الطلب لك! توجّه إلى عنوان الاستلام",
+  ready:"جاهز الساعة",forDrv:"للمرسل",collect:"تحصيل",accept:"✅ قبول الطلب",taken:"عذراً، قبل مرسل آخر هذا الطلب",loadFull:"لديك 3 طلبات نشطة بالفعل",rtTitle:"مسار الطلبات التي قبلتها",rtAuto:"الترتيب المقترح (محسوب)",rtManual:"ترتيبك",rtReset:"العودة إلى الترتيب المقترح",rtResetNote:"تغيّر المسار فأُعيد الترتيب المقترح",rtPickup:"استلام",rtDrop:"تسليم",rtSolo:"توصيل مباشر",rtUp:"نقل للأعلى",rtDown:"نقل للأسفل",rtLeg:"≈ {k} كم بخط مستقيم",rtEta:"الوصول المتوقع {t}",rtTotal:"المجموع ≈ {k} كم بخط مستقيم · الانتهاء المتوقع {t}",rtNoPos:"موقعك غير معروف – التقدير يبدأ من المحطة الأولى",rtBadPos:"موقعك قديم أو غير دقيق – يبدأ التقدير من المحطة الأولى",rtNoCoords:"بدون موقع على الخريطة – غير مشمول في التقدير",rtNote:"تقدير فقط: مسافة بخط مستقيم؛ الأوقات بسرعة {s} كم/س ومعامل طريق {f} و{m} دقائق لكل محطة. المسافة والوقت الفعليان قد يختلفان.",gotIt:"🎉 الطلب لك! توجّه إلى عنوان الاستلام",
   map:"🗺️ الخريطة",waze:"Waze",picked:"📦 تم الاستلام",delivered:"✅ تم التسليم",del:"حذف",call:"📞 اتصال",
   stOpen:"بانتظار مرسل",stTaken:"المرسل في الطريق للاستلام",stPicked:"في الطريق إلى المستلم",stDelivered:"تم التسليم",
   by:"المرسل:",posted:"نُشر قبل",min:"د",now:"الآن",sent:"📢 تم إرسال الطلب لجميع المرسلين",newOne:"🔔 طلب جديد!",someone:"مرسل",
@@ -1890,7 +1966,7 @@ const L={
   soundOn:"🔔 לחץ כאן כדי להפעיל צליל להזמנות חדשות",soundIsOn:"🔔 הצליל פועל, יצלצל עם כל הזמנה חדשה",
   emptyRest:"<b>📭</b>עוד לא שלחת הזמנות.<br>מלא את הטופס וכל השליחים יראו את ההזמנה מיד.",
   emptyOpen:"<b>🛵</b>אין הזמנות כרגע.<br>השאר את הדף פתוח, כשמסעדה תשלח הזמנה זה יצלצל.",emptyJobs:"<b>✨</b>עוד לא קיבלת הזמנות.",
-  ready:"מוכן בשעה",forDrv:"לשליח",collect:"לגבות מזומן",accept:"✅ אני לוקח",taken:"שליח אחר כבר לקח 😅",gotIt:"🎉 המשלוח שלך! סע לכתובת האיסוף",
+  ready:"מוכן בשעה",forDrv:"לשליח",collect:"לגבות מזומן",accept:"✅ אני לוקח",taken:"שליח אחר כבר לקח 😅",loadFull:"יש לך כבר 3 משלוחים פעילים",rtTitle:"מסלול למשלוחים שקיבלת",rtAuto:"סדר מוצע (מחושב)",rtManual:"הסדר שלך",rtReset:"חזרה לסדר המוצע",rtResetNote:"המסלול השתנה ולכן שוחזר הסדר המוצע",rtPickup:"איסוף",rtDrop:"מסירה",rtSolo:"משלוח ישיר",rtUp:"הזזה למעלה",rtDown:"הזזה למטה",rtLeg:"≈ {k} ק״מ בקו אווירי",rtEta:"הגעה משוערת {t}",rtTotal:"סה״כ ≈ {k} ק״מ בקו אווירי · סיום משוער {t}",rtNoPos:"המיקום שלך לא ידוע – ההערכה מתחילה מהעצירה הראשונה",rtBadPos:"המיקום שלך ישן או לא מדויק – ההערכה מתחילה מהעצירה הראשונה",rtNoCoords:"ללא מיקום במפה – לא נכלל בהערכה",rtNote:"הערכה בלבד: מרחק בקו אווירי; זמנים לפי {s} קמ״ש, מקדם דרך {f} ו-{m} דק׳ לעצירה. המרחק והזמן בפועל עשויים להיות שונים.",gotIt:"🎉 המשלוח שלך! סע לכתובת האיסוף",
   map:"🗺️ מפה",waze:"Waze",picked:"📦 אספתי",delivered:"✅ מסרתי",del:"מחק",call:"📞 התקשר",
   stOpen:"מחכה לשליח",stTaken:"השליח בדרך לאיסוף",stPicked:"בדרך ללקוח",stDelivered:"נמסר",
   by:"השליח:",posted:"נשלח לפני",min:"דק׳",now:"עכשיו",sent:"📢 ההזמנה נשלחה לכל השליחים",newOne:"🔔 הזמנה חדשה!",someone:"שליח",
@@ -1899,19 +1975,34 @@ const L={
 
 Object.assign(L.ar,{hr:"س",day:"يوم",th_light:"☀️ الوضع النهاري",th_dark:"🌙 الوضع الليلي",th_auto:"🌗 تلقائي حسب الهاتف",myAcct:"حسابي",tabUp:"حساب جديد",tabIn:"تسجيل الدخول",welcomeUp:"أنشئ حسابك في Dakka",welcomeIn:"مرحباً بعودتك",email:"البريد الإلكتروني",pass:"كلمة المرور (6 أحرف على الأقل)",createAcct:"إنشاء حساب",signIn:"دخول",forgot:"نسيت كلمة المرور؟",smsSoon:"📱 التحقق عبر رسالة SMS قريباً",upOk:"🎉 تم إنشاء حسابك! أرسلنا رابط تأكيد إلى بريدك",resetOk:"✅ أرسلنا رابط إعادة تعيين كلمة المرور إلى بريدك",vTxt:"📧 أرسلنا رابط تأكيد إلى {e}. افتح بريدك واضغط على الرابط، ثم اضغط «تم التأكيد». (تحقّق من مجلد الرسائل غير المرغوب فيها أيضاً)",vDone:"✅ تم التأكيد",vResend:"إعادة الإرسال",vSent:"تم إرسال رابط جديد",vOk:"✅ تم تأكيد حسابك، يمكنك الآن استخدام Dakka",vNot:"لم يتم التأكيد بعد، اضغط على الرابط في بريدك أولاً",verifyFirst:"يجب تأكيد بريدك الإلكتروني أولاً",editProfile:"تعديل البيانات",signOut:"تسجيل الخروج",outQ:"هل تريد تسجيل الخروج؟",eInUse:"هذا البريد مسجّل مسبقاً، جرّب تسجيل الدخول",eEmail:"اكتب بريداً إلكترونياً صحيحاً",eWeak:"كلمة المرور قصيرة جداً (6 أحرف على الأقل)",eWrong:"البريد أو كلمة المرور غير صحيحة",eMany:"محاولات كثيرة، حاول بعد قليل",eNet:"لا يوجد اتصال بالإنترنت",todayEarn:"أرباح اليوم",todayCash:"النقد المحصّل اليوم",youOnline:"أنت متاح الآن",readyQ:"جاهز للتوصيل؟",demand:"الطلب في منطقتك",dLow:"منخفض",dMid:"متوسط",dHigh:"مرتفع",goOn:"ابدأ العمل",goOff:"إيقاف العمل",goOnOk:"🟢 أنت متاح الآن، سيصلك تنبيه للطلبات القريبة عند توفر الموقع",goOffOk:"⚪ توقفت عن استقبال الطلبات",locWait:"جارٍ تحديد موقعك…",fDay:"يوم الاستلام",availOn:"🟢 متاح لاستقبال الطلبات",availOff:"⚪ غير متاح حالياً",reorder:"🔁 اطلب مرة أخرى",reorderOk:"تم تعبئة الطلب، راجعه ثم أرسله",stCancelled:"ملغى",tomorrow:"غداً",senderRating:"تقييم صاحب الطلب:",cancelledBy:"ألغى صاحب الطلب هذا الطلب",rateS:"كيف كان التعامل مع صاحب الطلب؟",ratedS:"تقييمك لصاحب الطلب",youCancelled:"ألغيت هذا الطلب",cancelBtn:"إلغاء الطلب",cancelQ:"لماذا تريد إلغاء الطلب؟ (اختياري)",cancelOk:"تم إلغاء الطلب وإبلاغ المرسل",alCancelled:"❌ ألغى صاحب الطلب أحد طلباتك",bitBtn:"💸 نسخ الرقم للدفع اليدوي عبر Bit",bitOk:"تم نسخ رقم المرسل {p}. افتح تطبيق Bit وادفع ₪{a}",onl1:"مرسل واحد متاح الآن",onl2:"مرسلان متاحان الآن",onlM:"{n} مرسلاً متاحاً الآن",trkLeft:"متبقٍّ نحو {k} كم",onlN:"{n} مرسلين متاحين الآن",onl0:"لا يوجد مرسلون متصلون حالياً، وسيصلهم طلبك فور دخولهم",trkBtn:"📍 تتبّع المرسل",trkTitle:"📍 موقع المرسل",trkWait:"⏳ بانتظار موقع المرسل… (يجب أن يكون التطبيق مفتوحاً لديه)",trkUpd:"آخر تحديث:",noMap:"الخريطة غير متاحة حالياً",waShare:"📲 مشاركة الطلب عبر واتساب",waTitle:"🛵 طلب توصيل",waFrom:"من:",waTo:"إلى:",waTake:"👇 لقبول الطلب اضغط هنا",waGone:"تم قبول هذا الطلب أو إلغاؤه",instTxt:"ثبّت Dakka على شاشة هاتفك",instBtn:"تثبيت",instIos:"على الآيفون: اضغط زر المشاركة ⬆️ ثم \"إضافة إلى الشاشة الرئيسية\"",adult18:"🛵 قبل أن تبدأ كمرسل: أتعهّد بالالتزام بالقانون حسب وسيلة تنقّلي (العمر والرخصة المطلوبة للسيارة أو الدراجة الكهربائية أو النارية)، وإذا كان عمري أقل من 18 عاماً فلديّ موافقة وليّ أمري. هل توافق؟",alTaken:"🛵 قبل أحد المرسلين طلبك!",alPicked:"📦 استلم المرسل الطلب وهو في الطريق",alDone:"✅ تم تسليم طلبك!",blockedMsg:"⛔ تم إيقاف حسابك. إذا كنت تعتقد أن ذلك خطأ، تواصل معنا: dakka.app@gmail.com",codeLbl:"🔐 رمز التسليم",codeHint:"أعطِه للمستلم، فلا يستطيع المرسل إتمام الطلب بدونه.",codePh:"الرمز من المستلم",needCode:"أدخل رمز التسليم (4 أرقام) من المستلم",badCode:"الرمز غير صحيح، اطلبه من المستلم مرة أخرى",tooManyAttempts:"تم تجاوز عدد المحاولات المسموح بها. يرجى التواصل مع الدعم.",
  rateQ:"كيف كانت تجربتك مع المرسل؟",rated:"تقييمك",thanksRate:"شكراً لتقييمك! ⭐",earnTitle:"📊 أرباحي",week:"هذا الأسبوع",total:"الإجمالي",deliveries:"توصيلات",myRating:"تقييمي",history:"التوصيلات السابقة",noRating:"لا يوجد بعد",
- emptyHist:"لم تُكمل أي توصيل بعد.",suggest:"💡 السعر المقترح",useIt:"استخدمه",about:"نحو",km:"كم",far:"عنك",trip:"المسافة",nearMe:"📍 تحديد موقعي",all:"الكل",locOk:"تم ترتيب الطلبات حسب الأقرب إليك",
+ emptyHist:"لم تُكمل أي توصيل بعد.",suggest:"💡 السعر المقترح",useIt:"استخدمه",about:"نحو",km:"كم",far:"عنك",trip:"المسافة",nearNote:"تُعرض الطلبات حتى {r} كم منك · الطلبات بلا موقع تظهر تحت «الكل»",nearMore:"قد لا تظهر كل الطلبات في هذه المنطقة · جرّب نطاقًا أصغر",nearMe:"📍 تحديد موقعي",all:"الكل",locOk:"تم ترتيب الطلبات حسب الأقرب إليك",
  locNo:"تعذّر تحديد موقعك. اسمح بالوصول إلى الموقع من إعدادات المتصفح",mapTitle:"🗺️ الطلبات على الخريطة",chat:"💬 محادثة",chatWith:"محادثة حول الطلب",chatPh:"اكتب رسالة…",chatEmpty:"لا توجد رسائل بعد. ابدأ المحادثة هنا.",
  report:"🚩 إبلاغ",problem:"🚩 هل توجد مشكلة في الطلب؟",doneQ:"هل سلّمت الطلب فعلاً؟",range:"السعر المعتاد لهذه المسافة:",reportQ:"ما المشكلة؟ (احتيال، غرض ممنوع، سلوك غير لائق…)",reportOk:"تم استلام البلاغ، شكراً لك 🙏",age:'أوافق على <a href="terms.html" target="_blank">شروط الاستخدام والخصوصية</a>',terms:"شروط الاستخدام والخصوصية"});
 Object.assign(L.he,{hr:"שע׳",day:"ימים",th_light:"☀️ מצב יום",th_dark:"🌙 מצב לילה",th_auto:"🌗 אוטומטי לפי הטלפון",myAcct:"החשבון שלי",tabUp:"חשבון חדש",tabIn:"התחברות",welcomeUp:"צור חשבון ב-Dakka",welcomeIn:"ברוך שובך",email:"אימייל",pass:"סיסמה (6 תווים לפחות)",createAcct:"יצירת חשבון",signIn:"כניסה",forgot:"שכחת סיסמה?",smsSoon:"📱 אימות ב-SMS בקרוב",upOk:"🎉 החשבון נוצר! שלחנו קישור אימות למייל",resetOk:"✅ שלחנו קישור לאיפוס סיסמה למייל",vTxt:"📧 שלחנו קישור אימות ל-{e}. פתח את המייל ולחץ על הקישור, ואז לחץ «אימתתי». (בדוק גם בספאם)",vDone:"✅ אימתתי",vResend:"שלח שוב",vSent:"נשלח קישור חדש",vOk:"✅ החשבון אומת, אפשר להתחיל",vNot:"עדיין לא אומת, לחץ קודם על הקישור במייל",verifyFirst:"צריך לאמת את המייל קודם",editProfile:"עריכת פרטים",signOut:"התנתקות",outQ:"להתנתק?",eInUse:"המייל הזה כבר רשום, נסה להתחבר",eEmail:"הקלד אימייל תקין",eWeak:"הסיסמה קצרה מדי (6 תווים לפחות)",eWrong:"אימייל או סיסמה שגויים",eMany:"יותר מדי ניסיונות, נסה שוב בעוד רגע",eNet:"אין חיבור לאינטרנט",todayEarn:"הרווחים היום",todayCash:"מזומן שנגבה היום",youOnline:"אתה זמין עכשיו",readyQ:"מוכן למשלוחים?",demand:"ביקוש באזורך",dLow:"נמוך",dMid:"בינוני",dHigh:"גבוה",goOn:"להתחיל לעבוד",goOff:"לסיים לעבוד",goOnOk:"🟢 אתה זמין, תקבל התראות על משלוחים קרובים כאשר המיקום זמין",goOffOk:"⚪ הפסקת לקבל משלוחים",locWait:"מאתר את המיקום שלך…",fDay:"יום האיסוף",availOn:"🟢 זמין לקבלת משלוחים",availOff:"⚪ לא זמין כרגע",reorder:"🔁 הזמן שוב",reorderOk:"ההזמנה מולאה, בדוק ושלח",stCancelled:"בוטל",tomorrow:"מחר",senderRating:"דירוג המזמין:",cancelledBy:"המזמין ביטל את המשלוח",rateS:"איך היה מול המזמין?",ratedS:"הדירוג שלך למזמין",youCancelled:"ביטלת את המשלוח",cancelBtn:"ביטול המשלוח",cancelQ:"למה לבטל? (לא חובה)",cancelOk:"המשלוח בוטל והשליח עודכן",alCancelled:"❌ מזמין ביטל אחד המשלוחים שלך",bitBtn:"💸 העתקת מספר לתשלום ידני ב-Bit",bitOk:"מספר השליח {p} הועתק. פתח את Bit ושלם ₪{a}",onl1:"שליח אחד זמין עכשיו",onl2:"2 שליחים זמינים עכשיו",onlM:"{n} שליחים זמינים עכשיו",trkLeft:"נשארו בערך {k} ק״מ",onlN:"{n} שליחים זמינים עכשיו",onl0:"אין כרגע שליחים מחוברים, אבל ההזמנה תגיע אליהם ברגע שיפתחו",trkBtn:"📍 איפה השליח?",trkTitle:"📍 איפה השליח עכשיו",trkWait:"⏳ ממתינים למיקום השליח… (האפליקציה צריכה להיות פתוחה אצלו)",trkUpd:"עדכון אחרון:",noMap:"המפה לא זמינה כרגע",waShare:"📲 שתף את ההזמנה בוואטסאפ",waTitle:"🛵 משלוח חדש",waFrom:"מ:",waTo:"ל:",waTake:"👇 לקבלת המשלוח לחצו כאן",waGone:"המשלוח הזה כבר נלקח או בוטל",instTxt:"התקן את Dakka במסך הבית",instBtn:"התקנה",instIos:"באייפון: לחץ על כפתור השיתוף ⬆️ למטה ואז \"הוסף למסך הבית\"",adult18:"🛵 לפני שמתחילים כשליח: אני מתחייב לפעול לפי החוק בהתאם לכלי התחבורה שלי (גיל ורישיון הנדרשים לרכב, לאופניים חשמליים או לאופנוע), ואם אני מתחת לגיל 18 – יש לי אישור הורה. מאשר?",alTaken:"🛵 שליח קיבל את ההזמנה שלך!",alPicked:"📦 השליח אסף את ההזמנה והוא בדרך",alDone:"✅ ההזמנה נמסרה!",blockedMsg:"⛔ החשבון שלך הושעה. אם זו טעות, פנו אלינו: dakka.app@gmail.com",codeLbl:"🔐 קוד מסירה",codeHint:"תן אותו למקבל. השליח לא יכול לסגור את המשלוח בלעדיו.",codePh:"הקוד מהמקבל",needCode:"הקלד את הקוד (4 ספרות) שאצל המקבל",badCode:"קוד שגוי, בקש מהמקבל שוב",tooManyAttempts:"יותר מדי ניסיונות. יש לפנות לתמיכה.",
  rateQ:"איך היה השליח?",rated:"דירגת",thanksRate:"תודה על הדירוג! ⭐",earnTitle:"📊 ההכנסות שלי",week:"השבוע",total:"סה״כ",deliveries:"משלוחים",myRating:"הדירוג שלי",history:"משלוחים קודמים",noRating:"עדיין אין",
- emptyHist:"עוד לא ביצעת משלוחים.",suggest:"💡 מחיר מוצע",useIt:"השתמש",about:"בערך",km:"ק״מ",far:"ממך",trip:"נסיעה",nearMe:"📍 המיקום שלי",all:"הכל",locOk:"מעולה, סידרנו לפי קרבה אליך",
+ emptyHist:"עוד לא ביצעת משלוחים.",suggest:"💡 מחיר מוצע",useIt:"השתמש",about:"בערך",km:"ק״מ",far:"ממך",trip:"נסיעה",nearNote:"מוצגים משלוחים עד {r} ק״מ ממך · משלוחים ללא מיקום מופיעים תחת „הכל“",nearMore:"ייתכן שלא כל המשלוחים באזור מוצגים · נסו רדיוס קטן יותר",nearMe:"📍 המיקום שלי",all:"הכל",locOk:"מעולה, סידרנו לפי קרבה אליך",
  locNo:"לא הצלחנו לקבל מיקום. אפשר מיקום בהגדרות הדפדפן",mapTitle:"🗺️ משלוחים על המפה",chat:"💬 צ'אט",chatWith:"צ'אט על המשלוח",chatPh:"כתוב הודעה…",chatEmpty:"אין עדיין הודעות. דברו כאן.",
  report:"🚩 דיווח",problem:"🚩 יש בעיה עם המשלוח?",doneQ:"מסרת את המשלוח בפועל?",range:"מחיר מקובל למרחק הזה:",reportQ:"מה הבעיה? (הונאה, פריט אסור, התנהגות לא הולמת…)",reportOk:"הדיווח התקבל, תודה 🙏",age:'אני מסכים/ה ל<a href="terms.html" target="_blank">תנאי השימוש והפרטיות</a>',terms:"תנאי שימוש ופרטיות"});
 Object.assign(L.en,{hr:"h ago",day:"d ago",th_light:"☀️ Light mode",th_dark:"🌙 Dark mode",th_auto:"🌗 Auto (follow phone)",myAcct:"My account",tabUp:"Sign up",tabIn:"Log in",welcomeUp:"Create your Dakka account",welcomeIn:"Welcome back",email:"Email",pass:"Password (at least 6 characters)",createAcct:"Create account",signIn:"Log in",forgot:"Forgot password?",smsSoon:"📱 SMS verification coming soon",upOk:"🎉 Account created! We sent a verification link to your email",resetOk:"✅ We sent a password reset link to your email",vTxt:"📧 We sent a verification link to {e}. Open it, then tap “I verified”. (Check spam too)",vDone:"✅ I verified",vResend:"Resend",vSent:"New link sent",vOk:"✅ Account verified, you're all set",vNot:"Not verified yet, tap the link in your email first",verifyFirst:"Please verify your email first",editProfile:"Edit details",signOut:"Log out",outQ:"Log out?",eInUse:"This email is already registered, try logging in",eEmail:"Enter a valid email",eWeak:"Password too short (min 6)",eWrong:"Wrong email or password",eMany:"Too many attempts, try again shortly",eNet:"No internet connection",todayEarn:"Today's earnings",todayCash:"Cash collected today",youOnline:"You're online",readyQ:"Ready to deliver?",demand:"Demand near you",dLow:"Low",dMid:"Medium",dHigh:"High",goOn:"Go online",goOff:"Go offline",goOnOk:"🟢 You're online, nearby alerts require location access",goOffOk:"⚪ You stopped receiving jobs",locWait:"Finding your location…",fDay:"Pickup day",availOn:"🟢 Available for jobs",availOff:"⚪ Not available right now",reorder:"🔁 Order again",reorderOk:"Form filled, review and send",stCancelled:"Cancelled",tomorrow:"Tomorrow",senderRating:"Sender rating:",cancelledBy:"The sender cancelled this order",rateS:"How was the sender?",ratedS:"Your rating for the sender",youCancelled:"You cancelled this order",cancelBtn:"Cancel order",cancelQ:"Why cancel? (optional)",cancelOk:"Order cancelled, the courier was notified",alCancelled:"❌ A sender cancelled one of your jobs",bitBtn:"💸 Copy number for manual Bit payment",bitOk:"Courier number {p} copied. Open Bit and pay ₪{a}",onl1:"1 courier available now",onl2:"2 couriers available now",onlM:"{n} couriers available now",trkLeft:"about {k} km away",onlN:"{n} couriers available now",onl0:"No couriers online right now, they'll see it as soon as they open the app",trkBtn:"📍 Where's my courier?",trkTitle:"📍 Courier location",trkWait:"⏳ Waiting for courier location… (their app must be open)",trkUpd:"Last update:",noMap:"Map unavailable right now",waShare:"📲 Share on WhatsApp",waTitle:"🛵 Delivery job",waFrom:"From:",waTo:"To:",waTake:"👇 Accept it here",waGone:"This delivery was already taken or cancelled",instTxt:"Add Dakka to your home screen",instBtn:"Install",instIos:"On iPhone: tap Share ⬆️ then \"Add to Home Screen\"",adult18:"🛵 Before you start as a courier: I will follow the law for my vehicle (age and licence required for a car, e-bike or motorbike), and if I am under 18 I have a parent's consent. Do you agree?",alTaken:"🛵 A courier accepted your order!",alPicked:"📦 The courier picked it up and is on the way",alDone:"✅ Your order was delivered!",blockedMsg:"⛔ Your account is suspended. If this is a mistake, contact dakka.app@gmail.com",codeLbl:"🔐 Delivery code",codeHint:"Give it to the recipient. The courier can't complete the delivery without it.",codePh:"Code from recipient",needCode:"Enter the 4-digit code from the recipient",badCode:"Wrong code, ask the recipient again",tooManyAttempts:"Too many attempts. Please contact support.",
  rateQ:"How was the courier?",rated:"You rated",thanksRate:"Thanks for rating! ⭐",earnTitle:"📊 My earnings",week:"This week",total:"All time",deliveries:"deliveries",myRating:"My rating",history:"Past deliveries",noRating:"None yet",
- emptyHist:"No deliveries yet.",suggest:"💡 Suggested price",useIt:"Use it",about:"about",km:"km",far:"from you",trip:"trip",nearMe:"📍 Use my location",all:"All",locOk:"Done, sorted by distance",
+ emptyHist:"No deliveries yet.",suggest:"💡 Suggested price",useIt:"Use it",about:"about",km:"km",far:"from you",trip:"trip",nearNote:"Showing orders within {r} km · orders without a location appear under “All”",nearMore:"Not every order in this area may be shown · try a smaller radius",nearMe:"📍 Use my location",all:"All",locOk:"Done, sorted by distance",
  locNo:"Couldn't get your location. Allow location in browser settings",mapTitle:"🗺️ Orders on the map",chat:"💬 Chat",chatWith:"Chat about the order",chatPh:"Type a message…",chatEmpty:"No messages yet. Talk here.",
  report:"🚩 Report",problem:"🚩 Problem with this delivery?",doneQ:"Did you actually hand over the delivery?",range:"Typical price for this distance:",reportQ:"What's wrong? (fraud, prohibited item, bad behavior…)",reportOk:"Report received, thanks 🙏",age:'I agree to the <a href="terms.html" target="_blank">Terms & Privacy</a>',terms:"Terms & Privacy"});
+// Smart Feed strings
+Object.assign(L.he,{fmLabel:"סדר המשלוחים",fmNearest:"📍 הכי קרוב",fmSmart:"✨ חכם",fmPrice:"₪ מחיר",fmSmartHint:"דירוג חכם: הכנסה לק״מ {r}% · קרבה לאיסוף {p}% · זמן המתנה {w}% · דחיפות {u}%",fmScore:"ציון חכם {s}/100",bRevenue:"₪{v} לק״מ",bNear:"קרוב לאיסוף",bUrgent:"דחוף",bWaiting:"ממתין {v} דק׳"});
+Object.assign(L.ar,{fmLabel:"ترتيب الطلبات",fmNearest:"📍 الأقرب",fmSmart:"✨ ذكي",fmPrice:"₪ السعر",fmSmartHint:"الترتيب الذكي: الدخل لكل كم {r}% · قرب الاستلام {p}% · مدة الانتظار {w}% · الاستعجال {u}%",fmScore:"التقييم الذكي {s}/100",bRevenue:"₪{v} لكل كم",bNear:"قريب من الاستلام",bUrgent:"مستعجل",bWaiting:"ينتظر منذ {v} د"});
+Object.assign(L.en,{fmLabel:"Order of deliveries",fmNearest:"📍 Nearest",fmSmart:"✨ Smart",fmPrice:"₪ Price",fmSmartHint:"Smart ranking: revenue per km {r}% · pickup proximity {p}% · waiting time {w}% · urgency {u}%",fmScore:"Smart score {s}/100",bRevenue:"₪{v}/km",bNear:"Near pickup",bUrgent:"Urgent",bWaiting:"Waiting {v} min"});
+// Live Tracking Link strings
+Object.assign(L.he,{tlShare:"קישור מעקב ללקוח",tlTitle:"קישור מעקב ללקוח",tlNone:"אין קישור פעיל. הלקוח יוכל לעקוב בלי להירשם.",tlActive:"הקישור פעיל עד {t}",tlCreate:"יצירת קישור (6 שעות)",tlNew:"קישור חדש (מבטל את הקודם)",tlCopy:"העתקת הקישור",tlCopied:"הקישור הועתק",tlWa:"שליחה ב־WhatsApp",tlNative:"שיתוף…",tlRevoke:"ביטול הקישור",tlRevoked:"הקישור בוטל",tlClose:"סגירה",tlPrivacy:"הלקוח רואה רק את מצב המשלוח, ומיקום משוער (כ־200 מ׳) של השליח רק כשהוא בדרך אליו. הגישה מסתיימת אוטומטית במסירה, בביטול או בתום התוקף.",tlWaMsg:"אפשר לעקוב אחרי המשלוח שלך כאן: {u}",tlCourierNote:"אם השולח שיתף קישור מעקב, הלקוח רואה מיקום משוער שלך (כ־200 מ׳) רק בזמן שאתה בדרך אליו."});
+Object.assign(L.ar,{tlShare:"رابط تتبع للزبون",tlTitle:"رابط تتبع للزبون",tlNone:"لا يوجد رابط فعّال. يمكن للزبون التتبع دون تسجيل.",tlActive:"الرابط فعّال حتى {t}",tlCreate:"إنشاء رابط (6 ساعات)",tlNew:"رابط جديد (يلغي السابق)",tlCopy:"نسخ الرابط",tlCopied:"تم نسخ الرابط",tlWa:"إرسال عبر WhatsApp",tlNative:"مشاركة…",tlRevoke:"إلغاء الرابط",tlRevoked:"تم إلغاء الرابط",tlClose:"إغلاق",tlPrivacy:"يرى الزبون حالة الطلب فقط، وموقعًا تقريبيًا للمرسل (نحو 200 م) فقط أثناء توجّهه إليه. ينتهي الوصول تلقائيًا عند التسليم أو الإلغاء أو انتهاء الصلاحية.",tlWaMsg:"يمكنك تتبع طلبك من هنا: {u}",tlCourierNote:"إذا شارك صاحب الطلب رابط تتبع، يرى الزبون موقعك التقريبي (نحو 200 م) فقط أثناء توجّهك إليه."});
+Object.assign(L.en,{tlShare:"Tracking link for the customer",tlTitle:"Customer tracking link",tlNone:"No active link. The customer can follow the delivery without signing up.",tlActive:"Link active until {t}",tlCreate:"Create link (6 hours)",tlNew:"New link (revokes the old one)",tlCopy:"Copy link",tlCopied:"Link copied",tlWa:"Send via WhatsApp",tlNative:"Share…",tlRevoke:"Revoke link",tlRevoked:"Link revoked",tlClose:"Close",tlPrivacy:"The customer sees only the delivery status, and the courier's approximate location (about 200 m) only while the courier is on the way to them. Access ends automatically on delivery, cancellation or expiry.",tlWaMsg:"Track your delivery here: {u}",tlCourierNote:"If the sender shared a tracking link, the customer sees your approximate location (about 200 m) only while you are on the way to them."});
+// Order Assistant strings
+Object.assign(L.he,{oaConfirmAddr:"בדקתי שהכתובת נכונה",oaConfirmFirst:"יש לאשר את הכתובות שמולאו מההודעה לפני הפרסום",oaTitle:"מילוי מהיר מהודעה",oaIntro:"הדביקו הודעה מהלקוח (עברית, ערבית, אנגלית או מעורב). ההודעה מנותחת רק במכשיר הזה ולא נשמרת.",oaRun:"חילוץ פרטים",oaClear:"ניקוי",oaFill:"מילוי השדות הריקים",oaNothing:"לא נמצאו פרטים ברורים. אפשר למלא ידנית כרגיל.",oaEmpty:"הדביקו קודם הודעה.",oaWillFill:"ימולא בשדה ריק",oaSame:"זהה לערך שבטופס",oaConflict:"בטופס כבר יש: {c}. לא יוחלף בלי אישור.",oaReplace:"החלפה",oaSuggest:"לא בטוח: בדקו לפני שימוש",oaUse:"שימוש",oaChoose:"נמצאו כמה אפשרויות. בחרו אחת או מלאו ידנית.",oaAmountRole:"לא ברור אם זה התשלום לשליח או הסכום לגבייה.",oaAsPrice:"תשלום לשליח",oaAsCash:"לגבות",oaReview:"בדקו את כל השדות המסומנים לפני הפרסום. הסימונים הם רמזים מבוססי כללים, לא הבטחה.",oaGeo:"הכתובות לא נשלחות למפה עד שתערכו אותן או תפרסמו.",oaPrivacy:"ההודעה לא נשמרת, לא נשלחת לשום שירות ולא נרשמת ביומן.",oaFilledToast:"השדות הריקים מולאו. בדקו לפני הפרסום.",oaError:"לא ניתן לנתח את ההודעה. אפשר למלא ידנית.",
+ oaR_invalidPhone:"נמצא מספר טלפון לא תקין או חסר. בדקו אותו ידנית.",oaR_hour:"השעה לא ברורה (בוקר או ערב?). הזינו אותה ידנית.",oaR_weekday:"היום שצוין הוא היום בשבוע הנוכחי: היום או בשבוע הבא? בחרו ידנית.",oaR_range:"הסכום מחוץ לטווח המותר בטופס.",oaR_paid:"כתוב שהתשלום בוצע, אבל מופיע גם סכום לגבייה. בדקו ידנית.",oaR_date:"סדר היום והחודש בתאריך לא ברור.",oaR_same:"כתובת האיסוף והמסירה זהות. בדקו ידנית."});
+Object.assign(L.ar,{oaConfirmAddr:"تأكدت من صحة العنوان",oaConfirmFirst:"يرجى تأكيد العناوين المأخوذة من الرسالة قبل النشر",oaTitle:"تعبئة سريعة من رسالة",oaIntro:"الصق رسالة الزبون (عربي، عبري، إنجليزي أو مختلط). تُحلَّل الرسالة على هذا الجهاز فقط ولا تُحفظ.",oaRun:"استخراج التفاصيل",oaClear:"مسح",oaFill:"تعبئة الحقول الفارغة",oaNothing:"لم نجد تفاصيل واضحة. يمكنك التعبئة يدويًا كالمعتاد.",oaEmpty:"الصق رسالة أولًا.",oaWillFill:"سيُعبّأ في حقل فارغ",oaSame:"مطابق لما في النموذج",oaConflict:"في النموذج قيمة حالية: {c}. لن تُستبدل دون تأكيدك.",oaReplace:"استبدال",oaSuggest:"غير مؤكد: راجعه قبل الاستخدام",oaUse:"استخدام",oaChoose:"وجدنا أكثر من احتمال. اختر واحدًا أو عبّئ يدويًا.",oaAmountRole:"غير واضح إن كان هذا أجرة التوصيل أم مبلغ التحصيل.",oaAsPrice:"أجرة التوصيل",oaAsCash:"مبلغ التحصيل",oaReview:"راجع كل الحقول المعلَّمة قبل النشر. العلامات تلميحات مبنية على قواعد، وليست ضمانًا.",oaGeo:"لا تُرسل العناوين إلى الخريطة حتى تعدّلها أو تنشر الطلب.",oaPrivacy:"لا تُحفظ الرسالة ولا تُرسل لأي خدمة ولا تُسجَّل.",oaFilledToast:"تمت تعبئة الحقول الفارغة. راجعها قبل النشر.",oaError:"تعذّر تحليل الرسالة. يمكنك التعبئة يدويًا.",
+ oaR_invalidPhone:"وجدنا رقم هاتف ناقصًا أو غير صالح. تحقّق منه يدويًا.",oaR_hour:"الساعة غير واضحة (صباحًا أم مساءً؟). أدخلها يدويًا.",oaR_weekday:"اليوم المذكور هو نفس يوم اليوم: اليوم أم الأسبوع القادم؟ اختر يدويًا.",oaR_range:"المبلغ خارج الحدود المسموحة في النموذج.",oaR_paid:"مكتوب أن الطلب مدفوع، لكن يوجد أيضًا مبلغ للتحصيل. تحقّق يدويًا.",oaR_date:"ترتيب اليوم والشهر في التاريخ غير واضح.",oaR_same:"عنوان الاستلام والتسليم متطابقان. تحقّق يدويًا."});
+Object.assign(L.en,{oaConfirmAddr:"I checked this address",oaConfirmFirst:"Confirm the addresses taken from the message before publishing",oaTitle:"Quick fill from a message",oaIntro:"Paste a customer message (Hebrew, Arabic, English or mixed). It is analysed on this device only and is not saved.",oaRun:"Extract details",oaClear:"Clear",oaFill:"Fill empty fields",oaNothing:"No clear details found. You can fill the form manually as usual.",oaEmpty:"Paste a message first.",oaWillFill:"Will fill an empty field",oaSame:"Same as the form",oaConflict:"The form already has: {c}. It will not be replaced without your confirmation.",oaReplace:"Replace",oaSuggest:"Not certain: check before using",oaUse:"Use",oaChoose:"Several possibilities found. Pick one or fill it manually.",oaAmountRole:"It is not clear whether this is the courier's fee or the amount to collect.",oaAsPrice:"Courier fee",oaAsCash:"Cash to collect",oaReview:"Check every highlighted field before publishing. The labels are rule-based hints, not guarantees.",oaGeo:"Addresses are not looked up on the map until you edit them or publish.",oaPrivacy:"The message is not saved, not sent to any service and not logged.",oaFilledToast:"Empty fields filled. Check them before publishing.",oaError:"The message could not be analysed. You can fill the form manually.",
+ oaR_invalidPhone:"A phone number looks incomplete or invalid. Check it manually.",oaR_hour:"The hour is unclear (morning or evening?). Enter it manually.",oaR_weekday:"The weekday mentioned is today's weekday: today or next week? Choose manually.",oaR_range:"The amount is outside the form's allowed range.",oaR_paid:"It says the order is paid, but there is also an amount to collect. Check manually.",oaR_date:"The day/month order of the date is unclear.",oaR_same:"Pickup and drop-off addresses are identical. Check manually."});
 let LANG='ar',langSaved=false;try{const s=localStorage.getItem('shlihli-lang');if(L[s]){LANG=s;langSaved=true;}}catch(e){}
 if(!langSaved){const n=(navigator.language||'').slice(0,2);if(n==='he'||n==='iw')LANG='he';else if(n==='en')LANG='en';}
 let ROLE='rest';try{const s=localStorage.getItem('shlihli-role');if(s==='drv')ROLE='drv';}catch(e){}
@@ -1920,7 +2011,8 @@ const T=k=>L[LANG][k]||k;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let api=null,me=null,canWrite=true,orders=[],myOrders=[],first=true,sound=false,actx=null,seen=new Set();
-let myPos=null,radius=0,codes={},ratings={},map=null,mapLayer=null,mapKey='',chatId=null,chatUnsub=null;
+let feedMode=(()=>{try{const v=localStorage.getItem('dakka-feed-mode');return FEED_MODES.includes(v)?v:DEFAULT_FEED_MODE;}catch(e){return DEFAULT_FEED_MODE;}})(),feedInfo=new Map();
+let myPos=null,radius=(()=>{try{const v=localStorage.getItem('dakka-radius');return v!=null&&RADIUS_CHOICES.includes(+v)?+v:DEFAULT_RADIUS_KM;}catch(e){return DEFAULT_RADIUS_KM;}})(),codes={},ratings={},map=null,mapLayer=null,mapKey='',chatId=null,chatUnsub=null;
 const allOrders=()=>{const m=new Map();orders.forEach(o=>m.set(o.id,o));myOrders.forEach(o=>m.set(o.id,o));return [...m.values()].map(o=>{const c=contacts[o.id];return c&&(o.by===me||o.courier===me)?{...o,...Object.fromEntries(['from','to','notes','fromGeo','toGeo'].filter(k=>k in c).map(k=>[k,c[k]]))}:o;}).sort((a,b)=>b.createdAt-a.createdAt);};
 function distKm(a,b){if(!a||!b)return null;const R=6371,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dn=r(b.lng-a.lng);
   const h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h));}
@@ -2043,7 +2135,7 @@ document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.
 function applyLang(){document.documentElement.lang=LANG;document.documentElement.dir=LANG==='en'?'ltr':'rtl';
   document.querySelectorAll('[data-t]').forEach(e=>{e.innerHTML=T(e.dataset.t);});
   document.querySelectorAll('[data-lang]').forEach(b=>b.classList.toggle('on',b.dataset.lang===LANG));
-  updateNav();updateQuickLabels();updateTourLabels();renderDraft();renderNotifications();if(sound)$('soundBtn').textContent=T('soundIsOn');if($('avail'))showAvail();try{pollOnline();showVerify();showMe();const h=$('hint');if(h){h.dataset.k='';if(!h.classList.contains('hide'))suggest();}if(!$('acct').classList.contains('hide'))showTab($('inForm').classList.contains('hide')?'up':'in');}catch(_){}render();}
+  updateNav();updateQuickLabels();updateTourLabels();renderDraft();oaLabels();renderNotifications();if(sound)$('soundBtn').textContent=T('soundIsOn');if($('avail'))showAvail();try{pollOnline();showVerify();showMe();const h=$('hint');if(h){h.dataset.k='';if(!h.classList.contains('hide'))suggest();}if(!$('acct').classList.contains('hide'))showTab($('inForm').classList.contains('hide')?'up':'in');}catch(_){}render();}
 function applyRole(){document.querySelectorAll('[data-role]').forEach(b=>b.classList.toggle('on',b.dataset.role===ROLE));
   $('restView').classList.toggle('hide',ROLE!=='rest');$('drvView').classList.toggle('hide',ROLE!=='drv');updateNav();render();pingMe();pollOnline();if(ROLE==='drv'&&avail)startPos();else{stopPos();if(api&&api.offline)Promise.resolve(api.offline()).catch(()=>{});}}
 document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{LANG=b.dataset.lang;try{localStorage.setItem('shlihli-lang',LANG);}catch(e){}applyLang();});
@@ -2365,7 +2457,7 @@ function deliveryProgress(status) {
   else if(mode==='job'){
     secondary=`<div class="acts"><a class="btn ghost" href="${o.status==='taken'?waze(o):'https://waze.com/ul?q='+encodeURIComponent(o.to)+'&navigate=yes'}" target="_blank" rel="noopener">🧭 ${T('waze')}</a><a class="btn ghost" href="${gmaps(o)}" target="_blank" rel="noopener">${T('map')}</a></div>`;
     if(o.status==='taken')acts+=`<div class="acts"><button class="btn main" data-step="picked" data-id="${esc(o.id)}">${T('picked')}</button></div>`;
-    else if(o.status==='picked')acts+=o.deliveryRequestedAt?`<div class="notes">${sparkText('waiting')}</div>`:`<div class="acts"><button class="btn ok" data-step="requestDelivery" data-id="${esc(o.id)}">${sparkText('request')}</button></div>`;
+    else if(o.status==='picked')acts+=o.deliveryRequestedAt?`<div class="notes">${sparkText('waiting')}</div>`:`<div class="acts"><button class="btn ok" data-step="requestDelivery" data-id="${esc(o.id)}">${sparkText('request')}</button></div><p class="tl-note">🔗 ${T('tlCourierNote')}</p>`;
     secondary+=`<div class="acts"><button class="btn ghost" data-chat="${esc(o.id)}">${T('chat')}</button></div><button class="rep" data-report="${esc(o.id)}">${T('report')}</button>`;
   } else if(mode==='hist'){
     if(o.courierRating)acts=`<div class="rate">${T('ratedS')} <span class="stars">${'⭐'.repeat(o.courierRating)}</span></div>`;
@@ -2375,6 +2467,7 @@ function deliveryProgress(status) {
     if(o.status==='picked' && o.deliveryRequestedAt)acts+=`<div class="acts"><button class="btn ok" data-step="delivered" data-id="${esc(o.id)}">${sparkText('confirm')}</button></div>`;
     if(o.status==='open')secondary+=`<div class="acts"><a class="btn wa" href="${waShare(o)}" target="_blank" rel="noopener">${T('waShare')}</a></div>`;
     if(o.courier)acts+=`<div class="who"><div class="av">${esc(nameOf(o.courier)[0])}</div><span>${T('by')} <b>${esc(nameOf(o.courier))}</b> ${starTxt(ratings[o.courier])}</span>${C(o).courierPhone?`<a class="tag" href="tel:${esc(C(o).courierPhone)}" dir="ltr" style="margin-inline-start:auto">📞 ${esc(C(o).courierPhone)}</a>`:''}</div>`;
+    if(['open','taken','picked'].includes(o.status)&&api&&api.createTrackLink)secondary+=`<div class="acts"><button class="btn ghost" data-share-track="${esc(o.id)}" data-st="${esc(o.status)}">🔗 ${T('tlShare')}</button></div>`;
     if(o.courier&&['taken','picked'].includes(o.status))secondary+=`<div class="acts"><button class="btn ghost" data-track="${esc(o.id)}">${T('trkBtn')}</button><button class="btn ghost" data-chat="${esc(o.id)}">${T('chat')}</button></div>`;
     if(o.status==='delivered'&&o.courier)acts+=o.rating?`<div class="rate">${T('rated')} <span class="stars">${'⭐'.repeat(o.rating)}</span></div>`:`<div class="rate">${T('rateQ')} <span>${[1,2,3,4,5].map(n=>`<button data-rate="${n}" data-id="${esc(o.id)}" aria-label="${n}">☆</button>`).join('')}</span></div>`;
     if(o.courier&&C(o).courierPhone&&o.status!=='cancelled')secondary+=`<div class="acts"><button class="btn bit" data-bit="${esc(o.id)}">${T('bitBtn')}</button></div>`;
@@ -2404,6 +2497,7 @@ function deliveryProgress(status) {
       ${C(o).phone&&mode!=='open'?`<a class="tag" href="tel:${esc(C(o).phone)}" dir="ltr">${cardIcon('phone')}<span>${esc(C(o).phone)}</span></a>`:''}
       ${o.km?tag('distance',`${T('trip')} ${T('about')} ${esc(o.km)} ${T('km')}`):''}
       ${mode==='open'&&myPos&&o.fromGeo?tag('dropoff',`${Math.round(distKm(myPos,o.fromGeo)*10)/10} ${T('km')} ${T('far')}`,'time'):''}
+      ${mode==='open'&&feedMode==='smart'&&feedInfo.has(o.id)?`<span class="smart-badges" title="${esc(T('fmScore').replace('{s}',Math.round(feedInfo.get(o.id).score*100)))}">${feedInfo.get(o.id).badges.map(b=>tag({revenue:'cash',near:'pickup',urgent:'clock',waiting:'clock'}[b.key],esc(T({revenue:'bRevenue',near:'bNear',urgent:'bUrgent',waiting:'bWaiting'}[b.key]).replace('{v}',String(b.value))),'smart')).join('')}</span>`:''}
       ${tag('clock',ago(o.createdAt))}
     </div>
     ${!privateHidden&&o.notes?`<div class="notes">${cardIcon('note',18)}<div><strong>${esc(deliveryCardLabel('note'))}</strong><div dir="auto">${esc(o.notes)}</div></div></div>`:''}
@@ -2533,14 +2627,33 @@ for(const p of ['my','open']){
 $('myStatusChips').addEventListener('click',e=>{const b=e.target.closest('[data-filter-status]');if(!b)return;filterState.my.status=b.dataset.filterStatus;saveFilterPreferences('my');render();});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-clear-delivery-filters]');if(!b)return;const p=b.dataset.clearDeliveryFilters;resetDeliveryFilters(p);render();$(p+'Search').focus();});
 
+// Open-orders feed: nearby (Geohash queries around myPos) or all. Re-subscribes only when the radius
+// changes or the courier leaves the area the active queries still cover (each new query re-reads documents).
+let openMeta=null,openUnsub=null,openQuery=null,openFresh=false,onOpenData=null,onOpenErr=null,nearBroken=false;
+function refreshOpenFeed(force){
+  if(!api||!onOpenData)return;
+  const near=ROLE==='drv'&&radius>0&&!nearBroken&&validCoord(myPos)&&typeof api.listenNear==='function';
+  if(!force){
+    if(!openQuery)return;
+    if(near?(openQuery.mode==='near'&&openQuery.radius===radius&&stillCovered(openQuery.center,openQuery.qr,myPos,radius)):openQuery.mode==='all')return;
+  }
+  if(openUnsub)openUnsub();
+  openFresh=!!openQuery; // orders that appear only because the area changed are not "new"
+  if(near){const qr=radius+slackKm(radius);openQuery={mode:'near',center:{lat:myPos.lat,lng:myPos.lng},radius,qr};openUnsub=api.listenNear(openQuery.center,qr,onOpenData,onOpenErr);}
+  else{openQuery={mode:'all'};openUnsub=api.listen(onOpenData,onOpenErr);}
+}
 function render(){
+  refreshOpenFeed(false);
   renderFavorites();
   if(!$('myList'))return;
   const expanded=[...document.querySelectorAll('.order-menu[open]')].map(el=>el.closest('.order').id);
   const all=allOrders();
   const mine=all.filter(o=>o.by===me);
   let open=ROLE==='drv'?all.filter(o=>o.status==='open'&&o.by!==me):[];
-  if(myPos){open=open.map(o=>({o,d:o.fromGeo?distKm(myPos,o.fromGeo):1e9})).filter(x=>!radius||x.d<=radius).sort((a,b)=>a.d-b.d).map(x=>x.o);}
+  if(myPos&&radius)open=open.filter(o=>o.fromGeo&&distKm(myPos,o.fromGeo)<=radius);
+  // Smart Feed: rank locally (no extra reads). Nearest without a position keeps the previous newest-first order.
+  const ranked=ROLE==='drv'?rankOrders(open,{mode:feedMode,pos:myPos,now:Date.now(),proximityKm:radius||DEFAULT_RADIUS_KM}):[];
+  feedInfo=new Map(ranked.map(e=>[e.order.id,e]));if(ROLE==='drv')open=ranked.map(e=>e.order);
   const jobs=all.filter(o=>o.courier===me&&o.status!=='delivered'&&(o.status!=='cancelled'||Date.now()-(o.cancelledAt||0)<30*60000));
   const done=all.filter(o=>o.courier===me&&o.status==='delivered').sort((a,b)=>(b.deliveredAt||0)-(a.deliveredAt||0));
   if(feedState.mine==='ready'){
@@ -2553,11 +2666,12 @@ function render(){
 renderDash(done,open);
 if(feedState.mine!=='ready'){$('dEarn').textContent='—';$('dCash').textContent='—';}
 if(feedState.open!=='ready')$('dDemand').textContent=stateText(feedState.open==='loading'?'loading':'error');
-renderNear();
+renderNear();renderFeedMode();
 if(ROLE==='drv'&&activeScreen==='home')drawMap(open);
   renderSearchList(mine, 'mySearch', 'myList', 'mine', 'emptyRest');
   renderSearchList(open, 'openSearch', 'openList', 'open', 'emptyOpen');
   $('jobsWrap').classList.remove('hide');if(!feedPlaceholder('jobList','mine')){delete $('jobList').dataset.feedPlaceholder;$('jobList').innerHTML=jobs.length?jobs.map(o=>card(o,'job')).join(''):emptyDelivery('jobs');}
+  renderRoute();
   if(!feedPlaceholder('histList','mine')){delete $('histList').dataset.feedPlaceholder;$('histList').innerHTML=done.length?done.slice(0,15).map(o=>card(o,'hist')).join(''):emptyDelivery('history');}
   expanded.forEach(id=>{const el=$(id)?.querySelector('.order-menu');if(el)el.open=true;});
   open.forEach(o=>seen.add(o.id));
@@ -3005,8 +3119,14 @@ function renderDailyGoal(done) {
   function renderEarn(done){if(!$('earn'))return;const wk=Date.now()-7*864e5;
   const w=done.filter(o=>(o.deliveredAt||0)>=wk),sum=a=>a.reduce((s,o)=>s+(+o.price||0),0);if(me)loadRating(me);
   $('earn').innerHTML=`<h2>${T('earnTitle')}</h2><div class="earn"><div><b>₪${sum(w)}</b><span>${T('week')} · ${w.length} ${T('deliveries')}</span></div><div><b>₪${sum(done)}</b><span>${T('total')} · ${done.length} ${T('deliveries')}</span></div><div><b>${ratings[me]&&ratings[me].count?'⭐ '+ratings[me].avg.toFixed(1):'–'}</b><span>${T('myRating')}</span></div></div>`;}
+function renderFeedMode(){const el=$('feedMode');if(!el)return;if(ROLE!=='drv'){el.hidden=true;return;}el.hidden=false;
+  el.setAttribute('aria-label',T('fmLabel'));
+  const pct=k=>Math.round(WEIGHTS[k]*100);
+  const html=FEED_MODES.map(m=>`<button type="button" class="chip ${feedMode===m?'on':''}" data-feed="${m}" aria-pressed="${feedMode===m}">${T({nearest:'fmNearest',smart:'fmSmart',price:'fmPrice'}[m])}</button>`).join('')
+   +(feedMode==='smart'?`<small class="feed-hint">${T('fmSmartHint').replace('{r}',pct('revenue')).replace('{p}',pct('proximity')).replace('{w}',pct('waiting')).replace('{u}',pct('urgency'))}</small>`:'');
+  if(el.dataset.html!==html){el.innerHTML=html;el.dataset.html=html;}}
 function renderNear(){if(!$('near'))return;
-  $('near').innerHTML=`<button class="chip ${myPos?'on':''}" data-loc="1">${T('nearMe')}</button>`+(myPos?[0,5,15,50].map(r=>`<button class="chip ${radius===r?'on':''}" data-rad="${r}">${r?r+' '+T('km'):T('all')}</button>`).join(''):'');}
+  $('near').innerHTML=`<button class="chip ${myPos?'on':''}" data-loc="1">${T('nearMe')}</button>`+(myPos?RADIUS_CHOICES.map(r=>`<button class="chip ${radius===r?'on':''}" data-rad="${r}">${r?r+' '+T('km'):T('all')}</button>`).join('')+(radius?`<small class="near-note" style="flex-basis:100%;font-size:.8em;opacity:.75">${T('nearNote').replace('{r}',radius)}</small>`+(openMeta&&openMeta.mode==='near'&&openMeta.truncated?`<small class="near-note" style="flex-basis:100%;font-size:.8em">${T('nearMore')}</small>`:''):''):'');}
 let leafletLoading=null;
 const darkUI=()=>document.documentElement.classList.contains('dark');
 const tiles=Lf=>Lf.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'});
@@ -3027,8 +3147,51 @@ async function suggest(){const f=$('fFrom').value.trim(),t=$('fTo').value.trim()
   const [a,b]=await Promise.all([geo(f),geo(t)]);const km=roadKm(a,b);if($('fFrom').value.trim()!==f||$('fTo').value.trim()!==t)return;if(km==null){h.classList.add('hide');return;}
   const pr=fairPrice(km),lo=Math.max(15,pr-5),hi=pr+10;if(h.dataset.k===pr+'/'+km&&!h.classList.contains('hide'))return;h.dataset.k=pr+'/'+km;
   h.innerHTML=`<span>${T('suggest')}: <b>₪${pr}</b> · ${T('about')} ${km} ${T('km')}<br><small>${T('range')} <bdi dir="ltr">₪${lo}–₪${hi}</bdi></small></span><button type="button" data-use="${pr}">${T('useIt')}</button>`;h.classList.remove('hide');
-  if($('fFrom').value.trim()!==f||$('fTo').value.trim()!==t){h.classList.add('hide');return;}if(!$('fPrice').value){$('fPrice').value=pr;saveDraft();}}
+  if($('fFrom').value.trim()!==f||$('fTo').value.trim()!==t){h.classList.add('hide');return;}if(!$('fPrice').value&&$('fPrice').dataset.oaSrc!=='msg'){$('fPrice').value=pr;saveDraft();}}
 ['fFrom','fTo'].forEach(id=>{$(id).addEventListener('change',suggest);$(id).addEventListener('input',()=>{clearTimeout(sugT);sugT=setTimeout(suggest,900);});});
+/* Order Assistant, Phase 1: rule-based and in-browser only. The pasted message is never stored, sent
+   anywhere or logged; values are written with .value (no input events), so nothing is geocoded until
+   the user edits an address or publishes, and a price taken from the message is never replaced by the
+   suggested price. Fields that already hold a value are only replaced after an explicit click. */
+const OA_FIELDS={from:'fFrom',to:'fTo',day:'fDay',time:'fTime',price:'fPrice',phone:'fPhone',cash:'fCash'};
+const OA_WARN={'invalid-phone':'oaR_invalidPhone','hour-without-period':'oaR_hour','period-unclear':'oaR_hour','weekday-is-today':'oaR_weekday','out-of-range':'oaR_range','paid-but-amount':'oaR_paid','date-order-unclear':'oaR_date','same-as-pickup':'oaR_same'};
+var oaTouched=new Set(),oaRes=null,oaPend=new Set(); // oaPend: address fields filled from a message and not yet confirmed
+function oaConfirmBox(id){let box=document.querySelector('[data-oa-confirm="'+id+'"]');if(!box){box=document.createElement('label');box.className='oa-confirm';box.dataset.oaConfirm=id;
+  const c=document.createElement('input');c.type='checkbox';const s=document.createElement('span');box.append(c,s);
+  c.onchange=()=>{if(c.checked){oaPend.delete(id);$(id).classList.remove('oa-filled');}else{oaPend.add(id);$(id).classList.add('oa-filled');}};$(id).after(box);}
+  box.querySelector('input').checked=false;box.querySelector('span').textContent=T('oaConfirmAddr');oaPend.add(id);}
+function oaUnconfirm(id){oaPend.delete(id);const b=document.querySelector('[data-oa-confirm="'+id+'"]');if(b)b.remove();}
+function oaUnconfirmAll(){oaPend.clear();document.querySelectorAll('[data-oa-confirm]').forEach(b=>b.remove());} // var: applyLang() may call oaLabels() before this line runs
+function oaMarkAuto(){window.__oaAuto={fDay:$('fDay').value,fTime:$('fTime').value};}
+function oaCurrent(){const a=window.__oaAuto||{},cur={};for(const [f,id] of Object.entries(OA_FIELDS)){let v=$(id).value.trim();if((id==='fDay'||id==='fTime')&&!oaTouched.has(id)&&v===a[id])v='';cur[f]=v;}return cur;}
+function oaFmt(f,v){v=String(v);if(f==='price'||f==='cash')return '₪'+v;if(f==='day'&&/^\d{4}-\d{2}-\d{2}$/.test(v))return v.split('-').reverse().join('/');return v;}
+function oaSet(f,v){const el=$(OA_FIELDS[f]);el.value=String(v);el.classList.add('oa-filled');if(f==='price')el.dataset.oaSrc='msg';if(f==='from'||f==='to')oaConfirmBox(OA_FIELDS[f]);}
+function oaBtn(txt,fn){const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=fn;return b;}
+function oaLabel(f){return T(OA_FIELDS[f]).replace(/\s*\(.*?\)\s*$/,'');}
+function oaLabels(){$('oaTitle').textContent=T('oaTitle');$('oaIntro').textContent=T('oaIntro');$('oaRun').textContent=T('oaRun');$('oaClear').textContent=T('oaClear');$('oaPrivacy').textContent=T('oaPrivacy');$('oaText').placeholder=T('oaIntro');document.querySelectorAll('[data-oa-confirm] span').forEach(s=>s.textContent=T('oaConfirmAddr'));if(oaRes)oaRender();}
+function oaRender(){const out=$('oaOut');out.textContent='';if(!oaRes){out.hidden=true;return;}out.hidden=false;
+  const plan=planApply(oaRes,oaCurrent()),list=document.createElement('div');list.className='oa-list';let shown=0,fills=0;
+  const row=(f,cls,value,note)=>{const r=document.createElement('div');r.className='oa-row oa-'+cls;r.dataset.oaField=f;const b=document.createElement('b');b.textContent=oaLabel(f);r.append(b);
+    if(value!==''&&value!=null){const v=document.createElement('bdi');v.textContent=oaFmt(f,value);r.append(v);}const s=document.createElement('small');s.textContent=note;r.append(s);list.append(r);shown++;return r;};
+  for(const f of Object.keys(OA_FIELDS)){const p=plan[f],res=oaRes.fields[f];
+    if(p.action==='fill'){row(f,'fill',p.value,T('oaWillFill'));fills++;}
+    else if(p.action==='same')row(f,'same',p.value,T('oaSame'));
+    else if(p.action==='conflict')row(f,'conflict',p.value,T('oaConflict').replace('{c}',oaFmt(f,p.current))).append(oaBtn(T('oaReplace'),()=>{oaSet(f,p.value);oaRender();}));
+    else if(p.action==='suggest')row(f,'suggest',p.value,T('oaSuggest')).append(oaBtn(T('oaUse'),()=>{oaSet(f,p.value);oaRender();}));
+    else if(p.action==='ambiguous'){
+      if(p.reason==='amount-without-role'){if(f==='cash'&&plan.price.reason==='amount-without-role')continue;const r=row(f,'warn','',T('oaAmountRole'));
+        for(const c of p.candidates){r.append(oaBtn('₪'+c+' → '+T('oaAsPrice'),()=>{oaSet('price',c);oaRender();}),oaBtn('₪'+c+' → '+T('oaAsCash'),()=>{oaSet('cash',c);oaRender();}));}}
+      else{const r=row(f,'warn','',OA_WARN[p.reason]?T(OA_WARN[p.reason]):T('oaChoose'));for(const c of p.candidates)r.append(oaBtn(oaFmt(f,c),()=>{oaSet(f,c);oaRender();}));}}
+    else if(OA_WARN[res.reason])row(f,'warn','',T(OA_WARN[res.reason]));}
+  if(!shown){const n=document.createElement('p');n.className='oa-note';n.textContent=T('oaNothing');out.append(n);return;}
+  out.append(list);
+  if(fills){const acts=document.createElement('div');acts.className='oa-acts';const b=document.createElement('button');b.type='button';b.className='btn main';b.id='oaFill';b.textContent=T('oaFill');
+    b.onclick=()=>{const pl=planApply(oaRes,oaCurrent());for(const f of Object.keys(OA_FIELDS))if(pl[f].action==='fill')oaSet(f,pl[f].value);oaRender();toast(T('oaFilledToast'));};acts.append(b);out.append(acts);}
+  for(const k of ['oaReview','oaGeo']){const n=document.createElement('p');n.className='oa-note';n.textContent=T(k);out.append(n);}}
+function oaReset(){$('oaText').value='';oaRes=null;oaUnconfirmAll();oaRender();document.querySelectorAll('#form .oa-filled').forEach(el=>el.classList.remove('oa-filled'));delete $('fPrice').dataset.oaSrc;}
+$('oaRun').onclick=()=>{const txt=$('oaText').value;if(!txt.trim()){toast(T('oaEmpty'));return;}try{oaRes=parseOrderMessage(txt);}catch(_){oaRes=null;toast(T('oaError'));}oaRender();};
+$('oaClear').onclick=()=>{$('oaText').value='';oaRes=null;oaRender();$('oaText').focus();};
+['input','change'].forEach(ev=>$('form').addEventListener(ev,e=>{const id=e.target&&e.target.id;if(!id)return;oaTouched.add(id);e.target.classList.remove('oa-filled');if(id==='fPrice')delete e.target.dataset.oaSrc;if(id==='fFrom'||id==='fTo')oaUnconfirm(id);}));
 /* chat */
 function openChat(id){if(!api||!api.listenChat)return;chatId=id;const o=allOrders().find(x=>x.id===id)||{};
   $('chatTitle').textContent=T('chatWith')+' · '+(o.rest||'');$('chatIn').placeholder=T('chatPh');$('chatMsgs').innerHTML=`<div class="mini">${T('chatEmpty')}</div>`;$('chat').classList.remove('hide');
@@ -3060,7 +3223,7 @@ document.addEventListener('click',async e=>{
   if(!e.target.closest('#profileMenu'))$('profileMenu').open=false;
   if(clickedMenu&&e.target.closest('.order-menu-panel button,.order-menu-panel a'))clickedMenu.open=false;
   const tk=e.target.closest('[data-take]');
-  if(tk){if(needVerify())return;if(!(await adultOk()))return;tk.disabled=true;try{const r=await api.take(tk.dataset.take,profile);toast(r?T('gotIt'):T('taken'));if(r)navigateScreen('jobs');else tk.disabled=false;}catch(err){console.error(err);toast(T('taken'));tk.disabled=false;}return;}
+  if(tk){if(needVerify())return;if(!(await adultOk()))return;tk.disabled=true;try{const r=await api.take(tk.dataset.take,profile);toast(r===true?T('gotIt'):T(r==='full'?'loadFull':'taken'));if(r===true)navigateScreen('jobs');else tk.disabled=false;}catch(err){console.error(err);toast(T('taken'));tk.disabled=false;}return;}
   const sp=e.target.closest('[data-step]');
   if(sp){let code;if(sp.dataset.step==='delivered'&&!(await askDialog({title:'deliveryTitle',message:sparkText('question'),ok:'deliveryOk'})))return;
     sp.disabled=true;try{const result=await api.step(sp.dataset.id,sp.dataset.step,code);if(result&&result.success===false){toast(T('badCode'));sp.disabled=false;}}catch(err){console.error(err);toast(T(err.code==='functions/resource-exhausted'?'tooManyAttempts':'errSend'));sp.disabled=false;}return;}
@@ -3080,22 +3243,25 @@ document.addEventListener('click',async e=>{
   if(bt){const o=allOrders().find(x=>x.id===bt.dataset.bit);const ph=C(o||{}).courierPhone||'';
     try{await navigator.clipboard.writeText(ph.replace(/[^0-9+]/g,''));}catch(_){toast(T('errSend'));return;}
     toast(T('bitOk').replace('{p}',ph).replace('{a}',o?o.price:''));return;}
+  const sht=e.target.closest('[data-share-track]');if(sht){sht.closest('.order-menu')?.removeAttribute('open');openTrackLink(sht.dataset.shareTrack,sht.dataset.st);return;}
   const tr=e.target.closest('[data-track]');if(tr){openTrack(tr.dataset.track);return;}
   const us=e.target.closest('[data-use]');if(us){$('fPrice').value=us.dataset.use;saveDraft();return;}
   const lc=e.target.closest('[data-loc]');
-  if(lc){if(!navigator.geolocation){toast(T('locNo'));return;}navigator.geolocation.getCurrentPosition(p=>{myPos={lat:p.coords.latitude,lng:p.coords.longitude};toast(T('locOk'));render();},()=>toast(T('locNo')),{enableHighAccuracy:true,timeout:10000});return;}
-  const rd=e.target.closest('[data-rad]');if(rd){radius=+rd.dataset.rad;render();return;}
+  if(lc){if(!navigator.geolocation){toast(T('locNo'));return;}navigator.geolocation.getCurrentPosition(p=>{myPos={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy,at:p.timestamp||Date.now()};toast(T('locOk'));render();},()=>toast(T('locNo')),{enableHighAccuracy:true,timeout:10000});return;}
+  const fm=e.target.closest('[data-feed]');if(fm&&FEED_MODES.includes(fm.dataset.feed)){feedMode=fm.dataset.feed;try{localStorage.setItem('dakka-feed-mode',feedMode);}catch(_){}render();return;}
+  const rd=e.target.closest('[data-rad]');if(rd){radius=+rd.dataset.rad;try{localStorage.setItem('dakka-radius',String(radius));}catch(_){}refreshOpenFeed(true);render();return;}
   const dl=e.target.closest('[data-del]');
   if(dl){dl.disabled=true;try{await api.del(dl.dataset.del);toast(T('delOk'));}catch(err){console.error(err);toast(T('errSend'));dl.disabled=false;}}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){const el=[...document.querySelectorAll('.order-menu[open],#profileMenu[open]')].pop();if(el){el.open=false;el.querySelector('summary').focus();}}});
 $('form').addEventListener('submit',async e=>{e.preventDefault();unlock();if(!api||!me)return;if(needVerify())return;
+  if(oaPend.size){const id=[...oaPend][0];toast(T('oaConfirmFirst'));const c=document.querySelector('[data-oa-confirm="'+id+'"] input');if(c){c.scrollIntoView({block:'center'});c.focus();}return;} // explicit address confirmation (Order Assistant release gate)
   const v=id=>$(id).value.trim();const b=$('send');b.disabled=true;b.textContent=T('sending');
   try{saveAddr(v('fFrom'));saveAddr(v('fTo'));
     const [fg,tg]=await Promise.all([geo(v('fFrom')),geo(v('fTo'))]);
     const r=await api.add({rest:v('fRest'),from:v('fFrom'),to:v('fTo'),time:v('fTime'),day:v('fDay')||today(),price:Math.round(+v('fPrice')),cash:Math.round(+v('fCash')||0),
       notes:v('fNotes'),status:'open',by:me,byName:profile.name,courier:null,createdAt:Date.now(),fromGeo:fg||null,toGeo:tg||null,km:roadKm(fg,tg)},{phone:v('fPhone')||profile.phone});
-    ['fTo','fPrice','fCash','fNotes','fPhone'].forEach(id=>$(id).value='');clearDraft();$('hint').classList.add('hide');toast(T('sent'));navigateScreen('orders');try{if(api.pushReady&&api.enablePush&&'Notification'in window&&Notification.permission!=='denied')api.enablePush(false).catch(()=>{});}catch(_){}}
+    ['fTo','fPrice','fCash','fNotes','fPhone'].forEach(id=>$(id).value='');clearDraft();$('hint').classList.add('hide');oaReset();toast(T('sent'));navigateScreen('orders');try{if(api.pushReady&&api.enablePush&&'Notification'in window&&Notification.permission!=='denied')api.enablePush(false).catch(()=>{});}catch(_){}}
   catch(err){console.error(err);toast(T('errSend'));}
   b.disabled=false;b.textContent=T('send');});
 /* Dakka - Remove legacy shared address data */
@@ -3106,7 +3272,7 @@ try {
   localStorage.removeItem('dakka-addrs');
 } catch (e) {}
   (function(){$('fDay').value=today();$('fDay').min=today();})();
-(function(){const d=new Date(Date.now()+20*60000);$('fTime').value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');})();
+(function(){const d=new Date(Date.now()+20*60000);$('fTime').value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');oaMarkAuto();})();
 
 /* ---------- phone numbers (private: only sender + courier) ---------- */
 const contacts={},loadingC={};
@@ -3359,11 +3525,11 @@ $('favoritesList').addEventListener('click', e => {
   }));
 });
 function reorder(o){$('fRest').value=o.rest||'';$('fFrom').value=o.from||'';$('fTo').value=o.to||'';$('fPrice').value=o.price||'';$('fCash').value=o.cash||'';$('fNotes').value=o.notes||'';
-  $('fDay').value=today();const d=new Date(Date.now()+20*60000);$('fTime').value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  $('fDay').value=today();const d=new Date(Date.now()+20*60000);$('fTime').value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');oaMarkAuto();
   saveDraft();navigateScreen('create');$('form').scrollIntoView({behavior:'smooth',block:'start'});toast(T('reorderOk'));}
 let posWatch=null;
 function stopPos(){if(posWatch!=null){navigator.geolocation.clearWatch(posWatch);posWatch=null;}myPos=null;}
-function startPos(){if(ROLE!=='drv'||!avail)return;if(posWatch!=null||!navigator.geolocation)return;posWatch=navigator.geolocation.watchPosition(p=>{const first=!myPos;myPos={lat:p.coords.latitude,lng:p.coords.longitude};if(first){mapKey='';pingMe();}render();},()=>{},{enableHighAccuracy:true,maximumAge:15000});}
+function startPos(){if(ROLE!=='drv'||!avail)return;if(posWatch!=null||!navigator.geolocation)return;posWatch=navigator.geolocation.watchPosition(p=>{const first=!myPos;myPos={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy,at:p.timestamp||Date.now()};if(first){mapKey='';pingMe();}render();},()=>{},{enableHighAccuracy:true,maximumAge:15000});}
 $('goBtn').onclick=()=>{unlock();avail=!avail;try{localStorage.setItem('dakka-avail',avail?'1':'0');}catch(e){}showAvail();
   if(avail){pingMe();startPos();toast(T('goOnOk'));}else{stopPos();if(api&&api.offline)Promise.resolve(api.offline()).catch(()=>{});toast(T('goOffOk'));}render();};
 $('recenter').onclick=()=>{if(!myPos){startPos();toast(T('locWait'));return;}if(map)map.setView([myPos.lat,myPos.lng],14);};
@@ -3372,14 +3538,76 @@ function pollOnline(){if(!api||!api.onlineCount||ROLE!=='rest'||document.hidden)
   api.onlineCount().then(n=>{const e=$('onl');e.classList.remove('hide');e.classList.toggle('zero',!n);e.innerHTML='<i></i>'+(n===1?T('onl1'):n===2?T('onl2'):n?T(n<=10?'onlN':'onlM').replace('{n}',n):T('onl0'));}).catch(()=>{});}
 function pingMe(){if(api&&api.ping&&ROLE==='drv'&&avail&&!document.hidden&&canWrite)api.ping(myPos?{lat:Math.round(myPos.lat*100)/100,lng:Math.round(myPos.lng*100)/100}:null).catch(()=>{});}
 let watchId=null;const lastLive={};
+// Live Tracking Link dialog (owner). Failures only show a toast; they never touch the delivery itself.
+let tlOrder=null,tlStatus=null,tlBusy=false;
+const tlFmt=ms=>new Date(ms).toLocaleTimeString(LANG==='ar'?'ar':LANG==='he'?'he-IL':'en-GB',{hour:'2-digit',minute:'2-digit'});
+function tlShow(link){const d=$('tlDialog'),url=link?buildLink(location.origin,link.token,LANG):'';
+  $('tlTitle').textContent=T('tlTitle');$('tlPrivacy').textContent=T('tlPrivacy');$('tlClose').textContent=T('tlClose');
+  $('tlStatus').textContent=link?T('tlActive').replace('{t}',tlFmt(link.expiresAt)):T('tlNone');
+  $('tlCreate').textContent=link?T('tlNew'):T('tlCreate');
+  $('tlUrl').hidden=!link;$('tlUrl').value=url;
+  $('tlCopy').hidden=!link;$('tlCopy').textContent=T('tlCopy');
+  $('tlWa').hidden=!link;$('tlWa').textContent=T('tlWa');$('tlWa').href=link?'https://wa.me/?text='+encodeURIComponent(T('tlWaMsg').replace('{u}',url)):'#';
+  $('tlNative').hidden=!link||!navigator.share;$('tlNative').textContent=T('tlNative');
+  $('tlRevoke').hidden=!link;$('tlRevoke').textContent=T('tlRevoke');
+  if(!d.open)d.showModal();}
+async function openTrackLink(id,status){if(!api||!api.trackLink||needVerify())return;tlOrder=id;tlStatus=status;
+  let link=null;try{link=await api.trackLink(id);}catch(err){console.warn(err);}
+  tlShow(link&&link.expiresAt>Date.now()?link:null);}
+async function tlRun(fn,okMsg){if(tlBusy)return;tlBusy=true;try{const r=await fn();if(okMsg)toast(T(okMsg));return r;}catch(err){console.error(err);toast(T('errSend'));}finally{tlBusy=false;}}
+$('tlCreate').onclick=()=>tlRun(async()=>{const link=await api.createTrackLink(tlOrder,tlStatus,DEFAULT_TTL_H);tlShow(link);try{await navigator.clipboard.writeText($('tlUrl').value);toast(T('tlCopied'));}catch(_){}});
+$('tlCopy').onclick=()=>tlRun(async()=>{await navigator.clipboard.writeText($('tlUrl').value);},'tlCopied');
+$('tlNative').onclick=()=>tlRun(()=>navigator.share({title:T('tlTitle'),url:$('tlUrl').value}).catch(()=>{}));
+$('tlRevoke').onclick=()=>tlRun(async()=>{await api.revokeTrackLink(tlOrder);tlShow(null);},'tlRevoked');
+var verifiedLoad=null;
+// ---- Multi-Delivery M3: route for ALREADY ACCEPTED orders only (no suggestions for open orders) ----
+var rtSeq=[],rtReset=false,rtMemo='',rtView=null;
+const rtStoreKey=()=>'dakka-route:'+me;
+const rtSaved=()=>{try{const v=JSON.parse(localStorage.getItem(rtStoreKey())||'null');return Array.isArray(v)?v.filter(x=>typeof x==='string'):null;}catch(_){return null;}};
+const rtSave=keys=>{try{if(keys)localStorage.setItem(rtStoreKey(),JSON.stringify(keys));else localStorage.removeItem(rtStoreKey());}catch(_){}};
+const rtTime=ms=>Number.isFinite(ms)?new Date(ms).toLocaleTimeString(LANG==='ar'?'ar':LANG==='he'?'he-IL':'en-GB',{hour:'2-digit',minute:'2-digit'}):'—';
+const rtFill=(k,v)=>Object.entries(v).reduce((a,[x,y])=>a.split('{'+x+'}').join(y),T(k));
+function renderRoute(){const el=$('routePanel');if(!el)return;
+  if(ROLE!=='drv'||!me){el.hidden=true;return;}
+  const {active,stops,unplaced}=routeInput(allOrders(),contacts,me,RT_OPTS);
+  if(active.length<2){el.hidden=true;el.innerHTML='';rtSeq=[];return;} // single delivery: unchanged workflow
+  const sp=usableStart(myPos,Date.now()),start=sp.start?{lat:+sp.start.lat.toFixed(3),lng:+sp.start.lng.toFixed(3)}:null; // missing, invalid, stale or imprecise -> no first leg
+  const now=Math.floor(Date.now()/60000)*60000,saved=rtSaved();
+  const memo=JSON.stringify([stops.map(x=>[stopKey(x),x.at,x.text]),unplaced.map(stopKey),saved,start,now,LANG]);
+  if(memo===rtMemo&&!el.hidden)return;rtMemo=memo;
+  const r=reconcileRoute(saved,start,now,stops,RT_OPTS);rtSeq=r.seq;rtView=r;
+  if(r.reset){rtReset=true;rtSave(null);}
+  const rows=new Map(r.rows.map(x=>[x.key,x]));
+  const nav=x=>{const l=navLinks(x);return l?`<div class="rt-nav"><a href="${esc(l.waze)}" target="_blank" rel="noopener">🧭 ${T('waze')}</a><a href="${esc(l.gmaps)}" target="_blank" rel="noopener">${T('map')}</a></div>`:'';};
+  const title=x=>`<b>${T(x.kind==='P'?'rtPickup':'rtDrop')} · <bdi>${esc(x.rest)}</bdi>${x.solo?`<span class="rt-solo">${T('rtSolo')}</span>`:''}</b>`;
+  const li=r.seq.map((x,i)=>{const w=rows.get(stopKey(x));const up=moveStop(r.seq,i,-1),dn=moveStop(r.seq,i,1);
+    return `<li data-rt-key="${esc(stopKey(x))}"><span class="rt-n ${x.kind}">${i+1}</span><div class="rt-t">${title(x)}<div class="rt-a" dir="auto">${esc(x.text||'')}</div><div class="rt-m">${rtFill('rtLeg',{k:w.legKm.toFixed(1)})} · ${rtFill('rtEta',{t:rtTime(w.eta)})}</div>${nav(x)}</div>
+    <div class="rt-mv"><button type="button" data-rt-move="${i}:-1" aria-label="${esc(T('rtUp'))}" ${up?'':'disabled'}>▲</button><button type="button" data-rt-move="${i}:1" aria-label="${esc(T('rtDown'))}" ${dn?'':'disabled'}>▼</button></div></li>`;}).join('');
+  const un=unplaced.length?`<div class="rt-un"><div class="rt-m">${T('rtNoCoords')}</div><ol>${unplaced.map(x=>`<li data-rt-unplaced="${esc(stopKey(x))}"><span class="rt-n ${x.kind}">·</span><div class="rt-t">${title(x)}<div class="rt-a" dir="auto">${esc(x.text||'')}</div>${nav(x)}</div><span></span></li>`).join('')}</ol></div>`:'';
+  el.innerHTML=`<div class="rt-h"><b>${T('rtTitle')}</b><span class="rt-mode" data-rt-mode="${r.mode}">${T(r.mode==='manual'?'rtManual':'rtAuto')}</span></div>
+  ${rtReset?`<p class="rt-note" data-rt-resetnote>${T('rtResetNote')}</p>`:''}${start?'':`<p class="rt-note" data-rt-nopos="${sp.reason}">${T(sp.reason==='stale'||sp.reason==='inaccurate'?'rtBadPos':'rtNoPos')}</p>`}
+  <ol>${li}</ol>${r.seq.length?`<p class="rt-m" data-rt-total>${rtFill('rtTotal',{k:r.km.toFixed(1),t:rtTime(r.rows.length?r.rows[r.rows.length-1].eta:NaN)})}</p>`:''}${un}
+  ${r.mode==='manual'?`<button type="button" class="btn ghost" data-rt-reset>${T('rtReset')}</button>`:''}
+  <p class="rt-note" data-rt-estimate>${rtFill('rtNote',{s:RT_OPTS.speedKmh,f:RT_OPTS.roadFactor,m:RT_OPTS.serviceMin})}</p>`;
+  el.hidden=false;}
+$('routePanel').addEventListener('click',e=>{const mv=e.target.closest('[data-rt-move]');
+  if(mv){const [i,d]=mv.dataset.rtMove.split(':').map(Number);const next=moveStop(rtSeq,i,d);if(!next)return;rtReset=false;rtSave(next.map(stopKey));rtMemo='';renderRoute();
+    const b=$('routePanel').querySelector(`[data-rt-move="${i+d}:${d}"]`)||$('routePanel').querySelector(`[data-rt-move="${i+d}:${-d}"]`);if(b)b.focus();return;}
+  if(e.target.closest('[data-rt-reset]')){rtReset=false;rtSave(null);rtMemo='';renderRoute();}});
 function syncLive(){if(!api||!api.setLive)return;
   const act=allOrders().filter(o=>o.courier===me&&(o.status==='taken'||o.status==='picked'));
+  // the active-order list must be verified against the server before any location is shared (null = unsafe)
+  const lk=act.map(o=>o.id).sort().join();if(api.syncLoad&&ROLE==='drv'&&lk!==syncLive.lk){syncLive.lk=lk;verifiedLoad=null;api.syncLoad().then(v=>{if(syncLive.lk!==lk)return;verifiedLoad=v;if(!v)setTimeout(()=>{if(syncLive.lk===lk){syncLive.lk=null;syncLive();}},60000);});}
   if(!act.length){if(watchId!=null){navigator.geolocation.clearWatch(watchId);watchId=null;}return;}
   if(watchId!=null||!navigator.geolocation)return;
-  watchId=navigator.geolocation.watchPosition(p=>{const now=Date.now();
-    allOrders().filter(o=>o.courier===me&&(o.status==='taken'||o.status==='picked')).forEach(o=>{
-      if(now-(lastLive[o.id]||0)<15000)return;lastLive[o.id]=now;api.setLive(o.id,p.coords.latitude,p.coords.longitude);});
-    myPos={lat:p.coords.latitude,lng:p.coords.longitude};},()=>{},{enableHighAccuracy:true,maximumAge:10000});}
+  watchId=navigator.geolocation.watchPosition(p=>{const now=Date.now();myPos={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy,at:p.timestamp||Date.now()};try{renderRoute();}catch(_){} // route card start follows the position (memoised: cheap)
+    // location privacy: share a position (private or public) only while exactly one order is active;
+    // with several, every customer would see the courier heading to someone else (the rules enforce it too)
+    const cur=allOrders().filter(o=>o.courier===me&&(o.status==='taken'||o.status==='picked'));if(cur.length!==1||!verifiedLoad||verifiedLoad.length!==1||verifiedLoad[0]!==cur[0].id)return;
+    cur.forEach(o=>{
+      if(o.status==='picked'&&!o.deliveryRequestedAt&&api.shareTrack)api.shareTrack(o.id,p.coords.latitude,p.coords.longitude);
+      if(now-(lastLive[o.id]||0)<15000)return;lastLive[o.id]=now;api.setLive(o.id,p.coords.latitude,p.coords.longitude);});},()=>{},{enableHighAccuracy:true,maximumAge:10000});}
+setInterval(()=>{try{renderRoute();}catch(_){}},60000); // a position that stops updating becomes stale: re-check the route start
 let trkMap=null,trkLayer=null,trkStop=null,trkTimer=null;
 function closeTrack(){$('trk').classList.add('hide');if(trkStop){trkStop();trkStop=null;}clearInterval(trkTimer);}
 $('trkX').onclick=closeTrack;
@@ -3439,7 +3667,7 @@ $('apOut').onclick = async () => {
 
   try {
     await api.signOut();
-    clearDraft();
+    clearDraft();oaReset();
 
     try {
       localStorage.removeItem('shlihli-profile');
@@ -3520,7 +3748,7 @@ $('draftDiscard').onclick=async()=>{
  if(!(await askDialog({title:w.title,message:w.message,ok:'confirm',danger:true})))return;
  clearTimeout(sugT);
  for(const id of [...draftFields,'fPhone','fNotes'])$(id).value='';
- $('fDay').value=today();const d=new Date(Date.now()+20*60000);$('fTime').value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+ $('fDay').value=today();const d=new Date(Date.now()+20*60000);$('fTime').value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');oaMarkAuto();
  $('hint').classList.add('hide');$('hint').dataset.k='';clearDraft();$('fRest').focus();
 };
 
@@ -3628,14 +3856,19 @@ renderNotifications();$('status').classList.add('hide');if(api.pushReady&&(!api.
   initDraft();
   setTimeout(()=>startTour(true),650);
   startFeedTimer('open');startFeedTimer('mine');
-  api.listen(list=>{
+  onOpenData=(list,meta)=>{
+    if(meta&&meta.mode==='all-fallback'&&!nearBroken){nearBroken=true;openQuery={mode:'all'};}
+    openMeta=meta||null;window.__dakkaFeedStats=openMeta;
     setFeedState('open','ready');
     if(!api.listenMine)setFeedState('mine','ready');
     const prevIds=new Set(orders.map(o=>o.id));
     orders=list;
-    if(!first)list.forEach(o=>{if(!prevIds.has(o.id)&&o.status==='open'&&o.by!==me&&ROLE==='drv'&&avail&&myPos&&o.fromGeo&&distKm(myPos,o.fromGeo)<=15){alertMe(T('newOne'));}});
+    if(!first&&!openFresh)list.forEach(o=>{if(!prevIds.has(o.id)&&o.status==='open'&&o.by!==me&&ROLE==='drv'&&avail&&myPos&&o.fromGeo&&distKm(myPos,o.fromGeo)<=(radius||DEFAULT_RADIUS_KM)){alertMe(T('newOne'));}});
+    openFresh=false;
     render();syncLive();if(first){pingMe();pollOnline();const q=new URLSearchParams(location.search).get('o');if(q)setTimeout(()=>{let el=$('ord-'+q);if(!el){const order=allOrders().find(o=>o.id===q);if(order){const p=order.by===me?'my':order.status==='open'&&ROLE==='drv'?'open':null;if(p){resetDeliveryFilters(p,false);render();el=$('ord-'+q);}}}if(el){const page=el.closest('[data-screen]');if(page)navigateScreen(page.dataset.screen,false);el.classList.add('focus');el.scrollIntoView({behavior:'smooth',block:'center'});}else toast(T('waGone'));},300);}first=false;loadContacts();
-  },err=>{console.error(err);setFeedState('open','error');if(!api.listenMine)setFeedState('mine','error');render();});
+  };
+  onOpenErr=err=>{console.error(err);setFeedState('open','error');if(!api.listenMine)setFeedState('mine','error');render();};
+  refreshOpenFeed(true);
   const lastSt={};let firstMine=true;
   if(api.listenMine)api.listenMine(list=>{
     setFeedState('mine','ready');
