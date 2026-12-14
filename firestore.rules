@@ -49,7 +49,38 @@ function isAdmin() {
     function pubState(s)       { return s == 'open' ? 'waiting' : (s == 'taken' ? 'assigned' : (s == 'picked' ? 'onway' : 'ended')); }
     // The assigned courier may only mirror the real order state; a position only while picked,
     // before the delivery-confirmation request, on the grid, fresh and at most every ~25 s.
-    function courierTrackOk(o, n, r) {
+    // ---- Single-order location privacy (security fix) ----------------------------------------
+    // loads/{uid} lists the courier's active orders. Rules cannot query, so the list is only known to be
+    // complete once every acceptance must update it: that is the rollout switch config/rollout.loadsStrict
+    // (admin only, set after all clients are updated and migrate-loads has run). Until then no public
+    // position can be published at all.
+    function cfgPath()        { return /databases/$(database)/documents/config/rollout; }
+    function loadsStrict()    { return exists(cfgPath()) && get(cfgPath()).data.get('loadsStrict', false) == true; }
+    function loadPath()       { return /databases/$(database)/documents/loads/$(request.auth.uid); }
+    function loadHasAfter(id) { return existsAfter(loadPath()) && getAfter(loadPath()).data.ids.hasAny([id]); }
+    function onlyActive(id)   { return exists(loadPath()) && get(loadPath()).data.ids.size() == 1 && get(loadPath()).data.ids[0] == id; }
+    function posAllowed(id)   { return loadsStrict() && onlyActive(id); }
+    // Private live position (order parties only): only with a single-order list, in every rollout phase. Old clients
+    // (no list) can no longer share a position with every customer at once; they lose the live position instead.
+    function liveAllowed(id)  { return onlyActive(id); }
+    function oAfter(x)        { return getAfter(/databases/$(database)/documents/orders/$(x)).data; }
+    function mineActive(x)    { return oAfter(x).courier == request.auth.uid && oAfter(x).status in ['taken', 'picked']; }
+    function newIds()         { return request.resource.data.ids; }
+    function oldIds()         { return resource == null ? [] : resource.data.ids; }
+    function idOk(i)          { return newIds().size() <= i || mineActive(newIds()[i]); }
+    function keptOk(i)        { return oldIds().size() <= i || newIds().hasAny([oldIds()[i]]) || !mineActive(oldIds()[i]); }
+    // When a courier goes from one active order to several, the public position of the first order must be
+    // removed in the same write (no stale snapshot can stay readable after the courier takes another order).
+    function trackCleared(x) {
+      let p = /databases/$(database)/documents/orders/$(x)/private/track;
+      let tok = exists(p) ? get(p).data.token : null;
+      return tok == null
+        || getAfter(/databases/$(database)/documents/tracks/$(tok)).data.pos == null
+        || getAfter(/databases/$(database)/documents/tracks/$(tok)).data.status == 'ended'
+        || getAfter(/databases/$(database)/documents/tracks/$(tok)).data.expiresAt <= nowMs();
+    }
+
+    function courierTrackOk(o, n, r, oid) {
       return o.courier == request.auth.uid && (
         (o.status == 'taken' && n.status == 'assigned' && n.pos == null && n.posAt == null)
         || (o.status == 'picked' && n.status == 'onway' && n.pos == null && n.posAt == null)
@@ -57,7 +88,24 @@ function isAdmin() {
             && n.pos is map && n.pos.keys().hasOnly(['lat','lng']) && geo(n.pos)
             && onGrid(n.pos.lat) && onGrid(n.pos.lng)
             && n.posAt is int && n.posAt >= nowMs() - 60000 && n.posAt <= nowMs() + 60000
-            && (r.posAt == null || n.posAt >= r.posAt + 25000)));
+            && (r.posAt == null || n.posAt >= r.posAt + 25000)
+            && posAllowed(oid)));
+    }
+
+    match /loads/{uid} {
+      allow read: if signed() && request.auth.uid == uid;
+      allow create, update: if courier() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['ids'])
+        && newIds() is list
+        // at most 3 entries; a longer list (only possible from the admin migration) may only shrink
+        && (newIds().size() <= 3 || (newIds().size() < oldIds().size() && oldIds().hasAll(newIds())))
+        && idOk(0) && idOk(1) && idOk(2)
+        && keptOk(0) && keptOk(1) && keptOk(2) && keptOk(3) && keptOk(4)
+        && (!(oldIds().size() == 1 && newIds().size() > 1) || !mineActive(oldIds()[0]) || trackCleared(oldIds()[0]));
+      allow delete: if false;
+    }
+    match /config/{doc} {
+      allow read, write: if false; // admin SDK only (rollout switch)
     }
 
     match /orders/{id} {
@@ -87,6 +135,8 @@ function isAdmin() {
           && str(request.resource.data.courierName,60)
           && request.resource.data.takenAt is int
           && notBlocked()
+          // after the rollout switch, or once a courier has a list, every acceptance must be in the list
+          && (loadHasAfter(id) || (!loadsStrict() && !existsAfter(loadPath())))
           && request.resource.data.diff(resource.data).affectedKeys()
                .hasOnly(['status', 'courier', 'courierName', 'takenAt']))
         ||
@@ -200,6 +250,7 @@ function isAdmin() {
         allow write: if courier() && notBlocked() && order(id).courier == request.auth.uid
           && order(id).status in ['taken', 'picked']
           && request.resource.data.keys().hasOnly(['lat', 'lng', 'at'])
+          && liveAllowed(id)
           && geo({'lat': request.resource.data.lat, 'lng': request.resource.data.lng}) && request.resource.data.at is int;
       }
 
@@ -259,7 +310,7 @@ function isAdmin() {
         ||
         (courier() && notBlocked() && resource.data.status != 'ended' && trackKey(t).revoked == false
           && resource.data.expiresAt > nowMs()
-          && courierTrackOk(order(trackKey(t).orderId), request.resource.data, resource.data)));
+          && courierTrackOk(order(trackKey(t).orderId), request.resource.data, resource.data, trackKey(t).orderId)));
       allow delete: if false;
     }
 
