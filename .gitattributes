@@ -1,0 +1,2 @@
+# Evaluation fixtures are hashed: keep their bytes identical on every platform.
+tests/fixtures/*.json -text

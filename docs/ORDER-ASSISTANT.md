@@ -81,6 +81,43 @@ Dev set (tuned on, therefore optimistic): precision 100%, recall 96.9%, 0 critic
 These are visible in the review list and highlighted in the form; pickup/drop-off are only filled when empty. They are
 still counted as critical because a careless user could publish them.
 
+## Statistical uncertainty (95% Wilson score intervals)
+Computed per field value (z = 1.96). **Caveat:** fields of the same message are not independent (one confusing message can
+cause several errors), so the real uncertainty is somewhat *wider* than shown. Treat these as lower bounds on uncertainty.
+
+| Measure | Observed | 95% interval |
+|---|---|---|
+| Precision, all fields | 161/165 = 97.6% | 93.9% – 99.1% |
+| Wrong-fill rate, all fields | 4/165 = 2.4% | 0.9% – 6.1% |
+| Recall, all fields | 161/181 = 89.0% | 83.5% – 92.7% |
+| Messages with ≥1 critical error | 4/80 = 5.0% | 2.0% – 12.2% |
+| Address precision (from + to) | 31/35 = 88.6% | 74.0% – 95.5% |
+| Address recall (from + to) | 31/48 = 64.6% | 50.4% – 76.6% |
+| Precision — he / ar / en / mixed | 100 / 97.6 / 97.1 / 94.3% | 93.5–100 / 87.4–99.6 / 85.1–99.5 / 81.4–98.4% |
+| Recall — he / ar / en / mixed | 90.2 / 87.0 / 91.7 / 86.8% | 80.2–95.4 / 74.3–93.9 / 78.2–97.1 / 72.7–94.2% |
+
+The per-language intervals overlap almost completely: **the data do not show that one language is better than another.**
+(An earlier draft said "roughly 1–6%" for the wrong-fill rate; the exact interval is 0.9–6.1%.)
+
+## Release gates (required before a production release)
+1. **Explicit address confirmation.** Pickup and drop-off taken from a message must be confirmed by the sender with a
+   dedicated action (e.g. a per-address "Confirm" checkbox that blocks publishing until ticked) — highlighting alone is not
+   enough. Reason: all 4 critical test errors were addresses, and address recall/precision are the weakest measures.
+   *Status: not implemented in Phase 1; required before release.*
+2. **Independent, team-authored test set.** At least ~150 synthetic messages written by team members who did not see the
+   parser or the existing fixtures, covering the real styles they expect (WhatsApp habits, Arabizi, number words, landmark
+   addresses), hashed before the run and run once. The figures in this document come from a single author (see
+   *Single-author bias*) and must not be presented as production accuracy until that run exists.
+3. Re-check compatibility after the integration of PRs #34–#36 (see `docs/INTEGRATION-ORDER.md`).
+
+## Dataset integrity
+- `tests/fixtures/order-messages-test.json` is unchanged since it was hashed: SHA-256
+  `3086c5738ce950c981489f38b454b5825f8324981f622860e28ebd14071c18cd` (checked in the commit and the working copy).
+- It must **not** be edited to improve the reported results. Any fix made after this run must be evaluated on a **new**
+  held-out set; results on this set after such a fix are no longer held-out results and must be labelled as such.
+- `.gitattributes` marks `tests/fixtures/*.json` as `-text` so that Windows line-ending conversion cannot change the bytes
+  (and the hash) on checkout.
+
 ## Known limitations (measured, not assumed)
 - **Addresses are the weak point**: recall 55–67% on the test set; city-only or landmark-only addresses
   ("אילת", "Azrieli Mall", "קיבוץ יגור", "كفر قاسم") are at most suggestions; neighbourhood + city forms are missed.
@@ -91,7 +128,7 @@ still counted as critical because a careless user could publish them.
 - **Single-author bias**: the same author (Claude Code) wrote the parser and both message sets. Real customer messages
   will differ; the numbers above are an upper bound, not a production estimate. A test set written by team members
   (synthetic, never tuned on) is recommended before relying on the figures.
-- 80 test messages give wide confidence intervals (e.g. 4/165 errors ≈ 2.4%, 95% Wilson interval roughly 1–6%).
+- 80 test messages give wide confidence intervals; see *Statistical uncertainty* below.
 
 ## Tests
 - `npm test` → syntax checks + `tests/order-parse.test.mjs` (20 tests: normalisation, never-throws, fuzz and timing bound,
