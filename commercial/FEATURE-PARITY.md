@@ -81,7 +81,7 @@ Test files: `tests/parity.cjs` (parity functions, controlled clock), `tests/ui-c
 | Rating of deliveries | Done | screens "support, rating" |
 | Complaints / support tickets, admin resolution | Done | screens "support"; admin |
 | Coupons; loyalty stamp card (10% after 5 pickups) | Done | features "Pickup…coupon"; cart tests |
-| Cancellation (before the courier) and refund | Partial | cancellation done; card refunds through the Grow API are not yet wired to the UI |
+| Cancellation (before the courier) and refund | Done (refund pending Grow sandbox) | cancellation done; full card refund by the contractor or admin through Grow refundTransaction, once per payment, provider decline keeps it refundable (tests/features.cjs). Needs a real Grow sandbox run |
 | Tips for the courier | Missing | needs a payment decision |
 
 ## 5. Dakka open market (Dakka's own feature)

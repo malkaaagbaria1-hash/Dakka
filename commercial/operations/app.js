@@ -680,6 +680,11 @@ function cards(p,b){
     button(pay,'payCard',async()=>{const r=await api('payCard',{id,phone:ph.value});location.href=r.url})
    }
    if(o.receipt)line(a,t('received')+' · '+o.receipt.reference+' · '+time(o.receipt.at))
+   if(o.refund)line(a,t('refunded')+' · '+money(o.refund.amount)+' · '+time(o.refund.at))
+   else if(manager&&o.receipt?.method==='card'&&b.capabilities?.cardPay)button(a,'refundCard',async()=>{
+    if(!confirm(t('refundConfirm')+' '+money(o.receipt.amount)))return
+    await api('refundCard',{id});await refresh(true)
+   })
    else if(manager&&o.payment==='unpaid'&&!o.pendingPayment){
     const ref=input(a,'openBalance')
     ref.placeholder=t('reference')
@@ -831,6 +836,8 @@ async function admin(){
    const preview=div(card)
    btn(card,'reviewMenu','תצוגה למנהל','Admin preview',async()=>{
     const {items}=await api('reviewMenu',{id:r.id})
+    // Keep the open preview while live updates arrive; the next explicit refresh or action clears it.
+    dirty=true
     preview.replaceChildren()
     for(const item of items){
      for(const x of [item,...item.extras||[]])line(preview,x.he+' / '+x.en+' · '+money(x.price))

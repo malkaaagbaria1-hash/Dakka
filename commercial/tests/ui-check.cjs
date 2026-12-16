@@ -84,6 +84,7 @@ const root=path.resolve(__dirname,'..'),out=process.argv[2]||os.tmpdir()
   await g.getByText('הדיווח נשלח לבדיקה').waitFor()
   await a.locator('[data-action=refresh]').first().click()
   await a.locator('[data-action=menu-hide]').click({timeout:6000})
+  await a.locator('[data-action=menu-restore]').waitFor() // the hide finished and the board re-rendered
   await a.locator('[data-action=reviewMenu]').click()
   await a.locator('[data-action=reviewPhoto]').click()
   await a.waitForFunction(()=>document.querySelector('img.proofPhoto')?.naturalWidth>0,null,{timeout:6000})

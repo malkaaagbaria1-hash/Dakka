@@ -32,6 +32,8 @@ const growLib=require('./grow.cjs')
 let growPay=null
 if(pilot)try{const c=growLib.loadConfig();if(c)growPay=growLib.grow(c)}catch(e){console.warn('Grow config:',e.message)}
 db.exec('CREATE TABLE IF NOT EXISTS grow_payments(key TEXT PRIMARY KEY, orderId TEXT, processId TEXT, processToken TEXT, amount INTEGER, state TEXT, at INTEGER, reference TEXT)')
+// The transaction token is required by Grow for refunds. Added in place for databases created before refunds.
+if(!db.prepare("SELECT 1 FROM pragma_table_info('grow_payments') WHERE name='token'").get())db.exec('ALTER TABLE grow_payments ADD COLUMN token TEXT')
 async function growNotify(raw,type){
  const n=growLib.parseNotify(raw,type)
  const row=db.prepare('SELECT * FROM grow_payments WHERE processId=?').get(String(n.processId||''))
@@ -40,7 +42,7 @@ async function growNotify(raw,type){
  const v=await growPay.verify(row.processId,row.processToken) // ask Grow directly; the notification itself is not trusted
  if(!v.paid||v.sum!==row.amount){db.prepare('UPDATE grow_payments SET state=? WHERE key=?').run(v.paid?'sum-mismatch':'unpaid',row.key);return {status:200,body:{ok:false}}}
  await run({uid:'grow',verified:true,provider:true},{action:'captured',id:row.orderId,key:row.key,method:'card',amount:row.amount,reference:'grow:'+v.transactionId})
- db.prepare('UPDATE grow_payments SET state=?,reference=? WHERE key=?').run('captured',v.transactionId,row.key)
+ db.prepare('UPDATE grow_payments SET state=?,reference=?,token=? WHERE key=?').run('captured',v.transactionId,v.transactionToken||null,row.key)
  growPay.approve({...n,...v.raw,processId:row.processId,processToken:row.processToken}).catch(e=>console.warn('Grow approve',e.message))
  return {status:200,body:{ok:true}}
 }
@@ -477,8 +479,24 @@ async function handler(req,res){
    const id=String(d.id)
    const p=await growPay.createPayment({sum:amount,description:'Dakka delivery '+id.slice(0,8),fullName:me?.name||'Dakka',phone,key,orderId:id,
     successUrl:origin+'/#paid',cancelUrl:origin+'/',notifyUrl:origin+'/pay/grow/notify'})
-   db.prepare('INSERT OR REPLACE INTO grow_payments VALUES(?,?,?,?,?,?,?,?)').run(key,id,p.processId,p.processToken,amount,'pending',Date.now(),null)
+   db.prepare('INSERT OR REPLACE INTO grow_payments(key,orderId,processId,processToken,amount,state,at,reference) VALUES(?,?,?,?,?,?,?,?)').run(key,id,p.processId,p.processToken,amount,'pending',Date.now(),null)
    return send({url:p.url,sandbox:growPay.sandbox})
+  }
+  if(a==='refundCard'){
+   // Contractor (or admin) refunds a delivery paid by card through Grow. Authorization and order state are checked
+   // by the business logic first; the row lock (captured → refunding) prevents a second refund of the same payment.
+   if(!growPay)return send({error:'Card payments not configured'},503)
+   const id=String(d.id||'')
+   await run(user,{action:'refundCheck',id})
+   const row=db.prepare("SELECT * FROM grow_payments WHERE orderId=? AND state='captured'").get(id)
+   if(!row?.token||db.prepare("UPDATE grow_payments SET state='refunding' WHERE key=? AND state='captured'").run(row.key).changes!==1)
+    return send({error:'Refund unavailable'},409)
+   let r
+   try{r=await growPay.refund({transactionId:row.reference,transactionToken:row.token,sum:row.amount})}
+   catch(e){db.prepare("UPDATE grow_payments SET state='captured' WHERE key=?").run(row.key);console.warn('Grow refund',e.message);return send({error:'Refund failed'},502)}
+   db.prepare("UPDATE grow_payments SET state='refunded' WHERE key=?").run(row.key)
+   await run({uid:'grow',verified:true,provider:true},{action:'refunded',id,amount:row.amount,reference:'grow-refund:'+String(r?.transactionId||row.reference)})
+   return send({ok:true,amount:row.amount})
   }
   if(a==='trackLink'){
    const o=JSON.parse(db.prepare("SELECT v FROM docs WHERE c='dispatchOrders' AND k=?").get(String(d.id||''))?.v||'null')

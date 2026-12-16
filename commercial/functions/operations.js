@@ -313,6 +313,16 @@ async function execute(db,user,d,now=Date.now()){
   pt(O,id,o);return {released:true,auto:!!o.auto}
  }
  check(user.verified&&!await get('blocked',uid)&&(a==='register'||!await get('pending',uid)))
+ // Card refund recorded after Grow confirmed it (server.cjs refundCard). Full refunds only, once per order.
+ if(user.provider===true&&a==='refunded'){
+  const id=key(d.id),order=await get(O,id)
+  check(order?.receipt?.method==='card'&&!order.refund&&order.receipt.amount===d.amount)
+  const refund={at:now,amount:d.amount,reference:str(d.reference,120),by:uid}
+  put('dispatchRefunds',id,{order:id,org:order.org,business:order.owner,...refund})
+  put(O,id,{...order,refund,history:[...(order.history||[]).slice(-49),{type:'refunded',at:now}]})
+  put('dispatchEvents',uuid(),{order:id,owner:order.owner,org:order.org,actor:uid,at:now,status:order.status,type:'refund'})
+  return {ok:true}
+ }
  if(user.provider===true&&['captured','voided'].includes(a)){
   const id=key(d.id),order=await get(O,id)
   check(order?.status==='delivered'&&order.payment==='unpaid'&&order.price===d.amount)
@@ -1048,6 +1058,10 @@ async function execute(db,user,d,now=Date.now()){
   put('dispatchPayments',attempt,{order:id,org:o.org,owner:uid,method,amount:o.price,at:now,state:'pending'})
   put(O,id,o)
   return {amount:o.price,key:attempt}
+ }
+ if(a==='refundCheck'){
+  check((manages||user.admin&&!user.staff)&&o.status==='delivered'&&o.receipt?.method==='card'&&!o.refund,'Refund unavailable')
+  return {amount:o.receipt.amount}
  }
  if(a==='balance'){
   check(owner&&o.status==='delivered'&&o.payment==='unpaid'&&!o.receipt)

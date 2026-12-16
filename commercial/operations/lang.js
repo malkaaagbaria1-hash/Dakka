@@ -243,6 +243,11 @@ deliveryTime|وقت التسليم|זמן מסירה|Delivery time
 deliveryFees|رسوم التوصيل|דמי משלוח|Delivery fees
 planID|معرّف الوردية|מזהה משמרת|Shift ID
 closeTime|وقت الإغلاق|מועד סגירה|Closing time
+refundCard|Refund card payment|החזר תשלום בכרטיס|Refund card payment
+refunded|Refunded|הוחזר לכרטיס|Refunded to card
+refundConfirm|Refund to the card:|להחזיר לכרטיס את מלוא הסכום:|Refund the full amount to the card:
+Refund unavailable|Refund unavailable|לא ניתן להחזיר את התשלום הזה|This payment cannot be refunded
+Refund failed|Refund failed|ההחזר נכשל אצל חברת הסליקה. נסו שוב מאוחר יותר|The payment provider refused the refund. Try again later
 requestError|تعذّر إتمام الطلب|לא ניתן להשלים את הבקשה|Could not complete the request
 deleteAccount|حذف الحساب|מחיקת חשבון|Delete account
 deleteAccountText|حذف|מחיקת החשבון היא סופית: הכניסה תיחסם, הפרטים האישיים יימחקו וכל המכשירים ינותקו. רשומות הזמנות נשמרות ללא פרטים מזהים כנדרש בדין.|Deleting your account is final: sign-in is blocked, personal details are erased and all devices are signed out. Order records are kept without identifying details as required by law.

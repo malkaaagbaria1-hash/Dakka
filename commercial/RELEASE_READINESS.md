@@ -87,13 +87,18 @@ Legend: **Implemented**: code exists. **Tested**: automated test passes locally.
 
 Ready in the project: bundle app.dakka.delivery, team set, automatic signing, push entitlement, background modes (location, remote notifications), Hebrew/English permission texts (location, always-location, camera, photos), PrivacyInfo.xcprivacy, ITSAppUsesNonExemptEncryption=false, 1024 icon without alpha, iPhone-only, 6.9" and 6.7" screenshots, listing text, review notes, codemagic.yaml with simulator / TestFlight / App Store workflows. Codemagic stamps the build number from DAKKA_IOS_BUILD (must be higher than every build already uploaded). The web part, including the native push fix, is served from the server, so it needs no new build.
 
-Needs the owner:
-1. App Store Connect: create the API key "Dakka ASC" and add it to Codemagic, or sign in to Xcode on a Mac. Apple account access.
-2. Run the ios-simulator workflow, then ios-testflight with an unused build number. Codemagic minutes may cost money, so approve first.
-3. Install from TestFlight on an iPhone and check login, shift with the screen locked, push with the app closed, camera, signature, account deletion. Needs a physical device.
-4. App Store Connect: privacy label from mobile/STORE-PRIVACY.md, review notes and demo accounts (private file), then Submit for Review. Explicit approval.
-5. Before public release, finalize the legal pages with counsel (draft banner).
+Status 17/12: the Codemagic integration "Dakka iOS Build" is connected by the owner. Branch `release/ios-testflight-20261217` on GitHub (main untouched) carries codemagic.yaml at the repository root (validated against the Codemagic schema). ios-testflight uploads to App Store Connect only (no beta review); the build number is read from App Store Connect (latest + 1, mobile/ios-build-number.sh). A local git bundle backup of the repository was taken before the branch: `Dakka Final\Dakka-git-backup-20261217.bundle`.
+
+Needs the owner (in order):
+1. GitHub: the repository owner authorizes the Codemagic GitHub app for the Dakka repository.
+2. Codemagic: add the application from that repository, choose codemagic.yaml configuration.
+3. Codemagic → Code signing identities: generate an Apple Distribution certificate with the "Dakka iOS Build" key, then fetch/create the App Store profile for app.dakka.delivery.
+4. Start "Dakka simulator check" on the branch (compile only), then "Dakka TestFlight internal upload". Confirm free macOS minutes first; no paid plan without approval.
+5. App Store Connect → TestFlight → Internal Testing: add yourself, install TestFlight on the iPhone, install Dakka.
+6. Device checks: login, shift with screen locked, push with the app closed, camera, signature, account deletion.
+7. External TestFlight, App Store review and the legal draft banner remain separate approvals.
 
 ### Added in this pass
 - Native push in the app shell: once permission is granted, every launch re-registers silently. Tokens can rotate, and the tap listener now exists before a notification opened from a closed app arrives. A received notification refreshes the board. Covered by tests/native-push.cjs (iOS silent path, Android permission path, tap refresh, logout removal) on a temporary pilot server.
+- Staging now runs claude-609f0d22 (backups and rollback to rc17-173c40a9 in /root/claude-609f0d22); online checks and crew UI passed. Fixed: an end time of 23:59 now includes the last minute for time pricing and item hours (found by the staging UI test at 23:59).
 - deploy/grow-check.cjs: sandbox-only Grow check (create ₪1 page, verify payment). Refuses non-sandbox configuration. Tested against a fake Grow server.

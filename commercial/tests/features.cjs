@@ -28,6 +28,10 @@ function fakeGrow(port){
   if(method==='createPaymentProcess'){const id=String(1000+calls.length);paid.set(id,{sum:f.sum,token:'tok'+id,cField1:f.cField1});return out({url:'https://sandbox.example/pay/'+id,processId:id,processToken:'tok'+id})}
   if(method==='getPaymentProcessInfo'){const p=paid.get(f.processId);if(!p||p.token!==f.processToken)return out({});return p.done?out({transactions:[{transactionId:'777'+f.processId,transactionToken:'tt',statusCode:'2',sum:p.paidSum??p.sum,asmachta:'0123'}]}):out({statusCode:'1'})}
   if(method==='approveTransaction')return out({})
+  if(method==='refundTransaction'){
+   if(calls.refuseNext){calls.refuseNext=false;res.setHeader('content-type','application/json');return res.end(JSON.stringify({status:'0',err:{id:701,message:'declined'},data:''}))}
+   return out({status:'Refunded',transactionId:'R'+f.transactionId,refundedTransactionId:f.transactionId})
+  }
   res.statusCode=404;res.end('{}')
  })
  return new Promise(r=>srv.listen(port,'127.0.0.1',()=>r({srv,calls,paid})))
@@ -238,6 +242,19 @@ function fakeGrow(port){
   assert.equal(receipt.reference,'grow:777'+pid);assert.equal(receipt.method,'card')
   await until(()=>g.calls.some(c=>c[0]==='approveTransaction'))
   ok('Grow card payment: payment page created, forged and wrong-amount notifications ignored, verified payment marks the order paid and is approved')
+  // Card refund: only the contractor or an administrator; Grow failure keeps the payment refundable; exactly one refund.
+  await biz.call('refundCard',{id},400)
+  g.calls.refuseNext=true;await A.call('refundCard',{id},502)
+  assert(!(await biz.call('board')).orders.find(o=>o.id===id).refund)
+  const refund=await A.call('refundCard',{id})
+  assert.equal(refund.amount,receipt.amount)
+  const [,rf]=g.calls.filter(c=>c[0]==='refundTransaction').pop()
+  assert.equal(rf.transactionId,'777'+pid);assert.equal(rf.transactionToken,'tt');assert.equal(rf.userId,'u1');assert.equal(Math.round(rf.refundSum*100),receipt.amount)
+  const refunded=(await biz.call('board')).orders.find(o=>o.id===id).refund
+  assert.equal(refunded.amount,receipt.amount);assert.match(refunded.reference,/^grow-refund:/)
+  await A.call('refundCard',{id},400)
+  assert.equal(g.calls.filter(c=>c[0]==='refundTransaction').length,2)
+  ok('Grow card refund: restaurant refused, provider decline keeps it refundable, refund sends the stored transaction token, second refund refused')
 
   // 7. POS for an independent restaurant: custom field mapping → open market, auto-approved up to the limit
   await biz.call('branch',{name:'Indie Main',address:'Ahuza 100',from:[32.18,34.87],zone:'sharon',active:true})
