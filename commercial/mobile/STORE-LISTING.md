@@ -18,7 +18,7 @@ Images: `Desktop\Dakka-Store\` (generated from the real app, sample demo data). 
 | Privacy policy URL | https://dakka.co.il/privacy.html |
 | Account deletion URL (Play) | https://dakka.co.il/account-deletion.html (also inside the app: Account deletion panel) |
 | Copyright | `© 2027 [operating entity name]` (fill in after the company details are final) |
-| Age rating | Apple 4+ · Play: Everyone (questionnaire: no violence, gambling or user-generated public content; chat is private between order parties) |
+| Age rating | Apple 16+ (set by the owner in App Store Connect) · Play: answer the questionnaire the same way (no violence, gambling or public user content; chat is private between order parties) |
 | Target audience (Play) | 18+ (business and courier users) |
 
 ## 2. Description
@@ -85,7 +85,8 @@ EN: `delivery,courier,dispatch,tracking,restaurant,fleet,driver,orders,last mile
 
 | Store | Files | Size |
 |---|---|---|
-| App Store, iPhone 6.9"/6.7" | `ios-1-courier.png` … `ios-4-menu.png` | 1290 × 2796 |
+| App Store, iPhone 6.9" (main slot) | `AppStore-iPhone-6.9\appstore-6.9in-1…6-*.png` (6 marketing frames in Hebrew, from the real app) | 1320 × 2868 |
+| App Store, iPhone 6.7" (optional) | `AppStore-iPhone-6.7\…` | 1290 × 2796 |
 | Google Play phone | `android-1-courier.png` … `android-4-menu.png` | 1080 × 1920 |
 | Play feature graphic | `play-feature-1024x500.png` | 1024 × 500 |
 | Play icon | `play-icon-512.png` | 512 × 512 |

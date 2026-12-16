@@ -27,6 +27,7 @@ Tracking: **No** (no data is used to track across apps or websites; no ad SDKs).
 | User ID | Yes | Yes | No | App Functionality |
 | Device ID (push token) | Yes | Yes | No | App Functionality |
 | Other User Content (chat messages) | Yes | Yes | No | App Functionality |
+| Photos or Videos (optional proof-of-delivery photo, taken by the courier, stored with the order) | Yes | Yes | No | App Functionality |
 | Purchase History (delivery orders, amounts) | Yes | Yes | No | App Functionality |
 | Payment info (card) | **No**: entered on Grow's page, never reaches Dakka | — | — | — |
 | Crash / analytics data | No | — | — | — |
@@ -49,6 +50,7 @@ Export compliance: `ITSAppUsesNonExemptEncryption = false` (HTTPS only).
 | Location | Precise location | Yes | Required for couriers only | App functionality |
 | Personal info | Name, Email, Phone, Address, User IDs | Yes | Required | App functionality, Account management |
 | Messages | Other in-app messages (order chat) | Yes | Optional | App functionality |
+| Photos and videos | Photos (proof-of-delivery photo, only when the courier takes one) | Yes | Optional | App functionality |
 | Financial info | Purchase history (orders) | Yes | Required for businesses | App functionality |
 | Device or other IDs | Push token | Yes | Optional | App functionality (notifications) |
 | App activity / Analytics / Ads | — | No | — | — |
