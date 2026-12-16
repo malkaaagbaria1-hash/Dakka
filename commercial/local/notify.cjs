@@ -130,9 +130,19 @@ function notify({store,dataDir=null,allowLocal=false,subject='mailto:support@dak
   pool:db.prepare("SELECT k FROM docs WHERE c='fleetProfiles' AND json_extract(v,'$.role')='courier' AND json_extract(v,'$.org') IS NULL AND json_extract(v,'$.available')=1 AND json_extract(v,'$.zone')=?"),
   log:db.prepare('INSERT INTO push_log(uid,channel,kind,ok,at,message) VALUES(?,?,?,?,?,?)')
  }
+ function approvedEndpoint(value){
+  if(typeof value!=='string'||value.length>2048||/\s/.test(value))return false
+  let url
+  try{url=new URL(value)}catch{return false}
+  if(url.username||url.password||url.hash||url.pathname.length<2)return false
+  if(allowLocal&&url.protocol==='http:'&&url.hostname==='127.0.0.1'&&url.port==='4362'&&url.pathname.startsWith('/push/'))return true
+  if(url.protocol!=='https:'||url.port)return false
+  const h=url.hostname
+  return h==='fcm.googleapis.com'||h==='updates.push.services.mozilla.com'||h.endsWith('.push.apple.com')||h.endsWith('.notify.windows.com')
+ }
  function subscribe(user,d){
   const s=d.subscription||{}
-  if(typeof s.endpoint!=='string'||!/^https:\/\/[^\s]{10,800}$/.test(s.endpoint)&&!(allowLocal&&/^http:\/\/127\.0\.0\.1:\d+\//.test(s.endpoint)))throw Error('Invalid subscription')
+  if(!approvedEndpoint(s.endpoint))throw Error('Invalid subscription')
   const {p256dh,auth}=s.keys||{}
   if(!/^[\w-]{80,100}$/.test(p256dh||'')||!/^[\w-]{16,32}$/.test(auth||''))throw Error('Invalid subscription')
   q.add.run(s.endpoint,user.uid,p256dh,auth,d.lang==='en'?'en':'he',Date.now())
@@ -140,8 +150,9 @@ function notify({store,dataDir=null,allowLocal=false,subject='mailto:support@dak
  }
  function unsubscribe(user,d){q.delMine.run(String(d.endpoint||''),user.uid);return {}}
  async function webPush(sub,note){
+  if(!approvedEndpoint(sub.endpoint))throw Error('Invalid subscription')
   const body=encrypt(JSON.stringify(note),sub.p256dh,sub.auth)
-  const r=await fetchImpl(sub.endpoint,{method:'POST',headers:{'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream',TTL:'3600',Urgency:'high',
+  const r=await fetchImpl(sub.endpoint,{method:'POST',redirect:'error',headers:{'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream',TTL:'3600',Urgency:'high',
    Authorization:vapidAuth(keys,sub.endpoint,subject)},body,signal:AbortSignal.timeout(10000)})
   if(r.status===404||r.status===410){q.del.run(sub.endpoint);throw Error('subscription expired')}
   if(!r.ok)throw Error('push '+r.status)
@@ -165,11 +176,15 @@ function notify({store,dataDir=null,allowLocal=false,subject='mailto:support@dak
  const seen=new Map()
  const profile=uid=>JSON.parse(q.profile.get(uid)?.v||'null')
  function targets(id,o){
-  const prev=seen.get(id);seen.set(id,{status:o.status,courier:o.courier})
+  const prev=seen.get(id);seen.set(id,{status:o.status,courier:o.courier,offerTo:o.offerTo})
   if(seen.size>20000)seen.delete(seen.keys().next().value)
   const out=[]
-  if(!prev||prev.status==='scheduled'&&o.status==='open'){ // new order, or a scheduled order released for dispatch
-   if(o.status==='open'&&o.channel==='market'&&o.pool)for(const {k} of q.pool.all(o.pool))out.push([k,'market'])
+  if(!prev||o.status==='open'&&(prev.status==='scheduled'||o.channel==='market'&&(prev.status!=='open'||prev.offerTo&&!o.offerTo))){
+   if(o.status==='open'&&o.channel==='market'&&o.pool)for(const {k} of q.pool.all(o.pool)){
+    if(o.offerTo&&o.offerUntil>Date.now()&&k!==o.offerTo)continue
+    if(prev?.offerTo===k&&!o.offerTo)continue
+    out.push([k,'market'])
+   }
    if(o.status==='open'&&o.channel==='fleet'&&o.org)for(const {k} of q.managers.all(o.org))out.push([k,'created'])
   }
   if(o.courier&&o.courier!==prev?.courier&&o.status==='assigned')out.push([o.courier,'assigned'])

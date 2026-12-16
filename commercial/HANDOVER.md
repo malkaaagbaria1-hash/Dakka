@@ -1,4 +1,173 @@
+# Dakka Commercial — HANDOVER FOR CODEX (16/12/2026, 23:00 Israel time)
+
+This section is the entry point. Older sections further down are kept as history; where they disagree, this section and `RELEASE_READINESS.md` win.
+**Rules from the owner:**
+- Never rebuild from scratch and never delete working functions.
+- Keep the design: black, green and purple. Hebrew is the default language and English the second; no Arabic in the UI.
+- No secrets in Git, chat or ZIPs.
+- Without the owner's explicit approval, do not:
+  - change production, the published website, the original GitHub repo or Firebase (`rido-d38ec`);
+  - make purchases;
+  - submit to Apple or Google review.
+- Test on staging first.
+
+## 0. What this ZIP contains
+- Full source: `functions/`, `local/`, `operations/`, `store/`, `mobile/` (Capacitor 7 iOS/Android projects, without `node_modules`/build outputs), `deploy/`, `tests/`, `ios-map/`, `.github/`, `codemagic.yaml`.
+- Docs: `*.md` at the root.
+- Database schema: `config/SCHEMA.sql`.
+- Config templates: `config/env.example`, `config/secrets.example/`.
+- **Excluded on purpose:**
+  - `local/secrets/` (Apple .p8 keys, APNs, Android upload keystore, review-account passwords);
+  - `mobile/android/app/google-services.json`;
+  - databases, logs and `node_modules`;
+  - `evidence/` (test evidence, signed builds, git checkout);
+  - older ZIPs.
+  - The owner holds these files. Templates show their format.
+
+## 1. Start it (exact commands, Windows PowerShell or bash, Node ≥ 24)
+```
+npm install                      # only dev dependency: playwright-core (browser tests use installed Google Chrome)
+npm start                        # demo/presentation mode, in-memory sample data, LAN QR (http://localhost:4188)
+npm run pilot                    # real mode: SQLite in DAKKA_DATA_DIR (default ./data), real accounts, no simulation
+npm run pilot:admin -- setup admin@your-domain.example        # first platform admin (prints a one-time password locally)
+npm run pilot:admin -- add-manager "Company name" owner@example.com
+npm test                         # full suite (≈25 min; needs Chrome)
+npm run test:ui                  # quick browser render check
+node tests/zones.cjs ; node tests/crew.cjs                    # fast server-logic suites for zones / contractor tools
+npm run offline                  # builds the standalone presentation HTML
+```
+- Mobile:
+  - `cd mobile && npm install && npx cap sync`, then open in Xcode or Android Studio.
+  - The apps load `https://dakka.co.il` (`server.url`). They fall back to the sslip host via `mobile/www/index.html`.
+- Server install and deploy: `deploy/README.md`, `deploy/install.sh`, `deploy/deploy.ps1`.
+- Load test: `node deploy/loadtest.cjs <release dir> 3000`. It uses an isolated temporary instance with synthetic data only.
+
+## 2. Architecture (one paragraph)
+- **Business logic:** `functions/operations.js` `execute()`, plain Node 24 with no framework, so the business rules are in one file.
+- **Storage:** `local/store.cjs` keeps JSON docs in SQLite with indexed tenant fields, serialized transactions, and an Apple road-routing probe outside the transaction.
+- **HTTP server:** `local/server.cjs` handles:
+  - `/api`, long-poll sync, static files;
+  - `/mapkit-token`, `/track-data`, `/menu-img/<id>`;
+  - POS webhooks at `/pos/<id>` and Grow notifications;
+  - login throttling, CSP and HSTS.
+- **Integrations:**
+  - `local/apple.cjs`: MapKit JS JWT, geocoding, directions.
+  - `local/notify.cjs`: Web Push, APNs, FCM.
+  - `local/pos.cjs`: HMAC-signed inbound orders and outbound status callbacks with retry.
+  - `local/grow.cjs`: card payments.
+- **Web app:** `operations/` (Hebrew/English PWA).
+  - `app.js`: main screens.
+  - `zones.js`: Apple Maps zone editor.
+  - `crew.js`: contractor money and time tools.
+  - `signature.js`: proof-of-delivery signature pad.
+  - `apple.js`: live maps.
+  - `fleet-map.js`, `pickup.js` (public ordering page), `lang.js` (labels: key|ar|he|en; the ar column is unused in the UI).
+- **Native shells:** `mobile/` (Capacitor 7) with the native `ShiftLocation` background-GPS plugin in Swift and Java.
+
+## 3. Environments (state at handover)
+| | Where | Version |
+|---|---|---|
+| Production | VPS `188.191.147.129`, `/opt/dakka/current`, port 4188, https://dakka.co.il (backup host https://188-191-147-129.sslip.io) | release **20261216-183406**: live Apple maps, zone editor, time-of-day pricing, bonuses/deductions, signature proof, cash held, attendance |
+| Staging | same VPS, `/opt/dakka-stage/current`, port 4190, https://staging-188-191-147-129.sslip.io, separate data `/var/lib/dakka-stage` | **rc17-173c40a9** (deployed by Codex after r20261216-2056): stop reordering, contractor-only shifts, per-restaurant price cap / free km, courier performance, menu photos and hours, plus Codex's release-candidate fixes |
+| Working source (this ZIP) | — | newer than both: includes Codex's evening release-candidate fixes (see `RELEASE_READINESS.md`) |
+| GitHub `commercial/` on `main` | — | commit `d44b87e` (older than this ZIP; do not copy it over this source) |
+| iOS | TestFlight build 7 works on the owner's iPhone (login, full map) | not submitted for review |
+| Android | 1.0.10 (code 10), signed APK/AAB built by Codex (hashes in `RELEASE_READINESS.md`) | Google Play account ($25) not bought yet |
+
+## 4. Completed and actually tested
+Details and evidence:
+- `FEATURE-PARITY.md`: per-function status;
+- `COMPETITOR-AUDIT.md`: comparison with DelivApp and Sendi, in Arabic, with statuses;
+- `MAPS-AUDIT.md`;
+- `LOADTEST.md`;
+- `RELEASE_READINESS.md`.
+
+**Highlights:**
+- **Delivery zones on Apple Maps:**
+  - circle and polygon zones, drawn by tapping the map;
+  - edit or delete; delete is refused while a courier is on shift there;
+  - color, label, price per zone, restaurant and courier links;
+  - automatic drop-off zone from the customer's address;
+  - outside coverage: warn or block;
+  - "my location" button;
+  - couriers colored by status on the live map.
+  - Tests: `tests/zones.cjs`, plus `tests/zones-ui.cjs` on staging with real Chrome and MapKit.
+- **Contractor tools:**
+  - time-of-day pricing in Israel time, including across midnight;
+  - courier bonuses and deductions;
+  - recipient signature proof, optional or required by company rule;
+  - cash held by couriers until settlement;
+  - attendance hours; courier performance (avg time, on-time %, rating);
+  - manual stop order per courier (pickup before drop-off);
+  - shifts only as scheduled (rule);
+  - per-restaurant price cap and included km;
+  - menu item photos and availability hours.
+  - Tests: `tests/crew.cjs`, plus `tests/crew-ui.cjs` on staging. The latter expects staging accounts that are not included.
+- **Load test** (isolated, synthetic data):
+  - 3000 orders at 258 orders/s;
+  - 600 full deliveries in 4 s;
+  - 0 duplicate orders and 0 double-accepts;
+  - production `/healthz` p95 2 ms during the test.
+- **Live maps on production with the App Review demo company:**
+  - GPS reaches the contractor screen in about 25 ms;
+  - quotes use Apple road distance;
+  - PIN delivery works.
+- **Login:** tolerant of copy-pasted spaces; the password field has a "show" toggle.
+  - `deploy/reset-contractor.ps1`: ASCII-only (PowerShell 5.1); resets the contractor password safely; verifies login through the real UI with `deploy/ui-login-check.cjs`.
+
+## 5. Unfinished / needs the owner or an external party
+- **Phone tests by the owner (not possible here):**
+  - drawing zones with a finger on iPhone;
+  - background GPS with the screen locked (iOS and Android);
+  - push notifications with the app closed;
+  - signature with a finger;
+  - camera photo proof;
+  - Waze and Google Maps buttons;
+  - shift end stops location sharing.
+- **External or paid, needs approval:**
+  - Google Play developer account, then a closed test (12 testers, 14 days);
+  - App Store review submission;
+  - Grow card payments (sandbox, then live);
+  - legal tax invoices (Green Invoice or iCount; never generate fake tax documents);
+  - SMS provider;
+  - Tabit, BeeComm and other POS partner APIs (the generic signed webhook and field mapping are ready);
+  - external fleets (Wolt, Yango…);
+  - lawyer review of the legal pages.
+- **Not implemented:**
+  - Telegram bot;
+  - tips;
+  - Bluetooth/Wi-Fi kitchen printer driver (browser print only);
+  - sub-managers limited to one region.
+
+## 6. Known issues / open checks
+1. **Menu photo upload on staging:**
+   - On 16/12 at ~20:50, an API call with a 100 KB image body returned `413 Too large`, even with the header `X-Dakka-Proof: 1`. The browser upload in `crew-ui.cjs` failed the same way ("thumbnail shown").
+   - Small images (< 16 KB body) work.
+   - Check the large-body path in `local/server.cjs` (`readBody`, `big`) and the proxy (Caddy) on the staging route before releasing menu photos.
+   - Codex later restricted public images to published menus. Re-test after its changes.
+2. **Production is behind staging and the working source.** Deploy only after `npm test` passes and the staging checks run (`node tests/online.cjs <staging url> <accounts file>`), with `dakka-backup` first.
+3. In headless Chrome, MapKit sometimes ignores the first synthetic tap. The zone editor has a "set center / add point at map center" button as a fallback. Real finger taps on a phone are untested.
+4. `tests/crew-ui.cjs`, `tests/zones-ui.cjs` and `tests/map-ui.cjs` need a staging manager account file and saved test accounts (kept outside the ZIP).
+5. `lang.js`: some new labels have English text in the unused Arabic column. This has no UI effect.
+6. The local DNS on the owner's router does not resolve dakka.co.il. Use the sslip host, or `--resolve` / Chrome `--host-resolver-rules` for tests.
+
+## 7. Dependencies
+- **Server:** Node ≥ 24 (built-in `node:sqlite`); no runtime npm dependencies.
+- **Tests:** `playwright-core` 1.66 with installed Google Chrome.
+- **Mobile:** Capacitor 7.6 with the geolocation and push-notifications plugins; Xcode 26+ for iOS; JDK 21 and Android SDK 35.
+- **Server OS:** Ubuntu 24.04, Caddy, systemd, ufw, fail2ban (`deploy/install.sh`).
+- **External services:**
+  - Apple Maps Server API and MapKit JS (free tier 250k map views / 25k service calls per day);
+  - APNs and FCM;
+  - Grow (not live).
+
+---
+
 # Dakka Commercial — HANDOVER (state on 2026-12-16)
+
+## Evening release continuation
+
+Read RELEASE_READINESS.md first. It supersedes the historical status below. Work on the current source at the workspace root. The local integration checkout at d44b87e lacks later saved changes. Do not copy it over this directory. Preserve the separate tested college ZIP. Original GitHub, Firebase, live domain and production require new explicit authorization. Use only isolated staging for new tests. Keep signing files, invite links, review credentials, client configuration, snapshots, logs and databases out of Git.
 
 ## Latest continuation · 16 December 2026
 

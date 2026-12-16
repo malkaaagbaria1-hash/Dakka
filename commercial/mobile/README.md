@@ -9,14 +9,18 @@
 - הסברי הרשאות בעברית ובאנגלית.
 - מזהה האפליקציה: `app.dakka.delivery`.
 
-## iOS (דורש Mac עם Xcode 16 ומעלה + Apple Developer פעיל)
+## iOS דרך Codemagic ממחשב Windows
+
+בקובץ codemagic.yaml מוגדרים שלושה תהליכים ידניים. מתחילים בבדיקת הסימולטור. לחתימה נדרש חשבון Apple פעיל, פרופיל הפצה ותעודה תואמת בהגדרות Codemagic. ההוראות והאישורים הנדרשים מפורטים ב־RELEASE_READINESS.md. אין לשמור מפתחות במאגר.
+
+## בנייה מקומית חלופית ב־Mac
 1. `cd mobile && npm install && npx cap sync ios && npx cap open ios`
 2. ב-Xcode: Signing & Capabilities ← בוחרים את הצוות ← מוסיפים **Push Notifications** ו-**Background Modes** (Location updates, Remote notifications). קובץ `App.entitlements` כבר קיים.
 3. Product ← Archive ← Distribute ← App Store Connect ← TestFlight.
 
 ## Android (דורש Android Studio + JDK 21)
 1. `cd mobile && npm install && npx cap sync android && npx cap open android`
-2. להתראות: יוצרים פרויקט Firebase **חדש** לייצור (לא `rido-d38ec`) ← מוסיפים אפליקציית Android `app.dakka.delivery` ← מורידים את `google-services.json` ל-`mobile/android/app/`. ל-Service Account של FCM יש לשים קובץ ב-`local/secrets/fcm-service-account.json` בשרת.
+2. להתראות יש להשתמש בפרויקט Firebase הנפרד הקיים ובקובץ המקומי `mobile/android/app/google-services.json`. מפתח השליחה נשאר רק בשרת.
 3. Build ← Generate Signed Bundle (AAB) ← מעלים ל-Play Console (Internal testing).
 
 **מצב הבדיקות:** גרסת Android נבנתה ונחתמה ונבדקו כללי אימות בקשות המיקום. בוצעו בדיקות תצורה ל־iOS בלבד. בדיקות קבלה במכשירים אמיתיים, לרבות מיקום והתראות, עדיין נדרשות.
@@ -34,9 +38,8 @@ The manual GitHub simulator job runs without signing credentials in the original
 
 ## Android: signed APK + AAB (built on Windows) — 2026-12-16
 - Build: `bash mobile/build-android.sh <server> <versionCode> [versionName] [outDir]`, e.g. `bash mobile/build-android.sh https://188-191-147-129.sslip.io 2 1.0.2`.
-- Needs JDK 21 and Android SDK 35. Set ANDROID_HOME to the actual SDK location.
+- Needs JDK 21 and Android SDK 36. Set ANDROID_HOME to the actual SDK location.
 - **Signing key (upload key):** `local/secrets/android/dakka-upload.jks` with `keystore.properties`. Not in Git or the ZIP. **Back up both files somewhere safe** (USB drive or password manager). Losing them means asking Google to reset the upload key.
 - Output: `Desktop\Dakka-Android\Dakka-<version>-<server>.apk` (install directly) and `.aab` (Google Play).
-- Test builds through versionCode 7 use the temporary HTTPS host. Version 1.0.8 (code 8) uses https://dakka.co.il. Increment the code for subsequent builds. Run node preflight.cjs from mobile. Set DAKKA_REQUIRE_FCM=1 for push-enabled builds.
-- Android push needs FCM: a new Firebase project (free, **not** rido-d38ec) → `google-services.json` into `mobile/android/app/` plus a service-account JSON on the server. Until then the notification button is hidden on Android, and live updates work while the app is open.
+- Version 1.0.11 (code 11) uses https://dakka.co.il. Increment the code for subsequent uploads. Run node preflight.cjs from mobile. Set DAKKA_REQUIRE_FCM=1 for push-enabled builds. The FCM client passed configuration checks. Real-device delivery remains unverified.
 - Google Play: create the app, use Play App Signing, upload the AAB to **Internal testing**, fill in Data safety from `mobile/STORE-PRIVACY.md`, and add the background-location declaration and video.

@@ -37,7 +37,7 @@ async function sampleChecks(){
  const received=[]
  let cbSecret=''
  const cb=http.createServer((req,res)=>{let b='';req.on('data',d=>b+=d);req.on('end',()=>{received.push({sig:req.headers['x-dakka-signature'],body:b});res.end('ok')})}).listen(4312)
- const {child}=await server(port)
+ const {child}=await server(port,[],{DAKKA_LOOPBACK_TEST:'1'})
  try{
   const biz=client(port),mgr=client(port),drv=client(port)
   await biz.call('login',{email:'business@example.test',password:'Dakka-Show-24'})
@@ -57,6 +57,7 @@ async function sampleChecks(){
 
   // Real webhook connection: signature, replay window, duplicates, validation.
   const branch=board.branches[0].id
+  await biz.call('posSave',{provider:'webhook',name:'Unapproved',branch,callback:'https://unapproved.example/hooks'},400)
   const conn=await biz.call('posSave',{provider:'webhook',name:'Front POS',branch,callback:'http://127.0.0.1:4312/cb'})
   assert.match(conn.secret,/^[0-9a-f]{64}$/);cbSecret=conn.secret
   const url=biz.origin+'/pos/'+conn.id

@@ -88,13 +88,30 @@ function ilTime(ms){
  return {day:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(parts.weekday),minute:+parts.hour*60+ +parts.minute}
 }
 // Time-of-day price rules matching a moment. A rule may cross midnight (from > to): it then belongs to the day it starts.
+// An end of 23:59 means "until midnight": the last minute is included.
+const endOf=to=>to===1439?1440:to
 function timeRulesAt(fleet,ms){
  const {day,minute}=ilTime(ms)
- return (fleet?.timeRules||[]).filter(r=>r.from<r.to?r.days.includes(day)&&minute>=r.from&&minute<r.to
+ return (fleet?.timeRules||[]).filter(r=>r.from<r.to?r.days.includes(day)&&minute>=r.from&&minute<endOf(r.to)
   :r.days.includes(day)&&minute>=r.from||r.days.includes((day+6)%7)&&minute<r.to)
 }
 const fleetDoc0=x=>x||{}
+// Menu item available at this moment (no hours = always). Hours may cross midnight.
+function itemOpen(hours,ms){
+ if(!hours)return true
+ const {minute}=ilTime(ms)
+ return hours.from<hours.to?minute>=hours.from&&minute<endOf(hours.to):minute>=hours.from||minute<hours.to
+}
 function zoneAt(rules,p){return rules.filter(z=>z.active&&zoneContains(z,p)).sort((a,b)=>zoneArea(a)-zoneArea(b))[0]||null}
+async function deliveryZone(db,org,owner,to){
+ if(!org)return null
+ const rules=(await db.list('dispatchZones','org',org)).filter(z=>z.active)
+ if(!rules.length)return null
+ const mine=rules.filter(z=>z.businesses?.includes(owner))
+ const zone=zoneAt(mine.length?mine:rules,to)
+ if(!zone&&(await db.get('fleetOrgs',org))?.coverage==='block')throw new Invalid('Outside service area')
+ return zone
+}
 function covers(ring,p){
  if(!ring?.length)return true
  let inside=false
@@ -106,7 +123,20 @@ function covers(ring,p){
  return inside
 }
 // Enumerate only valid pickup-before-dropoff routes, pruning longer paths.
-function route(start,jobs){
+// Steps of the courier's accepted jobs: pickup (if not picked yet) and drop-off. Key: <order id>:p / :d
+function steps(jobs){
+ return jobs.flatMap(j=>[...(j.status==='assigned'?[{key:j.id+':p',id:j.id,address:j.pickup,point:j.from,picking:true}]:[]),{key:j.id+':d',id:j.id,address:j.dropoff,point:j.to,picking:false}])
+}
+// A manual stop order is valid when it has exactly the current steps and every pickup comes before its drop-off.
+function manualOrder(jobs,order){
+ const all=steps(jobs),byKey=new Map(all.map(x=>[x.key,x]))
+ if(!Array.isArray(order)||order.length!==all.length||new Set(order).size!==order.length||!order.every(k=>byKey.has(k)))return null
+ if(order.some((k,i)=>k.endsWith(':d')&&order.indexOf(k.slice(0,-2)+':p')>i))return null
+ return order.map(k=>{const {key,...x}=byKey.get(k);return {...x,manual:true}})
+}
+function route(start,jobs,manual){
+ const fixed=manual?manualOrder(jobs,manual):null
+ if(fixed)return fixed
  if(!start||!jobs.length||jobs.length>4)return []
  let best=Infinity,path=[]
  function walk(pos,left,total,steps){
@@ -123,6 +153,18 @@ function route(start,jobs){
  return path
 }
 const P='fleetProfiles',O='dispatchOrders',Q='dispatchQuotes',S='dispatchShifts',T='dispatchTickets'
+async function reopenClaim(db,id,o,now,actor,reason){
+ check(o.channel==='market'&&o.fleet&&o.status==='assigned'&&!o.accepted)
+ const c=await db.get(P,o.courier)
+ check(c&&c.org===o.fleet&&c.load>0)
+ db.put(P,o.courier,{...c,load:c.load-1})
+ db.put('dispatchEvents',uuid(),{order:id,org:o.fleet,owner:o.owner,courier:o.courier,type:reason,status:'open',actor,at:now})
+ o.history=[...(o.history||[]).slice(-49),{type:reason,at:now}]
+ Object.assign(o,{status:'open',courier:null,shift:null,pool:o.zone})
+ for(const field of ['fleet','replyBy','assigned','offerTo','offerUntil'])delete o[field]
+ db.put(O,id,o)
+ return {released:true}
+}
 // Execute once per order inside the same transaction as the capacity reservation.
 // scheduler is supplied only by the server. The client cannot set it through payload fields.
 async function retryFleet({get,list,put},id,now){
@@ -172,11 +214,20 @@ async function execute(db,user,d,now=Date.now()){
   check(owner&&!await get('blocked',owner)&&!await get('pending',owner))
   const menu=await get('pickupMenus',link.menuId||owner)
   check(menu?.published&&menu.slug===slug&&menu.owner===owner)
+  check(!menu.hidden,'Menu unavailable')
   const branch=await get('dispatchBranches',menu.branch)
   check(branch?.active&&branch.owner===owner)
+  if(a==='reportMenu'){
+   const reason=one(d.reason,['content','misleading','privacy'])
+   const row=await get('menuReports',slug)
+   if(row?.state==='open'&&row.reasons.includes(reason))return {ok:true}
+   const reasons=row?.state==='open'?[...row.reasons,reason]:[reason]
+   put('menuReports',slug,{state:'open',reasons,owner,branch:branch.name,at:now,revision:uuid()})
+   return {ok:true}
+  }
   const revision=hash(menu.version+branch.version)
   const closed=!!(await get(P,owner))?.closed
-  if(a==='viewMenu')return {closed,name:branch.name,address:branch.address,revision,loyalty:!!menu.loyalty,items:menu.items.map(({id,he,en,price,extras})=>({id,he,en,price,extras:(extras||[]).map(({id,he,en,price})=>({id,he,en,price}))})),
+  if(a==='viewMenu')return {closed,name:branch.name,address:branch.address,revision,loyalty:!!menu.loyalty,items:menu.items.map(({id,he,en,price,extras,img,hours})=>({id,he,en,price,img:img||null,hours:hours||null,available:itemOpen(hours,now),extras:(extras||[]).map(({id,he,en,price})=>({id,he,en,price}))})),
    delivery:menu.delivery?{fee:menu.delivery.fee,min:menu.delivery.min}:null}
   check(!closed,'Business closed')
   check((a==='pickupQuote'||a==='pickupOrder'&&d.terms===true)&&d.revision===revision&&typeof d.receipt==='string'&&/^[0-9a-f-]{36}$/.test(d.receipt),'Refresh quote')
@@ -187,6 +238,7 @@ async function execute(db,user,d,now=Date.now()){
   const lines=d.lines.map(row=>{
    const item=menu.items.find(i=>i.id===row?.id)
    check(item&&!used.has(item.id))
+   check(itemOpen(item.hours,now),'Item unavailable')
    used.add(item.id)
    const qty=int(row.qty,1,20)
    check(row.extras===undefined||Array.isArray(row.extras)&&row.extras.length<=8)
@@ -201,7 +253,9 @@ async function execute(db,user,d,now=Date.now()){
    const to=point(d.to)
    check(covers(branch.boundary,to)&&km(branch.from,to)<=menu.delivery.max,'Outside service area')
    check(typeof d.phone==='string'&&/^0\d{8,9}$/.test(d.phone.replace(/[\s-]/g,'')),'Invalid phone')
-   check(subtotal>=menu.delivery.min,'Minimum order')
+   const zone=await deliveryZone(db,(await get(P,owner))?.org,owner,to)
+   const minimum=Math.max(menu.delivery.min,zone?.minOrder||0)
+   check(subtotal>=minimum,'Minimum order '+minimum)
    deliver={address:str(d.address,180),phone:d.phone.replace(/[\s-]/g,''),to,fee:menu.delivery.fee}
   }
   const coupon=String(d.coupon||'').trim().toUpperCase()
@@ -218,7 +272,7 @@ async function execute(db,user,d,now=Date.now()){
   check((await list('pickupOrders','owner',owner)).filter(x=>!['collected','rejected'].includes(x.state)).length<100,'Kitchen busy')
   const number=uuid().slice(0,8).toUpperCase()
   if(redeem)put('pickupStamps',wallet,{count:stamps-5})
-  put('pickupOrders',id,{owner,branch:branch.name,branchId:menu.branch,number,lines,subtotal,total,fingerprint,wallet,redeem,deliver,state:'waiting',created:now,updated:now,consent:'2026-12-16-draft-2'})
+  put('pickupOrders',id,{owner,branch:branch.name,branchId:menu.branch,number,lines,subtotal,total,fingerprint,wallet,redeem,deliver,state:'waiting',created:now,updated:now,consent:'2026-12-16-draft-3'})
   return {number,total}
  }
  async function closeShift(id){
@@ -237,6 +291,18 @@ async function execute(db,user,d,now=Date.now()){
   put(S,id,{...shift,end:now})
  }
  if(user.scheduler===true&&a==='retryFleet')return retryFleet(db,key(d.id),now)
+ if(user.scheduler===true&&a==='retryMarket'){
+  const id=key(d.id),o=await get(O,id)
+  if(!o||o.channel!=='market')return {}
+  if(o.status==='assigned'&&o.fleet&&!o.accepted&&o.replyBy&&o.replyBy<=now)
+   return reopenClaim(db,id,o,now,'scheduler','expired')
+  if(o.status==='open'&&o.pool&&o.offerTo&&o.offerUntil<=now){
+   delete o.offerTo;delete o.offerUntil
+   put(O,id,o)
+   return {released:true}
+  }
+  return {}
+ }
  // Scheduled orders stay invisible to dispatch and the market until the server releases them before pickup time.
  if(user.scheduler===true&&a==='releaseScheduled'){
   const {get:g,put:pt}=db,id=key(d.id),o=await g(O,id)
@@ -303,13 +369,42 @@ async function execute(db,user,d,now=Date.now()){
   const market=delivered.filter(o=>!o.org)
   return {from,to,rows,market:{deliveries:market.length,fees:market.reduce((n,o)=>n+(o.platform||0),0)}}
  }
+ if(a==='moderateMenu'){
+  check(user.admin&&!user.staff)
+  const slug=key(d.id),report=await get('menuReports',slug)
+  check(report&&report.revision===d.revision,'Refresh quote')
+  const decision=one(d.decision,report.state==='open'?['hide','dismiss']:report.state==='hidden'?['restore']:[])
+  const link=await get('pickupLinks',slug),mid=link?.menuId||report.owner
+  const menu=await get('pickupMenus',mid)
+  check(menu?.slug===slug&&menu.owner===report.owner)
+  if(decision!=='dismiss')put('pickupMenus',mid,{...menu,hidden:decision==='hide',version:uuid()})
+  put('menuReports',slug,{...report,state:decision==='hide'?'hidden':'resolved',revision:uuid(),reviewed:now})
+  put('dispatchAudit',uuid(),{target:report.owner,menu:slug,decision,reasons:report.reasons,at:now,by:uid})
+  return {ok:true}
+ }
+ if(a==='reviewMenu'){
+  check(user.admin&&!user.staff)
+  const slug=key(d.id),report=await get('menuReports',slug)
+  check(report&&['open','hidden'].includes(report.state))
+  const link=await get('pickupLinks',slug)
+  const menu=await get('pickupMenus',link?.menuId||report.owner)
+  check(menu?.slug===slug&&menu.owner===report.owner)
+  if(d.photo){
+   check(menu.items.some(x=>x.img===d.photo))
+   const photo=await get('menuImages',key(d.photo))
+   check(photo?.owner===report.owner)
+   return {image:photo.image}
+  }
+  return {items:menu.items.map(({he,en,price,img,extras})=>({he,en,price,img,extras}))}
+ }
  if(a==='admin'){
   check(user.admin)
   const companies=await list('fleetOrgs'),tickets=await list(T,'state','open')
   const allOrders=await list(O)
-  return {marketRates:await marketRates(),companies,tickets,totals:{orders:allOrders.length,fees:allOrders.reduce((n,o)=>n+(o.status==='delivered'?o.platform:0),0)},
+  const menuReports=[...await list('menuReports','state','open'),...await list('menuReports','state','hidden')]
+  return {menuReports,marketRates:await marketRates(),companies,tickets,totals:{orders:allOrders.length,fees:allOrders.reduce((n,o)=>n+(o.status==='delivered'?o.platform:0),0)},
    pendingPayments:allOrders.filter(o=>o.pendingPayment).map(o=>({id:o.id,org:o.org,amount:o.price,...o.pendingPayment})).sort((a,b)=>a.at-b.at),
-   audit:(await list('dispatchAudit')).sort((a,b)=>b.at-a.at).slice(0,100),pending:(await list(O,'channel','market')).filter(o=>o.status==='delivered'&&!o.settled).map(({id,courier,pay,cash})=>({id,courier,pay,cash})),accounts:(await list(P)).map(({id,name,role,org})=>({id,name,role,org})),blocked:(await list('blocked')).map(v=>v.id)}
+   audit:(await list('dispatchAudit')).sort((a,b)=>b.at-a.at).slice(0,100),pending:(await list(O,'channel','market')).filter(o=>o.status==='delivered'&&!o.settled).map(({id,courier,pay,cash,foodCash})=>({id,courier,pay,cash,foodCash})),accounts:(await list(P)).map(({id,name,role,org})=>({id,name,role,org})),blocked:(await list('blocked')).map(v=>v.id)}
  }
  if(a==='approve'){
   // Approve a self-signed-up independent account (see server signupPublic).
@@ -342,6 +437,27 @@ async function execute(db,user,d,now=Date.now()){
  }
  check(p,'Register first')
  const manager=p.role==='manager',driver=p.role==='courier',org=p.org||null
+ if(user.staff?.role==='zoneDispatcher'){
+  const scope=user.staff.zone
+  check(manager&&org&&scope&&['board','assign','release'].includes(a))
+  const z=await get('dispatchZones',key(scope.id))
+  check(z?.active&&z.org===org&&z.name===scope.name,'Denied')
+  const inZone=o=>o?.org===org&&o.channel==='fleet'&&o.zone===z.name&&['open','assigned','picked'].includes(o.status)
+  const eligible=c=>c?.role==='courier'&&c.org===org&&c.zone===z.name&&c.shift&&!c.suspended
+  if(a==='board'){
+   // Project only active pickup-zone dispatch fields. No owner board, GPS history or billing.
+   const orders=(await list(O,'org',org)).filter(inZone)
+    .map(({id,status,courier,accepted,pickup,dropoff,vehicle,created,from,to})=>({id,status,courier,accepted,pickup,dropoff,vehicle,created,from,to}))
+    .sort((x,y)=>y.created-x.created)
+   const team=(await list(P,'org',org)).filter(eligible)
+    .map(({id,name,role,available,vehicle,location,seen})=>({id,name,role,available,vehicle,location:now-seen<300000?location:null}))
+   return {uid:user.staff.uid,me:{name:z.name,role:'manager',org},dispatchZone:{id:scope.id,name:z.name},
+    orders,team,offers:[],receiving:[],tickets:[],zones:[],branches:[],admin:false}
+  }
+  const job=await get(O,key(d.id))
+  check(inZone(job),'Outside dispatch zone')
+  check(eligible(await get(P,key(a==='assign'?d.courier:job.courier))),'No eligible courier')
+ }
  const customer=uid===user.demoRecipient&&p.role==='customer',merchant=uid===user.demoMerchant&&p.role==='business'
  const carts='menuRequests'
  if(a==='sendCart'){
@@ -398,6 +514,18 @@ async function execute(db,user,d,now=Date.now()){
  }
  const save=x=>put(P,uid,{...p,...x})
  const branches='dispatchBranches',zones='dispatchZones'
+ if(a==='menuPreview'){
+  check(p.role==='business'&&!user.staff)
+  const photo=await get('menuImages',key(d.id))
+  check(photo?.owner===uid)
+  return {image:photo.image}
+ }
+ if(a==='menuImage'){
+  check(p.role==='business'&&!user.staff)
+  check(typeof d.image==='string'&&/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/=]{100,280000}$/.test(d.image),'Invalid photo')
+  const id=hash(uid+'|'+d.image).slice(0,24)
+  put('menuImages',id,{owner:uid,image:d.image,at:now});return {id}
+ }
  if(a==='saveMenu'){
   check(p.role==='business'&&!user.staff)
   const legacy=await get('pickupMenus',uid)
@@ -410,14 +538,23 @@ async function execute(db,user,d,now=Date.now()){
   check(Array.isArray(d.items)&&d.items.length<=40&&(!d.published||d.items.length))
   const items=d.items.map(i=>{
    check(i.extras===undefined||Array.isArray(i.extras)&&i.extras.length<=8)
-   return {id:uuid(),he:str(i.he,60),en:str(i.en,60),price:int(i.price,1,100000),station:str(i.station,40),
+   // Optional image (uploaded by this business) and daily availability hours (Israel time).
+   const img=i.img?key(i.img):null
+   const hours=i.hours?{from:int(i.hours.from,0,1439),to:int(i.hours.to,1,1440)}:null
+   check(!hours||hours.from!==hours.to)
+   return {id:uuid(),he:str(i.he,60),en:str(i.en,60),price:int(i.price,1,100000),station:str(i.station,40),...(img?{img}:{}),...(hours?{hours}:{}),
     extras:(i.extras||[]).map(x=>({id:uuid().slice(0,8),he:str(x.he,40),en:str(x.en,40),price:int(x.price,0,100000)}))}
   })
+  for(const i of items)if(i.img)check((await get('menuImages',i.img))?.owner===uid,'Invalid photo')
   const delivery=d.delivery===true?{fee:int(d.deliveryFee,0,50000),min:int(d.minOrder??0,0,500000),max:int(d.maxKm??8,1,30)}:null
   const coupon=String(d.coupon||'').trim().toUpperCase()
   check(!coupon||/^[A-Z0-9-]{3,24}$/.test(coupon),'Invalid coupon')
   const slug=previous?.slug||uuid()
-  put('pickupMenus',menuId,{owner:uid,slug,branch:d.branch,published:d.published===true,loyalty:d.loyalty===true,items,coupon,percent:coupon?int(d.percent,1,90):0,delivery,version:uuid()})
+  if(previous){
+   const report=await get('menuReports',slug)
+   if(report&&report.state!=='resolved')put('menuReports',slug,{...report,revision:uuid()})
+  }
+  put('pickupMenus',menuId,{owner:uid,slug,branch:d.branch,hidden:!!previous?.hidden,published:d.published===true,loyalty:d.loyalty===true,items,coupon,percent:coupon?int(d.percent,1,90):0,delivery,version:uuid()})
   put('pickupLinks',slug,{owner:uid,menuId})
   return {slug}
  }
@@ -503,6 +640,7 @@ async function execute(db,user,d,now=Date.now()){
   // Optional zone price (agorot): replaces the company base fare / per-km rate for drop-offs in this zone.
   if(d.base!==undefined&&d.base!==null&&d.base!=='')v.base=int(d.base,0,1000000)
   if(d.rate!==undefined&&d.rate!==null&&d.rate!=='')v.rate=int(d.rate,0,100000)
+  v.minOrder=int(d.minOrder??previous?.minOrder??0,0,500000)
   // Links: restaurants that deliver into this zone and couriers who work in it (company members only).
   const team=new Set((await list(P,'org',org)).map(m=>m.id))
   for(const k of ['businesses','couriers'])v[k]=Array.isArray(d[k])?[...new Set(d[k].map(x=>key(x)))].filter(x=>team.has(x)).slice(0,500):previous?.[k]||[]
@@ -549,7 +687,7 @@ async function execute(db,user,d,now=Date.now()){
  if(a==='fleetRules'){
   check(manager&&org)
   const fleet=await get('fleetOrgs',org)
-  const rules={reply:int(d.reply,30,600),noDecline:d.noDecline===true,radius:int(d.radius,0,2000),photo:d.photo===true,signature:d.signature===true}
+  const rules={reply:int(d.reply,30,600),noDecline:d.noDecline===true,radius:int(d.radius,0,2000),photo:d.photo===true,signature:d.signature===true,managerShifts:d.managerShifts===true}
   put('fleetOrgs',org,{...fleet,rules})
   put('dispatchAudit',uuid(),{target:org,by:uid,at:now,rules});return {rules}
  }
@@ -596,6 +734,15 @@ async function execute(db,user,d,now=Date.now()){
   const id=uuid(),x={org,courier:d.courier,amount,reason:str(d.reason,80),by:uid,at:now}
   put('payAdjustments',id,x);put('dispatchAudit',uuid(),{target:org,by:uid,at:now,payAdjust:{id,...x}});return {id}
  }
+ // Contractor sets the order of a courier's stops (or clears it to return to the automatic order).
+ if(a==='stopOrder'){
+  check(manager&&org)
+  const c=await get(P,key(d.courier));check(c?.role==='courier'&&c.org===org)
+  if(d.order===null){put(P,d.courier,{...c,stopOrder:null});return {}}
+  const jobs=(await list(O,'courier',d.courier)).filter(o=>(o.org===org||o.fleet===org)&&active(o)&&o.accepted)
+  check(manualOrder(jobs,d.order),'Invalid stop order')
+  put(P,d.courier,{...c,stopOrder:d.order.map(String)});put('dispatchAudit',uuid(),{target:d.courier,by:uid,at:now,stopOrder:d.order});return {}
+ }
  if(a==='workload'){
   check(manager&&org)
   const fleet=await get('fleetOrgs',org),m=x=>({minutes:int(x?.minutes??0,0,120),surcharge:int(x?.surcharge??0,0,100)})
@@ -625,7 +772,8 @@ async function execute(db,user,d,now=Date.now()){
   check(manager)
   const b=await get(P,key(d.id));check(b?.role==='business'&&b.org===org)
   const settings={zone:d.zone?str(d.zone,45).toLowerCase():'',surcharge:int(d.surcharge??0,0,100000),address:str(d.address),pos:str(d.pos,40),dispatch:one(d.dispatch,['auto','manual']),
-   prep:int(d.prep??10,0,180),base:int(d.base,100,100000),rate:int(d.rate,0,10000),share:int(d.share,1,100),market:d.market===true}
+   prep:int(d.prep??10,0,180),base:int(d.base,100,100000),rate:int(d.rate,0,10000),share:int(d.share,1,100),market:d.market===true,
+   freeKm:int(d.freeKm??0,0,50),maxPrice:int(d.maxPrice??0,0,1000000)}
   put(P,d.id,{...b,settings});return {}
  }
  if(a==='start'){
@@ -640,6 +788,8 @@ async function execute(db,user,d,now=Date.now()){
   let plan=null
   if(org){
    const scheduled=(await list(plans,'courier',uid)).find(v=>v.org===org&&v.state==='planned'&&v.start<=now&&now<v.until)
+   // Company rule: couriers start shifts only inside a shift the contractor scheduled.
+   if(!scheduled)check(!(await get('fleetOrgs',org))?.rules?.managerShifts,'Scheduled shift required')
    if(scheduled){
     check(scheduled.zone===zone,'Use scheduled zone')
     plan=scheduled.id
@@ -722,7 +872,8 @@ async function execute(db,user,d,now=Date.now()){
    adjustments:org&&(manager||driver)?(await list('payAdjustments',manager?'org':'courier',manager?org:uid)).sort((a,b)=>b.at-a.at):[],
    plan:manager?(await get('fleetOrgs',org))?.plan||null:null,maxJobs:org?(await get('fleetOrgs',org))?.maxJobs||2:2,rules:org?(await get('fleetOrgs',org))?.rules||null:null,
    payTemplates:manager?fleetDoc?.payTemplates||[]:[],workload:org?fleetDoc?.workload||{mode:'normal'}:null,marketJoined:!!fleetDoc?.market,marketPool,me:p,uid,admin:!!user.admin,team,orders:orders.sort((x,y)=>y.created-x.created),offers,
-   stops:driver?route(p.location,orders.filter(o=>active(o)&&o.accepted)):[],
+   stops:driver?route(p.location,orders.filter(o=>active(o)&&o.accepted),p.stopOrder):[],
+   courierStops:manager?Object.fromEntries(team.filter(c=>c.role==='courier'&&c.shift).map(c=>[c.id,route(c.location,orders.filter(o=>o.courier===c.id&&active(o)&&o.accepted),c.stopOrder)]).filter(([,v])=>v.length>1)):undefined,
    tickets:await list(T,'owner',uid),shifts:manager||driver?await list(S,manager?'org':'courier',manager?org:uid):[]}
  }
  if(a==='quote'){
@@ -787,11 +938,14 @@ async function execute(db,user,d,now=Date.now()){
   const load=fleet?(await get('fleetOrgs',org))?.workload:null,mode=load?.mode&&load.mode!=='normal'?load[load.mode]:null
   if(mode)eta+=mode.minutes
   const surcharge=dropZone?dropZone.extra:region?region.extra:zone===tariff.zone?tariff.surcharge:0
-  const base=surcharge+(dropZone?.base??tariff.base??tariff.basePrice??1800)+Math.ceil(meters*(dropZone?.rate??tariff.rate??250)/1000)
+  // Distance included in the base price (per restaurant), then price per km.
+  const paidMeters=Math.max(0,meters-(fleet?(s.freeKm||0)*1000:0))
+  const base=surcharge+(dropZone?.base??tariff.base??tariff.basePrice??1800)+Math.ceil(paidMeters*(dropZone?.rate??tariff.rate??250)/1000)
   // Time-of-day rules apply at the pickup time (scheduled time or now), Israel time.
   const timed=fleet?timeRulesAt(fleetDoc0(await get('fleetOrgs',org)),d.scheduleAt?Number(d.scheduleAt):now):[]
   const timeExtra=timed.reduce((n,r)=>n+r.extra+Math.round(base*r.percent/100),0)
-  const price=base+timeExtra+(mode?Math.round(base*mode.surcharge/100):0)
+  // Maximum price per delivery for this restaurant (0 = no cap).
+  const raw=base+timeExtra+(mode?Math.round(base*mode.surcharge/100):0),price=fleet&&s.maxPrice?Math.min(raw,s.maxPrice):raw
   check(price>0)
   const q={owner:uid,org:fleet?org:null,channel,from,to,meters,price,pay:Math.round(price*(fleet?s.share??80:100-tariff.commission)/100),
    eta,distanceSource:user.road?'road':'direct',pickup:branch?.address||str(d.pickup),dropoff:str(d.dropoff),zone,
@@ -868,13 +1022,20 @@ async function execute(db,user,d,now=Date.now()){
  if(a==='claim'){
   check(manager&&org&&(await get('fleetOrgs',org))?.market&&o.channel==='market'&&o.status==='open'&&o.pool&&!(o.offerTo&&now<o.offerUntil))
   const courier=key(d.courier),c=await get(P,courier),max=(await get('fleetOrgs',org))?.maxJobs||2
-  check(c?.role==='courier'&&c.org===org&&!c.suspended&&c.available&&c.shift&&(c.load||0)<max&&!await get('blocked',courier),'No eligible courier')
+  check(c?.org===org&&Number.isFinite(score(c,{...o,org},now,max))&&!await get('blocked',courier),'No eligible courier')
   put(P,courier,{...c,load:(c.load||0)+1})
-  Object.assign(o,{courier,fleet:org,status:'assigned',assigned:now,shift:c.shift,pool:null})
+  const reply=(await get('fleetOrgs',org))?.rules?.reply||120
+  Object.assign(o,{courier,fleet:org,status:'assigned',assigned:now,replyBy:now+reply*1000,shift:c.shift,pool:null})
   put('dispatchEvents',uuid(),{order:id,org,owner:o.owner,courier,type:'claimed',at:now,actor:uid,status:o.status})
   put(O,id,o);return {}
  }
  const manages=manager&&o.org===org&&o.channel==='fleet',owner=o.owner===uid,mine=driver&&o.courier===uid
+ const claimManager=manager&&!!org&&o.channel==='market'&&o.fleet===org
+ if((a==='release'||a==='decline')&&o.channel==='market'&&o.fleet){
+  check(a==='release'?claimManager:mine)
+  if(a==='decline')check(!(await get('fleetOrgs',o.fleet))?.rules?.noDecline,'Decline disabled')
+  return reopenClaim(db,id,o,now,uid,a)
+ }
  if(a==='reservePayment'){
   check(user.checkout===true&&owner&&o.status==='delivered'&&o.payment==='unpaid'&&!o.receipt)
   const method=one(d.method,['card','bit'])
@@ -894,14 +1055,14 @@ async function execute(db,user,d,now=Date.now()){
  }
  if(a==='chat'){
   // Per-order conversation between the restaurant, the assigned courier and the contractor (managers of the order's company).
-  check((owner||mine||manager&&o.org===org)&&!['cancelled'].includes(o.status))
+  check((owner||mine||manages||claimManager)&&o.status!=='cancelled')
   const text=str(d.text,500);check(text.trim().length>0,'Invalid text')
   check((await list('dispatchMessages','order',id)).length<300,'Too many messages')
   put('dispatchMessages',uuid(),{order:id,org:o.org,owner:o.owner,courier:o.courier||null,from:uid,name:p.name,role:mine?'courier':owner?'business':'manager',text,at:now})
   return {}
  }
  if(a==='proof'){
-  check((owner||mine||manages||user.admin)&&o.status==='delivered')
+  check((owner||mine||manages||claimManager||user.admin)&&o.status==='delivered')
   const v=await get('dispatchProofs',id)
   return {proof:o.proof||null,image:v?.image||null,signature:v?.signature||null,at:v?.at||o.delivered}
  }
@@ -939,7 +1100,10 @@ async function execute(db,user,d,now=Date.now()){
    put(O,id,o);return {wrong:true}
   }
   check(o.payment!=='cash'&&!o.foodCash||d.collected===true,'Confirm cash')
-  const rules=o.org?(await get('fleetOrgs',o.org))?.rules:null
+  // Optional courier report of a direct cash tip. It never changes fees, payout or the restaurant balance.
+  const cashTip=int(d.cashTip??0,0,100000)
+  if(cashTip)o.cashTip=cashTip
+  const rules=(o.org||o.fleet)?(await get('fleetOrgs',o.org||o.fleet))?.rules:null
   if(rules?.radius)check(p.location&&km(p.location,o.to)*1000<=rules.radius,'Too far from drop-off')
   const photo=typeof d.photo==='string'&&/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/=]{100,700000}$/.test(d.photo)?d.photo:null
   check(photo||d.photo===undefined,'Invalid photo')
@@ -956,7 +1120,7 @@ async function execute(db,user,d,now=Date.now()){
    const t=((await get('fleetOrgs',o.org))?.payTemplates||[]).find(x=>x.id===p.payTemplate)
    if(t){o.pay=templatePay(t,o.price,o.meters);o.payTemplate=t.name}
   }
-  put('dispatchLedger',id,{order:id,org:o.org,fleet:o.fleet||null,courier:uid,fee:o.price,platform:o.platform,pay:o.pay,cash:o.cash,food:o.foodCash||0,at:now})
+  put('dispatchLedger',id,{order:id,org:o.org,fleet:o.fleet||null,courier:uid,fee:o.price,platform:o.platform,pay:o.pay,cash:o.cash,food:o.foodCash||0,cashTip,at:now})
  }else if(a==='collect'){
   check(manages&&o.status==='delivered'&&o.payment==='unpaid'&&!o.receipt)
   check(!o.pendingPayment,'paymentPending')
@@ -969,7 +1133,9 @@ async function execute(db,user,d,now=Date.now()){
  }
  else if(a==='settle'){
   check((manages||(!o.org&&user.admin))&&o.status==='delivered'&&!o.settled)
-  o.settled={at:now,by:uid,reference:str(d.reference),net:o.pay-o.cash}
+  // Signed net from the courier's perspective. Restaurant money is never delivery revenue.
+  const merchantCash=o.foodCash||0
+  o.settled={at:now,by:uid,reference:str(d.reference),net:o.pay-o.cash-merchantCash,merchantCash}
   put('dispatchSettlements',id,{...o.settled,order:id,org:o.org,fleet:o.fleet||null,courier:o.courier})
  }else throw new Invalid('Unknown action')
  if(o.kitchenTicket&&['cancel','deliver'].includes(a)){

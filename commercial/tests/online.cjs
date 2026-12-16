@@ -3,7 +3,7 @@
 //   accounts-file = output of pilot-admin setup/add-manager (two managers). Never point this at production data.
 const assert=require('node:assert/strict'),crypto=require('node:crypto'),fs=require('node:fs')
 const base=process.argv[2],accounts=fs.readFileSync(process.argv[3],'utf8')
-assert(/^https:\/\/staging-/.test(base),'online tests run only against a staging host')
+assert(base==='https://staging-188-191-147-129.sslip.io','online tests run only against a staging host')
 const managers=[...accounts.matchAll(/manager\s+(\S+@\S+)\s+(\S+)/g)].map(m=>({email:m[1],password:m[2]}))
 assert(managers.length>=2,'need two managers in the accounts file')
 const ok=m=>console.log('PASS '+m),run=crypto.randomBytes(3).toString('hex')
@@ -11,10 +11,10 @@ const ok=m=>console.log('PASS '+m),run=crypto.randomBytes(3).toString('hex')
 function client(){
  let token=''
  const call=async(action,data={},expect)=>{
-  const r=await fetch(base+'/api',{method:'POST',headers:{Origin:base,'Content-Type':'application/json',Authorization:token},body:JSON.stringify({...data,action})})
+  const r=await fetch(base+'/api',{method:'POST',redirect:'error',headers:{Origin:base,'Content-Type':'application/json',Authorization:token},body:JSON.stringify({...data,action})})
   const j=await r.json().catch(()=>({}))
   if(j.token)token=j.token
-  if(expect!==undefined)assert.equal(r.status,expect,action+' '+JSON.stringify(j))
+  if(expect!==undefined)assert.equal(r.status,expect,action+' response status')
   else if(!r.ok)throw Object.assign(Error(action+': '+(j.error||r.status)),{status:r.status})
   return j
  }
@@ -54,7 +54,10 @@ function client(){
 
  // 4. Restaurant branch, courier shift with GPS
  await biz.call('branch',{name:'Kitchen '+run,address:'Ahuza 100, Ra’anana',from:[32.1802,34.8773],zone:'sharon',active:true})
- await A.call('zonePolicy',{name:'sharon',active:true,extra:0}).catch(()=>{})
+ // Re-runnable against the same staging contractor: update the existing zone instead of creating a duplicate.
+ const known=(await A.call('board')).zones?.find(z=>z.name==='sharon')
+ const {id:area}=await A.call('zonePolicy',{...(known?{id:known.id}:{}),zone:'sharon',center:[32.1802,34.8773],radiusM:8000,active:true,extra:0})
+ assert((await A.call('board')).zones.some(z=>z.id===area&&z.active))
  await drv.call('start',{zone:'sharon',vehicle:'scooter',location:[32.181,34.876],radius:15})
  const shift=(await drv.call('board')).me.shift
  await drv.call('gps',{shift,location:[32.1805,34.877]})

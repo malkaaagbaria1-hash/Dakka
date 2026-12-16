@@ -23,6 +23,7 @@ const vehicles=['bike','scooter','car','van'],statuses=['open','assigned','picke
 const sample=window.dakkaMode==='sample',pilot=window.dakkaMode==='pilot'
 if(pilot||sample)el($('#mode'),'span',t(pilot?'pilot':'sample'),'tag')
 const appName=t('appName')
+let nativePushFor=null
 const shiftLocation=window.Capacitor?.isNativePlatform?.()&&window.Capacitor.Plugins.ShiftLocation
 document.title=appName+' · '+t('tagline')
 $('.wordmark strong').firstChild.nodeValue=appName
@@ -312,9 +313,11 @@ function login(){
   const s=panel(right,'signup')
   line(s,tr('','יצירת חשבון באמצעות הזמנה מחברת המשלוחים. סיסמה: לפחות 10 תווים עם אות ומספר.','Create your account from your delivery company invite. Password: 10+ characters with a letter and a digit.'))
   const n=input(s,'name'),e=input(s,'email','','email'),pw=input(s,'password','','password')
-  const terms=check(s,'acceptTerms');legalLinks(div(s,'legalLinks'),['terms','privacy','location'])
+  const fleet=new URLSearchParams(location.hash.slice(1)).get('fleet')==='1'
+  const terms=check(s,'acceptTerms');legalLinks(div(s,'legalLinks'),fleet?['terms','privacy','fleet-terms']:['terms','privacy','location'])
+  const fleetTerms=fleet&&check(s,tr('','קראתי ואישרתי את הסכם חברות המשלוחים','I accept the delivery company agreement'))
   button(s,'signup',async()=>{
-   await api('signupInvite',{code:invite,name:n.value,email:e.value,password:pw.value,terms:terms.checked})
+   await api('signupInvite',{code:invite,name:n.value,email:e.value,password:pw.value,terms:terms.checked,fleetTerms:!!fleetTerms?.checked})
    history.replaceState(null,'',location.pathname);await refresh()
   })
  }
@@ -334,6 +337,14 @@ function register(){
  button(f,'save',()=>act('register',{name:name.value,role:role.value}))
 }
 // Shrink a camera photo to a JPEG under ~500 KB before upload (delivery proof).
+// Menu photos: smaller than delivery photos (max 640 px, under ~200 KB).
+async function smallJpeg(file){
+ const bmp=await createImageBitmap(file),k=Math.min(1,640/Math.max(bmp.width,bmp.height))
+ const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k)
+ c.getContext('2d').drawImage(bmp,0,0,c.width,c.height)
+ for(const q of [0.8,0.65,0.5,0.35]){const url=c.toDataURL('image/jpeg',q);if(url.length<270000)return url}
+ throw Error('Invalid photo')
+}
 async function jpeg(file){
  const bmp=await createImageBitmap(file),k=Math.min(1,1280/Math.max(bmp.width,bmp.height))
  const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k)
@@ -359,8 +370,8 @@ function company(p,b){
  const r=b.rules||{},rules=div(f,'row')
  const reply=select(rules,'replyWindow',[30,60,90,120,180,300,600].map(n=>[n,n+' '+tr('','שניות','sec')]),String(r.reply||120))
  const radius=select(rules,'dropRadius',[0,100,200,300,500,1000].map(n=>[n,n?n+' '+tr('','מ׳','m'):tr('','ללא','None')]),String(r.radius||0))
- const noDecline=check(rules,'noDecline',!!r.noDecline),photo=check(rules,'photoProof',!!r.photo),signature=check(rules,'signatureProof',!!r.signature)
- button(rules,'saveRules',()=>act('fleetRules',{reply:+reply.value,radius:+radius.value,noDecline:noDecline.checked,photo:photo.checked,signature:signature.checked})).textContent=tr('','שמירה','Save')
+ const noDecline=check(rules,'noDecline',!!r.noDecline),photo=check(rules,'photoProof',!!r.photo),signature=check(rules,'signatureProof',!!r.signature),managerShifts=check(rules,'managerShifts',!!r.managerShifts)
+ button(rules,'saveRules',()=>act('fleetRules',{reply:+reply.value,radius:+radius.value,noDecline:noDecline.checked,photo:photo.checked,signature:signature.checked,managerShifts:managerShifts.checked})).textContent=tr('','שמירה','Save')
  // Workload mode: extra minutes and surcharge for busy/peak periods.
  const w=b.workload||{mode:'normal'},wl=div(f,'row')
  const mode=select(wl,tr('','מצב עומס','Workload mode'),[['normal',tr('','רגיל','Normal')],['busy',tr('','עמוס','Busy')],['peak',tr('','שיא','Peak')]],w.mode)
@@ -404,7 +415,8 @@ function company(p,b){
   const dispatch=select(g,'channel',['manual','auto'],s.dispatch==='auto'?'auto':'manual')
   const prep=input(g,'prep',s.prep??10,'number');prep.min=0;prep.max=180
   const base=input(g,'base',(s.base??s.basePrice??1800)/100,'number'),rate=input(g,'rate',(s.rate??250)/100,'number'),share=input(g,'share',s.share??80,'number'),market=check(a,'allow',s.market)
-  button(a,'save',()=>act('settings',{id:m.id,prep:+prep.value,zone:zone.value,surcharge:Math.round(surcharge.value*100),address:address.value,pos:pos.value,dispatch:dispatch.value,base:Math.round(base.value*100),rate:Math.round(rate.value*100),share:+share.value,market:market.checked}))
+  const freeKm=input(g,'freeKm',s.freeKm||0,'number'),maxPrice=input(g,'maxPrice',(s.maxPrice||0)/100,'number');freeKm.min=0;freeKm.max=50;maxPrice.min=0
+  button(a,'save',()=>act('settings',{id:m.id,freeKm:+freeKm.value||0,maxPrice:Math.round((+maxPrice.value||0)*100),prep:+prep.value,zone:zone.value,surcharge:Math.round(surcharge.value*100),address:address.value,pos:pos.value,dispatch:dispatch.value,base:Math.round(base.value*100),rate:Math.round(rate.value*100),share:+share.value,market:market.checked}))
  }
 }
 function locations(p,b){
@@ -554,6 +566,7 @@ function courier(p,b){
  }
  if(b.stops.length){
   const x=panel(p,'route')
+  if(b.stops[0]?.manual)line(x,tr('','הסדר נקבע ע״י הקבלן','Order set by the contractor'))
   b.stops.forEach((s,i)=>mapLink(el(x,'p'),s.point,(i+1)+' · '+t(s.picking?'pickup':'dropoff')+' · '+s.address))
  }
  if(!m.org&&m.shift){
@@ -566,7 +579,9 @@ function courier(p,b){
   }
  }
 }
+const courierNet=o=>o.pay-o.cash-(o.foodCash||0)
 function settle(a,o){
+ if(o.foodCash)line(a,t('merchantCash')+' '+money(o.foodCash)+' · '+t('net')+' '+money(courierNet(o)))
  const ref=input(a,'reference')
  button(a,'settle',()=>act('settle',{id:o.id,reference:ref.value}))
 }
@@ -608,7 +623,7 @@ function cards(p,b){
    button(a,'cancel',()=>act('cancel',{id}))
   }
   if(o.accepted)line(a,'✓ '+t('accepted')+' · '+time(o.accepted))
-  if(manager&&o.status==='assigned'&&!o.accepted)button(a,'release',()=>act('release',{id}))
+  if((manager||b.me.role==='manager'&&o.fleet&&o.fleet===b.me.org)&&o.status==='assigned'&&!o.accepted)button(a,'release',()=>act('release',{id}))
   if(o.replyBy&&!o.accepted)line(a,t('replyBy')+' · '+time(o.replyBy))
   if(mine&&o.status==='assigned'&&!o.accepted){
    for(const k of ['ack','decline'])button(a,k,()=>act(k,{id}))
@@ -626,18 +641,22 @@ function cards(p,b){
   if(mine&&o.status==='picked'){
    if(o.foodCash)line(a,tr('','לגבות מהלקוח עבור העסק: ','Collect from the customer for the business: ')+money(o.foodCash))
    const pin=input(a,'pin'),cash=(o.payment==='cash'||o.foodCash)&&check(a,'collected')
+   const tip=input(a,'cashTip','','number');tip.step='0.01';tip.min='0';tip.max='1000';tip.placeholder='₪ 0.00'
    const shot=input(a,'deliveryPhoto','','file');shot.accept='image/*';shot.capture='environment'
    const sig=signaturePad(id,lang);a.append(sig.box)
    if(b.rules?.signature)line(a,tr('','חתימת המקבל נדרשת','Recipient signature required'))
    button(a,'deliver',async()=>{
     const photo=shot.files?.[0]?await jpeg(shot.files[0]):undefined,signature=sig.value()
     if(b.rules?.signature&&!signature)throw Error('Signature required')
-    await act('deliver',{id,pin:pin.value,collected:!!cash?.checked,...(photo?{photo}:{}),...(signature?{signature}:{})})
+    if(!tip.reportValidity())return
+    await act('deliver',{id,pin:pin.value,collected:!!cash?.checked,cashTip:Math.round(Number(tip.value)*100),...(photo?{photo}:{}),...(signature?{signature}:{})})
     sig.done()
    })
   }
   if(o.status==='delivered'){
    line(a,'✓ '+t('pinVerified')+' · '+time(o.delivered)+' · '+t('cash')+' '+money(o.cash))
+   if(o.foodCash&&!manager)line(a,t('merchantCash')+' '+money(o.foodCash))
+   if(o.cashTip)line(a,t('cashTip')+' '+money(o.cashTip))
    if(o.proof==='PIN+photo')button(a,'viewPhoto',async()=>{const r=await api('proof',{id});const img=el(a,'img');img.src=r.image;img.alt=t('deliveryPhoto');img.className='proofPhoto'})
    if(o.signed)btn(a,'viewSignature','צפייה בחתימה','View signature',async()=>{const r=await api('proof',{id});if(!r.signature)return;const img=el(a,'img');img.src=r.signature;img.alt=tr('','חתימת המקבל','Recipient signature');img.className='proofPhoto sigImg'})
    if(o.pendingPayment)line(a,t('paymentPending')+' · '+t(o.pendingPayment.method)+' · '+time(o.pendingPayment.at))
@@ -666,7 +685,7 @@ function cards(p,b){
     ref.placeholder=t('reference')
     button(a,'collect',()=>act('collect',{id,reference:ref.value}))
    }
-   if(o.settled)line(a,t('reference')+' · '+o.settled.reference)
+   if(o.settled)line(a,t('reference')+' · '+o.settled.reference+' · '+t('net')+' '+money(o.settled.net))
    else if(manager)settle(a,o)
    if(o.rating)line(a,'★ '+o.rating+'/5')
    else if(owner){const rating=select(a,'rating',['5','4','3','2','1']);button(a,'rating',()=>act('rate',{id,rating:+rating.value}))}
@@ -709,7 +728,9 @@ function report(p,b){
   const sums=div(output,'stats')
   const fields=[['delivered',o=>o.price],['cash',o=>o.cash],['unpaid',o=>o.price-o.cash]]
   if(b.me.role==='manager'||business)fields.push(['received',o=>o.receipt?.amount||0],['openBalance',o=>o.payment==='unpaid'&&!o.receipt?o.price:0])
-  if(!business)fields.push(['pay',o=>o.pay],['net',o=>o.settled?0:o.pay-o.cash])
+  if(rows.some(o=>o.foodCash))fields.push(['merchantCash',o=>o.foodCash||0])
+  if(rows.some(o=>o.cashTip))fields.push(['cashTip',o=>o.cashTip||0])
+  if(!business)fields.push(['pay',o=>o.pay],['net',o=>o.settled?0:courierNet(o)])
   if(b.me.role==='manager')fields.push(['platform',o=>o.platform],['margin',o=>o.price-o.pay-o.platform])
   for(const [k,fn] of fields){
    const x=div(sums);el(x,'span',t(k));el(x,'b',money(rows.reduce((s,o)=>s+fn(o),0)))
@@ -726,7 +747,7 @@ function report(p,b){
     const jobs=rows.filter(o=>o.courier===c.id)
     const shifts=wages?.shifts.filter(s=>s.courier===c.id)||[]
     if(shifts.length)line(pay,c.name+' · '+t('wageCost')+' '+money(shifts.reduce((n,s)=>n+s.extra,0))+' · '+t('wageDue')+' '+money(shifts.reduce((n,s)=>n+(s.paid?0:s.extra),0)))
-    if(jobs.length)line(pay,c.name+' · '+jobs.length+' · '+t('pay')+' '+money(jobs.reduce((n,o)=>n+o.pay,0))+' · '+t('net')+' '+money(jobs.reduce((n,o)=>n+(o.settled?0:o.pay-o.cash),0)))
+    if(jobs.length)line(pay,c.name+' · '+jobs.length+' · '+t('pay')+' '+money(jobs.reduce((n,o)=>n+o.pay,0))+' · '+t('net')+' '+money(jobs.reduce((n,o)=>n+(o.settled?0:courierNet(o)),0)))
    }
   }
   button(output,'print',()=>{
@@ -753,11 +774,85 @@ function report(p,b){
   for(const s of b.shifts)line(shifts,(b.team.find(c=>c.id===s.courier)?.name||s.courier.slice(0,8))+' · '+s.zone+' · '+time(s.start)+' — '+(s.end?time(s.end):'…'))
  }
 }
+function leadInbox(){
+ const L=(he,en)=>tr('',he,en)
+ const box=panel(root,L('פניות והצטרפות חברות','Inquiries and fleet onboarding'),true)
+ const list=div(box)
+ const states={new:L('חדשה','New'),contacted:L('נוצר קשר','Contacted'),closed:L('נסגרה','Closed'),invited:L('נוצרה הזמנה פרטית','Invite created'),onboarded:L('החשבון נפתח','Onboarded')}
+ async function load(before){
+  const result=await api('leadList',{before})
+  if(!before)list.replaceChildren()
+  if(!result.leads.length&&!before)line(list,L('אין פניות','No inquiries'))
+  for(const row of result.leads){
+   const card=el(list,'article'),c=row.contact
+   el(card,'b',c.name+' · '+(c.company||c.kind)+' · '+states[row.state])
+   line(card,time(row.at)+' · '+c.phone+' · '+c.email)
+   if(c.message)line(card,c.message)
+   if(row.state==='onboarded')continue
+   const update=async(state,details={})=>{
+    const res=await api('leadUpdate',{id:row.id,revision:row.revision,state,...details})
+    if(!res.code)return load()
+    card.replaceChildren()
+    el(card,'b',details.company+' · '+details.email)
+    line(card,L('קישור חד־פעמי ל־24 שעות. העבירו באופן פרטי לאיש הקשר שאומת. הקישור אינו נשלח אוטומטית.','Single-use link valid for 24 hours. Share privately with the verified contact. No message was sent.'))
+    const link=input(card,L('קישור פרטי','Private link'),location.origin+'/#invite='+res.code+'&fleet=1')
+    link.readOnly=true;link.autocomplete='off'
+    btn(card,'dismissLink','הסתרת הקישור','Hide link',()=>load())
+   }
+   if(row.state==='invited'){
+    btn(card,'revokeFleet','ביטול ההזמנה','Revoke invitation',()=>update('contacted'));continue
+   }
+   if(row.state==='closed'){btn(card,'reopenLead','פתיחה מחדש','Reopen',()=>update('new'));continue}
+   if(row.state==='new')btn(card,'contacted','סימון שנוצר קשר','Mark contacted',()=>update('contacted'))
+   btn(card,'closeLead','סגירת פנייה','Close inquiry',()=>update('closed'))
+   if(c.kind!=='fleet')continue
+   const company=input(card,L('שם החברה','Company'),c.company),email=input(card,L('דוא״ל מאומת','Verified email'),c.email,'email')
+   const verify=check(card,L('אימתתי בנפרד את זהות הנציג וכתובת הדוא״ל','I independently verified the representative and email'))
+   btn(card,'inviteFleet','יצירת קישור פרטי למנהל','Create private manager link',()=>update('invited',{verified:verify.checked,email:email.value,company:company.value}))
+  }
+  if(result.more){
+   const more=btn(list,'moreLeads','הצגת פניות קודמות','Older inquiries',async()=>{await load(result.leads.at(-1).id);more.remove()})
+  }
+ }
+ btn(box,'openLeads','טעינת פניות','Load inquiries',()=>load())
+}
 async function admin(){
  const b=await api('admin')
  stopListening()
  adminView=true;root.replaceChildren();exit.hidden=false;heading(root,'admin');button(root,'back',()=>{adminView=false;return refresh()})
  button(root,'refresh',admin)
+ if(pilot)leadInbox()
+ if(b.menuReports?.length){
+  const reports=panel(root,tr('','דיווחים על תפריטים','Menu reports'))
+  const reasons={content:tr('','תוכן פוגעני','Offensive content'),misleading:tr('','מידע מטעה','Misleading information'),privacy:tr('','פגיעה בפרטיות','Privacy concern')}
+  for(const r of b.menuReports){
+   const card=el(reports,'article')
+   line(card,r.branch+' · '+time(r.at)+' · '+r.reasons.map(k=>reasons[k]).join(', '))
+   const preview=div(card)
+   btn(card,'reviewMenu','תצוגה למנהל','Admin preview',async()=>{
+    const {items}=await api('reviewMenu',{id:r.id})
+    preview.replaceChildren()
+    for(const item of items){
+     for(const x of [item,...item.extras||[]])line(preview,x.he+' / '+x.en+' · '+money(x.price))
+     if(item.img)btn(preview,'reviewPhoto','בדיקת תמונה','Inspect photo',async()=>{
+      const {image}=await api('reviewMenu',{id:r.id,photo:item.img})
+      const im=el(preview,'img');im.alt=item.he;im.src=image;im.className='proofPhoto'
+     })
+    }
+   })
+   const decide=(decision,he,en)=>btn(card,'menu-'+decision,he,en,async()=>{
+    await api('moderateMenu',{id:r.id,revision:r.revision,decision})
+    await admin()
+   })
+   if(r.state==='hidden')decide('restore','הסרת החסימה','Lift restriction')
+   else{
+    const link=el(card,'a',tr('','בדיקת התפריט','Inspect menu'))
+    link.href='/pickup.html#'+r.id;link.rel='noopener';link.target='_blank'
+    decide('hide','הסתרת התפריט','Hide menu')
+    decide('dismiss','סגירה ללא חסימה','Dismiss report')
+   }
+  }
+ }
  if(b.system){
   const y=b.system,m=y.monitor,box=panel(root,'systemHealth',!(m&&!m.ok))
   line(box,(m?(m.ok?'✓ ':'⚠ ')+time(m.at):'—')+' · '+tr('','זמן פעילות','Uptime')+' '+Math.round(y.uptime/3600)+'h · RAM '+y.rss+' MB · DB '+y.db+' MB · '+y.release)
@@ -831,7 +926,7 @@ async function admin(){
   }
  }
  const pending=panel(root,'settle')
- for(const x of b.pending){const a=el(pending,'article');line(a,x.id+' · '+x.courier+' · '+money(x.pay-x.cash));settle(a,x)}
+ for(const x of b.pending){const a=el(pending,'article');line(a,x.id+' · '+x.courier+' · '+money(courierNet(x)));settle(a,x)}
 }
 async function stopNative(){
  if(shiftLocation)await shiftLocation.stop().catch(error)
@@ -923,13 +1018,21 @@ const LEGAL={terms:['תנאי שימוש','Terms of Use'],privacy:['מדיניו
  'fleet-terms':['הסכם חברות משלוחים','Delivery Company Agreement'],location:['שימוש במיקום','Location data'],cookies:['עוגיות','Cookies'],cancellation:['ביטולים והחזרים','Cancellations & Refunds'],'account-deletion':['מחיקת חשבון','Account deletion'],help:['עזרה ויצירת קשר','Help & contact']}
 function legalLinks(p,ids){for(const id of ids){const a=el(p,'a',tr('',...LEGAL[id]));a.href='/'+id+'.html';a.target='_blank';a.rel='noreferrer'}}
 // Owner-managed staff: dispatchers (contractor) and cashiers (restaurant) act on the owner's account with limited permissions.
-function staffPanel(p,role){
+function staffPanel(p,role,zones=[]){
  const f=panel(p,'staff',true)
  line(f,t(role==='dispatcher'?'dispatcherText':'cashierText'))
  button(f,'inviteStaff',()=>act('invite',{role}))
+ const active=zones.filter(z=>z.active)
+ if(role==='dispatcher'&&active.length){
+  const area=div(f,'stack')
+  line(area,tr('تعيين ومتابعة طلبات منطقة الاستلام المحددة فقط','שיבוץ ומעקב רק באזור האיסוף הנבחר','Assign and monitor only in the selected pickup zone'))
+  const zone=select(area,'zone',active.map(z=>[z.id,z.name]))
+  const invite=button(area,'inviteStaff',()=>act('invite',{role:'zoneDispatcher',zoneId:zone.value}))
+  invite.textContent=tr('دعوة موزّع للمنطقة','הזמנת סדרן לאזור','Invite zone dispatcher')
+ }
  const list=div(f,'stack')
  api('staffList').then(r=>{for(const x of r.staff){
-  const a=el(list,'article');el(a,'h3',x.name+' · '+t(x.role))
+  const a=el(list,'article');el(a,'h3',x.name+' · '+(x.zone?t('dispatcher')+' · '+x.zone.name:t(x.role)))
   line(a,x.email+' · '+tr('','פעולות','Actions')+' '+x.actions+(x.last?' · '+time(x.last):''))
   button(a,'removeStaff',async()=>{await api('staffRemove',{id:x.id});a.remove()})
  }}).catch(error)
@@ -993,8 +1096,30 @@ function pickupPanel(b){
   const station=input(g,L('עמדת הכנה','Kitchen station'),v.station)
   // Extras: "עברית|English|price" separated by ";"
   const extras=input(g,L('תוספות: עברית|English|מחיר ; …','Extras: Hebrew|English|price ; …'),(v.extras||[]).map(x=>x.he+'|'+x.en+'|'+x.price/100).join(' ; '))
+  // Item photo (uploaded right away, small JPEG) and optional daily hours.
+  let img=v.img||null
+  const pic=input(g,L('תמונת מנה','Item photo'),'','file');pic.accept='image/*'
+  const thumb=el(g,'img');thumb.className='menuThumb';thumb.alt='';thumb.hidden=!img
+  if(img&&menu.published&&!menu.hidden)thumb.src='/menu-img/'+img
+  if(img&&(!menu.published||menu.hidden)){
+   const id=img
+   api('menuPreview',{id}).then(r=>{if(img===id)thumb.src=r.image}).catch(()=>{if(img===id)thumb.hidden=true})
+  }
+  pic.onchange=async()=>{
+   if(!pic.files?.[0])return
+   pic.disabled=true
+   try{
+    const image=await smallJpeg(pic.files[0])
+    const r=await api('menuImage',{image})
+    img=r.id;thumb.src=image;thumb.hidden=false;dirty=true
+   }catch(e){error(e)}finally{pic.disabled=false}
+  }
+  const hm=m=>m==null?'':String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0')
+  const from=input(g,L('זמין משעה (ריק = כל היום)','Available from (empty = all day)'),hm(v.hours?.from),'time'),to=input(g,L('זמין עד שעה','Available until'),hm(v.hours?.to),'time')
+  const mins=x=>{const [h,m]=x.split(':').map(Number);return h*60+m}
   button(g,L('הסרת שורה','Remove row'),()=>{g.remove();dirty=true})
-  g.read=()=>({he:he.value,en:en.value,price:Math.round(100*Number(price.value)),station:station.value,
+  g.read=()=>({he:he.value,en:en.value,price:Math.round(100*Number(price.value)),station:station.value,...(img?{img}:{}),
+   ...(from.value&&to.value?{hours:{from:mins(from.value),to:mins(to.value)||1440}}:{}),
    extras:extras.value.split(';').map(x=>x.trim()).filter(Boolean).map(x=>{const [h,e,pr]=x.split('|').map(y=>(y||'').trim());return {he:h,en:e||h,price:Math.round(100*Number(pr||0))}})})
  }
  ;(menu.items?.length?menu.items:[{}]).forEach(item)
@@ -1006,9 +1131,16 @@ function pickupPanel(b){
  const dg=div(editor,'grid'),fee=input(dg,L('דמי משלוח ללקוח ₪','Customer delivery fee ₪'),(menu.delivery?.fee??1500)/100,'number')
  const minOrder=input(dg,L('מינימום הזמנה ₪','Minimum order ₪'),(menu.delivery?.min??5000)/100,'number'),maxKm=input(dg,L('מרחק מרבי ק״מ','Max distance km'),menu.delivery?.max??8,'number')
  const publish=check(editor,L('פרסום התפריט וקבלת הזמנות','Publish menu and accept orders'),menu.published)
- button(editor,'save',()=>act('saveMenu',{branch:branch.value,version:menu.version,published:publish.checked,loyalty:loyalty.checked,coupon:coupon.value,percent:+percent.value,items:Array.from(rows.children,g=>g.read()),
-  delivery:delivery.checked,deliveryFee:Math.round(fee.value*100),minOrder:Math.round(minOrder.value*100),maxKm:+maxKm.value}))
- if(menu.published){
+ button(editor,'save',()=>{
+  if(rows.querySelector('input[type=file]:disabled')){
+   notice.textContent=L('העלאת תמונה מתבצעת. נסו לשמור שוב בסיום.','Photo upload in progress. Save again when it finishes.')
+   return
+  }
+  return act('saveMenu',{branch:branch.value,version:menu.version,published:publish.checked,loyalty:loyalty.checked,coupon:coupon.value,percent:+percent.value,items:Array.from(rows.children,g=>g.read()),
+   delivery:delivery.checked,deliveryFee:Math.round(fee.value*100),minOrder:Math.round(minOrder.value*100),maxKm:+maxKm.value})
+ })
+ if(menu.hidden)line(editor,L('התפריט הוסתר לבדיקה. ניתן לערוך ולפנות אל support@dakka.co.il.','This menu is hidden for review. You can edit it and contact support@dakka.co.il.'))
+ else if(menu.published){
   const link=el(editor,'a',L('פתיחת התפריט','Open menu'))
   link.href='/pickup.html#'+menu.slug;link.target='_blank';link.rel='noopener'
   const kiosk=el(editor,'a',L(' · מצב קיוסק',' · Kiosk mode'))
@@ -1036,17 +1168,47 @@ function render(b){
  root.replaceChildren();exit.hidden=false;gps(m)
  const bar=div(root,'row');el(bar,'h1',b.admin?t('admin'):b.staff?b.staff.name+' · '+t(b.staff.role)+' · '+m.name:m.name+' · '+appName+' '+t(m.role));button(bar,'refresh',()=>refresh())
  if(b.admin)button(bar,'admin',admin)
+ if(b.dispatchZone){
+  el(root,'small',t('zone')+' · '+b.dispatchZone.name+' · '+t('instant'))
+  fleetMap.zones=[]
+  fleetMap(root,b.team,b.orders,lang,liveMap('fleet',lang))
+  const drivers=b.team.filter(c=>c.available).map(c=>[c.id,c.name])
+  const box=panel(root,'orders')
+  line(box,String(b.orders.length)+' · '+t('courier')+' '+drivers.length)
+  for(const o of b.orders){
+   const a=el(box,'article')
+   el(a,'h3',o.pickup+' → '+o.dropoff)
+   line(a,t(o.status)+' · '+time(o.created)+' · '+(b.team.find(c=>c.id===o.courier)?.name||'—'))
+   if(o.status==='open'&&drivers.length){
+    const c=select(a,'courier',drivers)
+    button(a,'assign',()=>act('assign',{id:o.id,courier:c.value}))
+   }
+   if(o.status==='assigned'&&!o.accepted)button(a,'release',()=>act('release',{id:o.id}))
+  }
+  deletionPanel()
+  return
+ }
  if(b.staff){/* staff use the owner's account: no device registration */}
  else if(window.Capacitor?.isNativePlatform?.()){
- if(window.Capacitor.getPlatform()==='android'?b.capabilities?.androidPush:b.capabilities?.push)button(bar,'alerts',async()=>{
+ if(window.Capacitor.getPlatform()==='android'?b.capabilities?.androidPush:b.capabilities?.push){
+  // Native push. Once permission was granted, every launch re-registers silently: tokens can rotate, and the tap
+  // listener must exist before a notification opened from a closed app is delivered.
   const plugin=window.Capacitor.Plugins.PushNotifications
-  if((await plugin.requestPermissions()).receive!=='granted')throw Error('Permission denied')
-  await plugin.removeAllListeners()
-  await plugin.addListener('registration',token=>api('device',{platform:window.Capacitor.getPlatform(),lang,token:token.value}).then(()=>{sessionStorage.dakkaPush=token.value;notice.textContent='✓'}).catch(error))
-  await plugin.addListener('registrationError',error)
-  await plugin.addListener('pushNotificationActionPerformed',()=>refresh(true))
-  await plugin.register()
- })
+  const register=async()=>{
+   if(nativePushFor===b.uid)return
+   nativePushFor=b.uid
+   await plugin.removeAllListeners()
+   await plugin.addListener('registration',token=>api('device',{platform:window.Capacitor.getPlatform(),lang,token:token.value}).then(()=>{sessionStorage.dakkaPush=token.value;notice.textContent='✓'}).catch(error))
+   await plugin.addListener('registrationError',e=>{nativePushFor=null;error(e)})
+   await plugin.addListener('pushNotificationActionPerformed',()=>refresh(true))
+   await plugin.addListener('pushNotificationReceived',()=>refresh(true))
+   await plugin.register()
+  }
+  if(nativePushFor!==b.uid)plugin.checkPermissions().then(p=>{
+   if(p.receive==='granted')return register()
+   button(bar,'alerts',async()=>{if((await plugin.requestPermissions()).receive!=='granted')throw Error('Permission denied');await register()})
+  }).catch(error)
+ }
  }
  else if(!window.offlineShow&&'PushManager' in window&&navigator.serviceWorker&&sessionStorage.dakkaWebPush!==b.uid){
   // Real Web Push: subscribe this browser/phone and register it with the server.
@@ -1107,7 +1269,7 @@ function render(b){
   for(const c of b.team.filter(m=>m.role==='courier')){
    el(team,'span',(c.available&&c.location?'● ':'○ ')+c.name+' · '+(c.load||0)+'/'+(b.maxJobs||2)+' · '+(c.zone||'—'),'tag')
   }
-  if(!b.staff){company(root,b);if(pilot)staffPanel(root,'dispatcher')}
+  if(!b.staff){company(root,b);if(pilot)staffPanel(root,'dispatcher',b.zones)}
  }
  if(m.role==='courier'){
   if(m.suspended)line(root,t('suspended'))

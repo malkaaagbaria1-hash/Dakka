@@ -193,6 +193,7 @@ function create(opts){
   const base=field('base','מחיר בסיס לאזור ₪ (ריק = מחיר החברה)','Zone base price ₪ (empty = company price)','number',money(editing.base));base.step='0.5';base.min='0'
   const rate=field('rate','מחיר לק״מ ₪ (ריק = מחיר החברה)','Price per km ₪ (empty = company price)','number',money(editing.rate));rate.step='0.1';rate.min='0'
   const extra=field('extra','תוספת קבועה לאזור ₪','Fixed zone surcharge ₪','number',money(editing.extra||0));extra.step='0.5';extra.min='0'
+  const minimum=field('minOrder','מינימום הזמנה למשלוח מהתפריט ₪','Minimum menu delivery subtotal ₪','number',money(editing.minOrder||0));minimum.step='0.01';minimum.min='0';minimum.max='5000'
   const actL=h('label',form,null,'zmCheck');const act=h('input',actL);act.type='checkbox';act.checked=editing.active!==false;h('span',actL,' '+t('אזור פעיל','Zone active'));fields.active=act
   const pick=(title,role,key)=>{
    const people=data.team.filter(x=>x.role===role)
@@ -218,7 +219,7 @@ function create(opts){
    const ticked=k=>[...form.querySelectorAll('input[data-k='+k+']:checked')].map(i=>i.value)
    const payload={id:editing.id||'',zone:name,label:fields.label.value.trim(),color:editing.color,shape:editing.shape,
     ...(editing.shape==='circle'?{center:editing.center,radiusM:editing.radiusM}:{polygon:editing.polygon}),
-    base:num(fields.base,true),rate:num(fields.rate,true),extra:num(fields.extra),active:fields.active.checked,
+    base:num(fields.base,true),rate:num(fields.rate,true),extra:num(fields.extra),minOrder:num(fields.minOrder),active:fields.active.checked,
     businesses:ticked('businesses'),couriers:ticked('couriers')}
    save.disabled=true
    try{await inst.opts.act('zonePolicy',payload);status.textContent=t('האזור נשמר ✓','Zone saved ✓');stopEdit()}

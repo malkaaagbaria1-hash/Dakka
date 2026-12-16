@@ -76,6 +76,52 @@ export function crewPanels(root,b,x){
   el(box,'p',t('● = במשמרת עכשיו. השעות מחושבות משעות הפתיחה והסגירה של המשמרות בפועל.','● = on shift now. Hours come from the actual shift start and end times.'),'muted')
  }
 
+ // 6. Courier performance over the last 7 days, from real delivered orders.
+ if(manager){
+  const since=(b.serverTime||Date.now())-7*86400000,per=new Map()
+  for(const o of b.orders)if(o.org&&o.courier&&o.status==='delivered'&&o.delivered>=since){
+   const v=per.get(o.courier)||{n:0,mins:0,timed:0,onTime:0,rated:0,stars:0,cancel:0}
+   v.n++
+   if(o.assigned){v.mins+=(o.delivered-o.assigned)/60000;v.timed++}
+   if(o.eta&&o.delivered<=o.created+o.eta*60000)v.onTime++
+   if(o.rating){v.rated++;v.stars+=o.rating}
+   per.set(o.courier,v)
+  }
+  if(per.size){
+   const box=panel(root,t('ביצועי שליחים · 7 ימים','Courier performance · 7 days'),true)
+   const table=el(box,'table','','crewTable'),head=el(table,'tr')
+   for(const h of [t('שליח','Courier'),t('משלוחים','Deliveries'),t('זמן ממוצע','Avg time'),t('בזמן','On time'),t('דירוג','Rating')])el(head,'th',h)
+   for(const [id,v] of [...per].sort((a,c)=>c[1].n-a[1].n)){
+    const r=el(table,'tr')
+    el(r,'td',name(id));el(r,'td',String(v.n))
+    el(r,'td',v.timed?Math.round(v.mins/v.timed)+t(' דק׳',' min'):'–')
+    el(r,'td',Math.round(100*v.onTime/v.n)+'%')
+    el(r,'td',v.rated?(v.stars/v.rated).toFixed(1)+' ★ ('+v.rated+')':'–')
+   }
+   el(box,'p',t('זמן ממוצע: מהשיבוץ ועד המסירה. "בזמן": נמסר עד זמן ההגעה שהוצג למסעדה.','Avg time: from assignment to delivery. "On time": delivered by the ETA shown to the restaurant.'),'muted')
+  }
+ }
+
+ // 5. Stop order per courier (manager): move stops up/down, save, or return to the automatic order.
+ if(manager&&b.courierStops&&Object.keys(b.courierStops).length){
+  const box=panel(root,t('סדר עצירות לשליחים','Courier stop order')+' · '+Object.keys(b.courierStops).length,true)
+  el(box,'p',t('שליח עם כמה משלוחים מקבל סדר מחושב אוטומטית. אפשר לשנות אותו כאן; איסוף תמיד לפני המסירה.','A courier with several deliveries gets an automatic order. You can change it here; pickup always comes before drop-off.'),'muted')
+  for(const [cid,stops] of Object.entries(b.courierStops)){
+   const art=el(box,'article');el(art,'b',name(cid)+(stops[0]?.manual?' · '+t('סדר ידני','Manual order'):' · '+t('סדר אוטומטי','Automatic order')))
+   const order=stops.map(s=>({...s,key:s.id+(s.picking?':p':':d')}))
+   const ol=el(art,'ol','','stopList')
+   const draw=()=>{ol.replaceChildren();order.forEach((s,i)=>{
+    const li=el(ol,'li');el(li,'span',(s.picking?t('איסוף','Pickup'):t('מסירה','Drop-off'))+' · #'+s.id.slice(0,6)+' · '+s.address)
+    const up=el(li,'button','↑','zmBtn');up.type='button';up.disabled=i===0;up.setAttribute('aria-label',t('למעלה','Up'))
+    const dn=el(li,'button','↓','zmBtn');dn.type='button';dn.disabled=i===order.length-1;dn.setAttribute('aria-label',t('למטה','Down'))
+    up.onclick=()=>{[order[i-1],order[i]]=[order[i],order[i-1]];draw()};dn.onclick=()=>{[order[i+1],order[i]]=[order[i],order[i+1]];draw()}
+   })}
+   draw()
+   go(art,t('שמירת הסדר','Save order'),()=>act('stopOrder',{courier:cid,order:order.map(s=>s.key)}))
+   if(stops[0]?.manual)go(art,t('חזרה לסדר אוטומטי','Back to automatic'),()=>act('stopOrder',{courier:cid,order:null}),'zmBtn')
+  }
+ }
+
  // 4. Time-of-day pricing (manager).
  if(manager){
   const rules=structuredClone(b.timeRules||[])

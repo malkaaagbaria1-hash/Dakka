@@ -2,7 +2,7 @@
 const POS_L={
  title:['חיבור לקופה','POS connection'],
  intro:['קבלת הזמנות משלוח אוטומטית מהקופה או מערוץ הזמנות. כל הזמנה נכנסת לשיבוץ לפי הגדרות חברת המשלוחים.','Receive delivery orders automatically from your POS or ordering channel. Each order is dispatched by your delivery company settings.'],
- provider:['ספק','Provider'],name:['שם החיבור','Connection name'],branch:['סניף','Branch'],callback:['כתובת עדכוני סטטוס (https, לא חובה)','Status callback URL (https, optional)'],
+ provider:['ספק','Provider'],name:['שם החיבור','Connection name'],branch:['סניף','Branch'],callback:['כתובת HTTPS מאושרת לעדכוני סטטוס (לא חובה)','Approved HTTPS status callback URL (optional)'],
  add:['הוספת חיבור','Add connection'],test:['בדיקת חיבור','Test connection'],simulate:['שליחת הזמנת בדיקה מהמדמה','Send test order from simulator'],
  rotate:['החלפת מפתח','Rotate secret'],remove:['מחיקה','Remove'],disable:['השבתה','Disable'],enable:['הפעלה','Enable'],
  endpoint:['כתובת קבלת הזמנות','Order endpoint'],secret:['מפתח חתימה — מוצג פעם אחת בלבד. שמרו אותו בקופה.','Signing secret — shown once. Store it in the POS.'],

@@ -19,14 +19,15 @@ Tracking: **No** (no data is used to track across apps or websites; no ad SDKs).
 
 | Data type | Collected | Linked to user | Tracking | Purpose |
 |---|---|---|---|---|
-| Precise Location | Yes (couriers, during shift) | Yes | No | App Functionality |
+| Precise Location | Yes (courier shifts and optional destination selection) | Yes | No | App Functionality |
 | Name | Yes | Yes | No | App Functionality |
 | Email Address | Yes | Yes | No | App Functionality |
 | Phone Number | Yes | Yes | No | App Functionality |
 | Physical Address (pickup/drop-off) | Yes | Yes | No | App Functionality |
 | User ID | Yes | Yes | No | App Functionality |
 | Device ID (push token) | Yes | Yes | No | App Functionality |
-| Other User Content (chat messages) | Yes | Yes | No | App Functionality |
+| Emails or Text Messages (order chat) | Yes | Yes | No | App Functionality |
+| Other User Content (recipient signatures and delivery instructions) | Yes | Yes | No | App Functionality |
 | Photos or Videos (optional proof-of-delivery photo, taken by the courier, stored with the order) | Yes | Yes | No | App Functionality |
 | Purchase History (delivery orders, amounts) | Yes | Yes | No | App Functionality |
 | Payment info (card) | **No**: entered on Grow's page, never reaches Dakka | — | — | — |
@@ -50,7 +51,8 @@ Export compliance: `ITSAppUsesNonExemptEncryption = false` (HTTPS only).
 | Location | Precise location | Yes | Required for couriers only | App functionality |
 | Personal info | Name, Email, Phone, Address, User IDs | Yes | Required | App functionality, Account management |
 | Messages | Other in-app messages (order chat) | Yes | Optional | App functionality |
-| Photos and videos | Photos (proof-of-delivery photo, only when the courier takes one) | Yes | Optional | App functionality |
+| Photos and videos | Menu images and proof photos | Yes | Depends on fleet rules | App functionality |
+| App activity | Signatures and other user-generated content | Yes | Depends on fleet rules | App functionality |
 | Financial info | Purchase history (orders) | Yes | Required for businesses | App functionality |
 | Device or other IDs | Push token | Yes | Optional | App functionality (notifications) |
 | App activity / Analytics / Ads | — | No | — | — |
@@ -60,5 +62,5 @@ Export compliance: `ITSAppUsesNonExemptEncryption = false` (HTTPS only).
 - Video: record about 30 s on a phone. Show: start shift → the permission dialog → lock the screen → the business sees the courier moving → end shift → tracking stops.
 - Foreground service type: `location` (ShiftLocationService), with a visible notification during the shift.
 
-Content rating: Utility/Productivity. No user-generated public content; the chat is private between the parties to an order.
+Review content rating and moderation. Merchant menu descriptions and images can be public. Chat stays within the order. Review reporting and takedown procedures before opening publication.
 Target audience: 18+.

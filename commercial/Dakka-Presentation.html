@@ -361,6 +361,45 @@ header{padding-top:env(safe-area-inset-top)}
  .fmHeader{gap:4px}
  .fmDetail a{padding:4px 0}
 }
+.liveMap{width:100%;height:min(60vh,460px);min-height:280px;background:#161a25;display:block}
+.fmDemo.fmLive{color:#a6ff1a}
+/* Delivery-zone manager (zones.js) */
+.zoneMgr{margin:10px 0}
+.zmHead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.zmHead h3{margin:0}
+.zmCov select{width:auto;margin-inline-start:6px}
+.zmTools{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.zmBtn{width:auto;min-height:40px;padding:8px 14px;border-radius:12px;border:1px solid #4a4860;background:#1b1b27;color:#f6f6fc;font-weight:700}
+.zmBtn.zmMain{background:#a6ff1a;color:#0b0b0b;border-color:#a6ff1a}
+.zmBtn.zmDanger{border-color:#ff3b6b;color:#ff8aa5}
+.zmHint{color:#cfcfe0;font-size:14px;margin:4px 0}
+.zmMap{width:100%;height:min(62vh,520px);min-height:300px;border-radius:14px;overflow:hidden;background:#161a25}
+.zmStatus{font-size:14px;color:#a6ff1a;min-height:1.2em}
+.zmLegend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:#cfcfe0}
+.zmLegend i,.zmDot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:middle}
+.zmList{display:grid;gap:8px;margin-top:10px}
+.zmRow{display:flex;gap:10px;align-items:center;padding:10px;border:1px solid #39384a;border-radius:12px}
+.zmRow.zmOff{opacity:.6}
+.zmTxt{flex:1;display:grid;gap:2px;min-width:0}
+.zmTxt small{color:#cfcfe0}
+.zmAct{display:flex;gap:6px;flex-wrap:wrap}
+.zmForm{margin-top:12px;padding:12px;border:1px solid #a6ff1a55;border-radius:14px}
+.zmForm input[type=color]{min-height:40px;padding:2px}
+.zmPick{border:1px solid #39384a;border-radius:12px;margin:10px 0;padding:8px 12px;display:grid;gap:4px}
+.zmCheck{display:flex;align-items:center;gap:6px}
+.zmCheck input{width:auto;min-height:0}
+.zmErr{color:#ff8aa5;min-height:1em}
+.zmWarn{color:#ffb547;font-weight:700}
+/* Signature pad and crew tables */
+.sigBox{display:grid;gap:6px;margin:8px 0}
+.sigPad{width:100%;max-width:420px;height:auto;aspect-ratio:600/220;background:#fff;border-radius:10px;border:2px solid #7446ce;touch-action:none}
+.sigImg{background:#fff;max-width:320px}
+.crewTable{width:100%;border-collapse:collapse;font-size:14px}
+.crewTable th,.crewTable td{padding:6px 8px;border-bottom:1px solid #39384a;text-align:start}
+.stopList{display:grid;gap:6px;padding-inline-start:22px}
+.stopList li{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.stopList li span{flex:1;min-width:140px}
+.stopList .zmBtn{min-height:34px;padding:4px 10px}
 
 .shopBox .shopCount{display:inline-block;margin-inline-start:10px;color:#d8c2ff;font-size:14px;font-weight:500}
 .shopBox .shopNote{color:#cfccde;font-size:15px}
@@ -562,6 +601,12 @@ ul.suggest li{padding:8px 10px;background:#1c1a2a;border-bottom:1px solid #2e284
 .appLegal{justify-content:center;opacity:.85;margin:28px 0 8px;border-top:1px solid #2a2338;padding-top:12px}
 .s-legal{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-size:13px;width:100%}
 button.danger{background:#3a1420;color:#ff8a9a;border-color:#6b2433}
+.proofPhoto{display:block;max-width:100%;max-height:320px;border-radius:12px;margin-top:8px}
+.showPw{margin-top:6px;padding:4px 12px;font-size:14px;min-height:0;background:transparent;border:1px solid #555;color:inherit;border-radius:10px;width:auto}
+/* Menu item photos and availability */
+.menuThumb{width:72px;height:72px;object-fit:cover;border-radius:10px}
+.menuPhoto{display:block;width:100%;max-width:260px;aspect-ratio:4/3;object-fit:cover;border-radius:12px;margin:6px 0}
+.itemOff{opacity:.55}
 </style></head><body><header><div class="bar"><div class="wordmark" dir="ltr"><svg width="46" height="46" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="mark" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#A3FF12"/><stop offset=".55" stop-color="#C4FF80"/><stop offset="1" stop-color="#9270F0"/></linearGradient></defs><g fill="none" stroke="#A3FF12" stroke-width="4" stroke-linecap="round"><path d="M4 20h13"/><path d="M8 29h10"/><path d="M12 38h7"/></g><path fill="url(#mark)" d="M39 60S20 41.5 20 26a19 19 0 0 1 38 0c0 15.5-19 34-19 34Z"/><circle cx="39" cy="26" r="11" fill="#0B0B0B"/><g stroke="#A3FF12" stroke-width="3.2" stroke-linecap="round"><path d="M39 26v-7"/><path d="M39 26l5 3"/></g><circle cx="39" cy="26" r="2" fill="#9270F0"/></svg><strong dir="ltr">דקה<span>.</span><small>משלוחים חכמים</small></strong></div><nav><select id="lang" aria-label="Language"><option value="he">עברית</option><option value="en">English</option></select><button hidden id="exit"></button></nav></div></header>
 <main><div id="mode"></div><div id="notice" role="status"></div><div id="app">…</div></main><script type="module">
 window.dakkaMode='sample';window.offlineShow=true
@@ -585,6 +630,26 @@ function km(a,b){
 }
 const hash=x=>x
 const active=o=>['assigned','picked'].includes(o.status)
+// Platform fee per delivery from the admin-set company plan: free trial, fixed fee + commission %, time-limited discount.
+function platformFee(plan,price,now){
+ if(!plan||plan.trialUntil&&now<plan.trialUntil)return 0
+ const gross=(plan.perDelivery||0)+Math.round(price*(plan.commission||0)/100)
+ const off=plan.discount&&(!plan.discountUntil||now<plan.discountUntil)?plan.discount:0
+ return Math.round(gross*(100-off)/100)
+}
+function monthlyDue(plan,at){
+ if(!plan?.monthly||plan.trialUntil&&at<plan.trialUntil)return 0
+ const off=plan.discount&&(!plan.discountUntil||at<plan.discountUntil)?plan.discount:0
+ return Math.round(plan.monthly*(100-off)/100)
+}
+// Courier pay from a named company template: share of the delivery price, or fixed base + per km (with cap).
+function templatePay(t,price,meters){
+ if(!t)return null
+ if(t.mode==='share')return Math.round(price*t.share/100)
+ const v=t.base+Math.round(t.perKm*meters/1000)
+ return t.max?Math.min(t.max,v):v
+}
+const rating=c=>c?.rateCount>=3?c.rateSum/c.rateCount:null
 const menuItems=[
  {id:'pita',names:['بيتا فلافل','פיתה פלאפל','Falafel pita'],price:2200,addon:['حمص','חומוס','Hummus'],extra:300},
  {id:'bowl',names:['سلطة متوسطية','סלט ים תיכוני','Mediterranean salad'],price:3400,addon:['جبنة فيتا','גבינת פטה','Feta'],extra:500},
@@ -595,13 +660,99 @@ function score(c,o,now,max=2){
  (c.org||null)!==o.org||c.zone!==o.zone||o.vehicle!=='any'&&o.vehicle!==c.vehicle||
  (c.load||0)>=max)return Infinity
  const distance=km(c.location,o.from)
- return distance<=c.radius?distance+4*(c.load||0):Infinity
+ const r=rating(c)
+ return distance<=c.radius?distance+4*(c.load||0)+(r==null?0:(5-r)):Infinity
 }
-// Ordered pickup and dropoff pairs. Enumerate legal routes for at most two jobs.
-function route(start,jobs){
- if(!start||!jobs.length||jobs.length>2)return []
+// Simple delivery polygons in the same local latitude/longitude bounds as point().
+const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])
+function onEdge(a,b,p){
+ return Math.abs(cross(a,b,p))<1e-12&&p.every((v,i)=>v>=Math.min(a[i],b[i])-1e-10&&v<=Math.max(a[i],b[i])+1e-10)
+}
+function boundary(raw){
+ check(Array.isArray(raw)&&(!raw.length||raw.length>=3&&raw.length<=64),'Invalid boundary')
+ const ring=raw.map(point),n=ring.length
+ for(let i=0;i<n;i++){
+  const a=ring[i],b=ring[(i+1)%n]
+  check(Math.abs(cross(a,b,ring[(i+2)%n]))>1e-12,'Invalid boundary')
+  for(let j=i+2;j<n;j++){
+   if(!i&&j===n-1)continue
+   const c=ring[j],d=ring[(j+1)%n]
+   check(!(onEdge(a,b,c)||onEdge(a,b,d)||onEdge(c,d,a)||onEdge(c,d,b)||
+     cross(a,b,c)*cross(a,b,d)<0&&cross(c,d,a)*cross(c,d,b)<0),'Invalid boundary')
+  }
+ }
+ return ring
+}
+// Delivery zones: a circle (center + radiusM metres) or a polygon. Old zones stored only center + radius (km).
+function zoneRadius(z){return z.radiusM??(z.radius||0)*1000}
+function zoneContains(z,p){
+ if(!z||!Array.isArray(p))return false
+ if(z.shape==='polygon'&&z.polygon?.length>=3)return covers(z.polygon,p)
+ return Array.isArray(z.center)&&km(z.center,p)*1000<=zoneRadius(z)
+}
+function zoneArea(z){
+ if(z.shape==='polygon'&&z.polygon?.length>=3){const r=z.polygon;let a=0;for(let i=0,j=r.length-1;i<r.length;j=i++)a+=(r[j][1]+r[i][1])*(r[j][0]-r[i][0]);return Math.abs(a)*6e9}
+ return Math.PI*zoneRadius(z)**2
+}
+// Smallest active zone that contains the point (a small zone inside a big one wins).
+// Israel local weekday (0 = Sunday) and minute of day for a timestamp.
+const ilClock=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Jerusalem',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
+function ilTime(ms){
+ const parts=Object.fromEntries(ilClock.formatToParts(new Date(ms)).map(x=>[x.type,x.value]))
+ return {day:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(parts.weekday),minute:+parts.hour*60+ +parts.minute}
+}
+// Time-of-day price rules matching a moment. A rule may cross midnight (from > to): it then belongs to the day it starts.
+function timeRulesAt(fleet,ms){
+ const {day,minute}=ilTime(ms)
+ return (fleet?.timeRules||[]).filter(r=>r.from<r.to?r.days.includes(day)&&minute>=r.from&&minute<r.to
+  :r.days.includes(day)&&minute>=r.from||r.days.includes((day+6)%7)&&minute<r.to)
+}
+const fleetDoc0=x=>x||{}
+// Menu item available at this moment (no hours = always). Hours may cross midnight.
+function itemOpen(hours,ms){
+ if(!hours)return true
+ const {minute}=ilTime(ms)
+ return hours.from<hours.to?minute>=hours.from&&minute<hours.to:minute>=hours.from||minute<hours.to
+}
+function zoneAt(rules,p){return rules.filter(z=>z.active&&zoneContains(z,p)).sort((a,b)=>zoneArea(a)-zoneArea(b))[0]||null}
+async function deliveryZone(db,org,owner,to){
+ if(!org)return null
+ const rules=(await db.list('dispatchZones','org',org)).filter(z=>z.active)
+ if(!rules.length)return null
+ const mine=rules.filter(z=>z.businesses?.includes(owner))
+ const zone=zoneAt(mine.length?mine:rules,to)
+ if(!zone&&(await db.get('fleetOrgs',org))?.coverage==='block')throw new Invalid('Outside service area')
+ return zone
+}
+function covers(ring,p){
+ if(!ring?.length)return true
+ let inside=false
+ for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+  const a=ring[j],b=ring[i]
+  if(onEdge(a,b,p))return true
+  if((a[0]>p[0])!==(b[0]>p[0])&&p[1]<a[1]+(p[0]-a[0])*(b[1]-a[1])/(b[0]-a[0]))inside=!inside
+ }
+ return inside
+}
+// Enumerate only valid pickup-before-dropoff routes, pruning longer paths.
+// Steps of the courier's accepted jobs: pickup (if not picked yet) and drop-off. Key: <order id>:p / :d
+function steps(jobs){
+ return jobs.flatMap(j=>[...(j.status==='assigned'?[{key:j.id+':p',id:j.id,address:j.pickup,point:j.from,picking:true}]:[]),{key:j.id+':d',id:j.id,address:j.dropoff,point:j.to,picking:false}])
+}
+// A manual stop order is valid when it has exactly the current steps and every pickup comes before its drop-off.
+function manualOrder(jobs,order){
+ const all=steps(jobs),byKey=new Map(all.map(x=>[x.key,x]))
+ if(!Array.isArray(order)||order.length!==all.length||new Set(order).size!==order.length||!order.every(k=>byKey.has(k)))return null
+ if(order.some((k,i)=>k.endsWith(':d')&&order.indexOf(k.slice(0,-2)+':p')>i))return null
+ return order.map(k=>{const {key,...x}=byKey.get(k);return {...x,manual:true}})
+}
+function route(start,jobs,manual){
+ const fixed=manual?manualOrder(jobs,manual):null
+ if(fixed)return fixed
+ if(!start||!jobs.length||jobs.length>4)return []
  let best=Infinity,path=[]
  function walk(pos,left,total,steps){
+  if(total>=best)return
   if(!left.length&&total<best){best=total;path=steps}
   for(const j of left){
    const picking=j.status==='assigned',dest=picking?j.from:j.to
@@ -614,6 +765,18 @@ function route(start,jobs){
  return path
 }
 const P='fleetProfiles',O='dispatchOrders',Q='dispatchQuotes',S='dispatchShifts',T='dispatchTickets'
+async function reopenClaim(db,id,o,now,actor,reason){
+ check(o.channel==='market'&&o.fleet&&o.status==='assigned'&&!o.accepted)
+ const c=await db.get(P,o.courier)
+ check(c&&c.org===o.fleet&&c.load>0)
+ db.put(P,o.courier,{...c,load:c.load-1})
+ db.put('dispatchEvents',uuid(),{order:id,org:o.fleet,owner:o.owner,courier:o.courier,type:reason,status:'open',actor,at:now})
+ o.history=[...(o.history||[]).slice(-49),{type:reason,at:now}]
+ Object.assign(o,{status:'open',courier:null,shift:null,pool:o.zone})
+ for(const field of ['fleet','replyBy','assigned','offerTo','offerUntil'])delete o[field]
+ db.put(O,id,o)
+ return {released:true}
+}
 // Execute once per order inside the same transaction as the capacity reservation.
 // scheduler is supplied only by the server. The client cannot set it through payload fields.
 async function retryFleet({get,list,put},id,now){
@@ -636,13 +799,13 @@ async function retryFleet({get,list,put},id,now){
  }
  const sender=await get(P,o.owner)
  if(sender?.org===o.org&&sender.settings?.dispatch==='auto'&&!await get('blocked',o.owner)){
-  const max=(await get('fleetOrgs',o.org))?.maxJobs||2
+  const fleetDoc=await get('fleetOrgs',o.org),max=fleetDoc?.maxJobs||2
   const candidates=(await list(P,'org',o.org)).filter(c=>!(o.skip||[]).includes(c.id)&&Number.isFinite(score(c,o,now,max)))
   candidates.sort((a,b)=>score(a,o,now,max)-score(b,o,now,max)||a.id.localeCompare(b.id))
   for(const c of candidates){
    if(await get('blocked',c.id))continue
    put(P,c.id,{...c,load:(c.load||0)+1})
-   Object.assign(o,{status:'assigned',courier:c.id,assigned:now,shift:c.shift,replyBy:now+120000})
+   Object.assign(o,{status:'assigned',courier:c.id,assigned:now,shift:c.shift,replyBy:now+(fleetDoc?.rules?.reply||120)*1000})
    emit('assigned');put(O,id,o);return {assigned:c.id}
   }
  }
@@ -653,6 +816,77 @@ async function execute(db,user,d,now=Date.now()){
  const uid=key(user.uid),a=d.action
  const {get,list,put,del}=db
  const plans='dispatchPlans'
+ if(user.guest===true){
+  if(a==='pickupStatus'){
+   const ticket=await get('pickupOrders',hash(str(d.receipt,80)))
+   check(ticket)
+   return {number:ticket.number,state:ticket.delivery&&ticket.state==='collected'?'delivered':ticket.state,total:ticket.total}
+  }
+  const slug=key(d.menu),link=await get('pickupLinks',slug),owner=link?.owner
+  check(owner&&!await get('blocked',owner)&&!await get('pending',owner))
+  const menu=await get('pickupMenus',link.menuId||owner)
+  check(menu?.published&&menu.slug===slug&&menu.owner===owner)
+  check(!menu.hidden,'Menu unavailable')
+  const branch=await get('dispatchBranches',menu.branch)
+  check(branch?.active&&branch.owner===owner)
+  if(a==='reportMenu'){
+   const reason=one(d.reason,['content','misleading','privacy'])
+   const row=await get('menuReports',slug)
+   if(row?.state==='open'&&row.reasons.includes(reason))return {ok:true}
+   const reasons=row?.state==='open'?[...row.reasons,reason]:[reason]
+   put('menuReports',slug,{state:'open',reasons,owner,branch:branch.name,at:now,revision:uuid()})
+   return {ok:true}
+  }
+  const revision=hash(menu.version+branch.version)
+  const closed=!!(await get(P,owner))?.closed
+  if(a==='viewMenu')return {closed,name:branch.name,address:branch.address,revision,loyalty:!!menu.loyalty,items:menu.items.map(({id,he,en,price,extras,img,hours})=>({id,he,en,price,img:img||null,hours:hours||null,available:itemOpen(hours,now),extras:(extras||[]).map(({id,he,en,price})=>({id,he,en,price}))})),
+   delivery:menu.delivery?{fee:menu.delivery.fee,min:menu.delivery.min}:null}
+  check(!closed,'Business closed')
+  check((a==='pickupQuote'||a==='pickupOrder'&&d.terms===true)&&d.revision===revision&&typeof d.receipt==='string'&&/^[0-9a-f-]{36}$/.test(d.receipt),'Refresh quote')
+  const id=hash(d.receipt),previous=await get('pickupOrders',id)
+  check(Array.isArray(d.lines)&&d.lines.length&&d.lines.length<=menu.items.length)
+  const used=new Set()
+  let subtotal=0
+  const lines=d.lines.map(row=>{
+   const item=menu.items.find(i=>i.id===row?.id)
+   check(item&&!used.has(item.id))
+   check(itemOpen(item.hours,now),'Item unavailable')
+   used.add(item.id)
+   const qty=int(row.qty,1,20)
+   check(row.extras===undefined||Array.isArray(row.extras)&&row.extras.length<=8)
+   const extras=[...new Set(row.extras||[])].map(x=>{const e=(item.extras||[]).find(v=>v.id===x);check(e);return e})
+   subtotal+=qty*(item.price+extras.reduce((n,e)=>n+e.price,0))
+   return {...item,extras,qty}
+  })
+  // Customer delivery: inside the branch boundary and distance, minimum order, fixed customer fee set by the business.
+  let deliver=null
+  if(d.mode==='delivery'){
+   check(menu.delivery,'Delivery unavailable')
+   const to=point(d.to)
+   check(covers(branch.boundary,to)&&km(branch.from,to)<=menu.delivery.max,'Outside service area')
+   check(typeof d.phone==='string'&&/^0\d{8,9}$/.test(d.phone.replace(/[\s-]/g,'')),'Invalid phone')
+   const zone=await deliveryZone(db,(await get(P,owner))?.org,owner,to)
+   const minimum=Math.max(menu.delivery.min,zone?.minOrder||0)
+   check(subtotal>=minimum,'Minimum order '+minimum)
+   deliver={address:str(d.address,180),phone:d.phone.replace(/[\s-]/g,''),to,fee:menu.delivery.fee}
+  }
+  const coupon=String(d.coupon||'').trim().toUpperCase()
+  check(!coupon||coupon===menu.coupon,'Invalid coupon')
+  if(d.card)check(menu.loyalty&&typeof d.card==='string'&&/^[a-f0-9-]{36}$/.test(d.card))
+  const wallet=d.card?hash(slug+':'+d.card):null
+  const fingerprint=hash(JSON.stringify([owner,revision,lines,coupon,wallet,deliver]))
+  if(previous){check(previous.fingerprint===fingerprint);return {number:previous.number,total:previous.total}}
+  const stamps=wallet?(await get('pickupStamps',wallet))?.count||0:0
+  const redeem=!coupon&&stamps>=5
+  const total=subtotal-Math.floor(subtotal*(coupon?menu.percent:redeem?10:0)/100)+(deliver?.fee||0)
+  if(a==='pickupQuote')return {subtotal,total,stamps,redeem,deliveryFee:deliver?.fee||0}
+  check(d.total===total&&!!d.redeem===redeem,'Refresh quote')
+  check((await list('pickupOrders','owner',owner)).filter(x=>!['collected','rejected'].includes(x.state)).length<100,'Kitchen busy')
+  const number=uuid().slice(0,8).toUpperCase()
+  if(redeem)put('pickupStamps',wallet,{count:stamps-5})
+  put('pickupOrders',id,{owner,branch:branch.name,branchId:menu.branch,number,lines,subtotal,total,fingerprint,wallet,redeem,deliver,state:'waiting',created:now,updated:now,consent:'2026-12-16-draft-3'})
+  return {number,total}
+ }
  async function closeShift(id){
   const shift=await get(S,id)
   check(shift&&!shift.end&&now>=shift.start)
@@ -669,6 +903,18 @@ async function execute(db,user,d,now=Date.now()){
   put(S,id,{...shift,end:now})
  }
  if(user.scheduler===true&&a==='retryFleet')return retryFleet(db,key(d.id),now)
+ if(user.scheduler===true&&a==='retryMarket'){
+  const id=key(d.id),o=await get(O,id)
+  if(!o||o.channel!=='market')return {}
+  if(o.status==='assigned'&&o.fleet&&!o.accepted&&o.replyBy&&o.replyBy<=now)
+   return reopenClaim(db,id,o,now,'scheduler','expired')
+  if(o.status==='open'&&o.pool&&o.offerTo&&o.offerUntil<=now){
+   delete o.offerTo;delete o.offerUntil
+   put(O,id,o)
+   return {released:true}
+  }
+  return {}
+ }
  // Scheduled orders stay invisible to dispatch and the market until the server releases them before pickup time.
  if(user.scheduler===true&&a==='releaseScheduled'){
   const {get:g,put:pt}=db,id=key(d.id),o=await g(O,id)
@@ -709,7 +955,7 @@ async function execute(db,user,d,now=Date.now()){
  if(a==='marketRates'){
   check(user.admin)
   const rates={base:int(d.base,100,100000),rate:int(d.rate,0,10000),commission:int(d.commission,0,99),
-    zone:d.zone?str(d.zone,45).toLowerCase():'',surcharge:int(d.surcharge,0,100000)}
+    zone:d.zone?str(d.zone,45).toLowerCase():'',surcharge:int(d.surcharge,0,100000),autoOffer:d.autoOffer===true}
   put('dispatchConfig','market',rates)
   put('dispatchAudit',uuid(),{by:uid,target:'market',plan:rates,at:now})
   return {}
@@ -717,17 +963,60 @@ async function execute(db,user,d,now=Date.now()){
  if(a==='plan'){
   check(user.admin)
   const id=key(d.id),orgDoc=await get('fleetOrgs',id);check(orgDoc)
-  const plan={monthly:int(d.monthly,0,10000000),commission:int(d.commission,0,100),updated:now}
+  const until=x=>x==null||x===''?null:int(x,0,now+3*366*86400000)
+  const plan={monthly:int(d.monthly,0,10000000),commission:int(d.commission,0,100),perDelivery:int(d.perDelivery??0,0,100000),
+   trialUntil:until(d.trialUntil),discount:int(d.discount??0,0,100),discountUntil:until(d.discountUntil),note:d.note?str(d.note,200):'',updated:now}
   put('fleetOrgs',id,{...orgDoc,plan})
   put('dispatchAudit',uuid(),{by:uid,target:id,plan,at:now});return {}
+ }
+ if(a==='billing'){
+  check(user.admin)
+  const from=int(d.from,0,now+86400000),to=int(d.to,from+1,from+40*86400000)
+  const delivered=(await list(O)).filter(o=>o.status==='delivered'&&o.delivered>=from&&o.delivered<to)
+  const rows=(await list('fleetOrgs')).map(c=>{
+   const mine=delivered.filter(o=>o.org===c.id||o.fleet===c.id)
+   const fees=mine.reduce((n,o)=>n+(o.platform||0),0),monthly=monthlyDue(c.plan,to-1)
+   return {id:c.id,name:c.name,deliveries:mine.length,fees,monthly,total:fees+monthly,trial:!!(c.plan?.trialUntil&&to-1<c.plan.trialUntil),discount:c.plan?.discount||0}
+  })
+  const market=delivered.filter(o=>!o.org)
+  return {from,to,rows,market:{deliveries:market.length,fees:market.reduce((n,o)=>n+(o.platform||0),0)}}
+ }
+ if(a==='moderateMenu'){
+  check(user.admin&&!user.staff)
+  const slug=key(d.id),report=await get('menuReports',slug)
+  check(report&&report.revision===d.revision,'Refresh quote')
+  const decision=one(d.decision,report.state==='open'?['hide','dismiss']:report.state==='hidden'?['restore']:[])
+  const link=await get('pickupLinks',slug),mid=link?.menuId||report.owner
+  const menu=await get('pickupMenus',mid)
+  check(menu?.slug===slug&&menu.owner===report.owner)
+  if(decision!=='dismiss')put('pickupMenus',mid,{...menu,hidden:decision==='hide',version:uuid()})
+  put('menuReports',slug,{...report,state:decision==='hide'?'hidden':'resolved',revision:uuid(),reviewed:now})
+  put('dispatchAudit',uuid(),{target:report.owner,menu:slug,decision,reasons:report.reasons,at:now,by:uid})
+  return {ok:true}
+ }
+ if(a==='reviewMenu'){
+  check(user.admin&&!user.staff)
+  const slug=key(d.id),report=await get('menuReports',slug)
+  check(report&&['open','hidden'].includes(report.state))
+  const link=await get('pickupLinks',slug)
+  const menu=await get('pickupMenus',link?.menuId||report.owner)
+  check(menu?.slug===slug&&menu.owner===report.owner)
+  if(d.photo){
+   check(menu.items.some(x=>x.img===d.photo))
+   const photo=await get('menuImages',key(d.photo))
+   check(photo?.owner===report.owner)
+   return {image:photo.image}
+  }
+  return {items:menu.items.map(({he,en,price,img,extras})=>({he,en,price,img,extras}))}
  }
  if(a==='admin'){
   check(user.admin)
   const companies=await list('fleetOrgs'),tickets=await list(T,'state','open')
   const allOrders=await list(O)
-  return {marketRates:await marketRates(),companies,tickets,totals:{orders:allOrders.length,fees:allOrders.reduce((n,o)=>n+(o.status==='delivered'?o.platform:0),0)},
+  const menuReports=[...await list('menuReports','state','open'),...await list('menuReports','state','hidden')]
+  return {menuReports,marketRates:await marketRates(),companies,tickets,totals:{orders:allOrders.length,fees:allOrders.reduce((n,o)=>n+(o.status==='delivered'?o.platform:0),0)},
    pendingPayments:allOrders.filter(o=>o.pendingPayment).map(o=>({id:o.id,org:o.org,amount:o.price,...o.pendingPayment})).sort((a,b)=>a.at-b.at),
-   audit:(await list('dispatchAudit')).sort((a,b)=>b.at-a.at).slice(0,100),pending:(await list(O,'channel','market')).filter(o=>o.status==='delivered'&&!o.settled).map(({id,courier,pay,cash})=>({id,courier,pay,cash})),accounts:(await list(P)).map(({id,name,role,org})=>({id,name,role,org})),blocked:(await list('blocked')).map(v=>v.id)}
+   audit:(await list('dispatchAudit')).sort((a,b)=>b.at-a.at).slice(0,100),pending:(await list(O,'channel','market')).filter(o=>o.status==='delivered'&&!o.settled).map(({id,courier,pay,cash,foodCash})=>({id,courier,pay,cash,foodCash})),accounts:(await list(P)).map(({id,name,role,org})=>({id,name,role,org})),blocked:(await list('blocked')).map(v=>v.id)}
  }
  if(a==='approve'){
   // Approve a self-signed-up independent account (see server signupPublic).
@@ -760,6 +1049,27 @@ async function execute(db,user,d,now=Date.now()){
  }
  check(p,'Register first')
  const manager=p.role==='manager',driver=p.role==='courier',org=p.org||null
+ if(user.staff?.role==='zoneDispatcher'){
+  const scope=user.staff.zone
+  check(manager&&org&&scope&&['board','assign','release'].includes(a))
+  const z=await get('dispatchZones',key(scope.id))
+  check(z?.active&&z.org===org&&z.name===scope.name,'Denied')
+  const inZone=o=>o?.org===org&&o.channel==='fleet'&&o.zone===z.name&&['open','assigned','picked'].includes(o.status)
+  const eligible=c=>c?.role==='courier'&&c.org===org&&c.zone===z.name&&c.shift&&!c.suspended
+  if(a==='board'){
+   // Project only active pickup-zone dispatch fields. No owner board, GPS history or billing.
+   const orders=(await list(O,'org',org)).filter(inZone)
+    .map(({id,status,courier,accepted,pickup,dropoff,vehicle,created,from,to})=>({id,status,courier,accepted,pickup,dropoff,vehicle,created,from,to}))
+    .sort((x,y)=>y.created-x.created)
+   const team=(await list(P,'org',org)).filter(eligible)
+    .map(({id,name,role,available,vehicle,location,seen})=>({id,name,role,available,vehicle,location:now-seen<300000?location:null}))
+   return {uid:user.staff.uid,me:{name:z.name,role:'manager',org},dispatchZone:{id:scope.id,name:z.name},
+    orders,team,offers:[],receiving:[],tickets:[],zones:[],branches:[],admin:false}
+  }
+  const job=await get(O,key(d.id))
+  check(inZone(job),'Outside dispatch zone')
+  check(eligible(await get(P,key(a==='assign'?d.courier:job.courier))),'No eligible courier')
+ }
  const customer=uid===user.demoRecipient&&p.role==='customer',merchant=uid===user.demoMerchant&&p.role==='business'
  const carts='menuRequests'
  if(a==='sendCart'){
@@ -816,6 +1126,62 @@ async function execute(db,user,d,now=Date.now()){
  }
  const save=x=>put(P,uid,{...p,...x})
  const branches='dispatchBranches',zones='dispatchZones'
+ if(a==='menuPreview'){
+  check(p.role==='business'&&!user.staff)
+  const photo=await get('menuImages',key(d.id))
+  check(photo?.owner===uid)
+  return {image:photo.image}
+ }
+ if(a==='menuImage'){
+  check(p.role==='business'&&!user.staff)
+  check(typeof d.image==='string'&&/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/=]{100,280000}$/.test(d.image),'Invalid photo')
+  const id=hash(uid+'|'+d.image).slice(0,24)
+  put('menuImages',id,{owner:uid,image:d.image,at:now});return {id}
+ }
+ if(a==='saveMenu'){
+  check(p.role==='business'&&!user.staff)
+  const legacy=await get('pickupMenus',uid)
+  const menuId=legacy?.branch===d.branch?uid:hash(JSON.stringify([uid,key(d.branch)]))
+  const previous=await get('pickupMenus',menuId)
+  check(!previous||previous.owner===uid&&previous.branch===d.branch)
+  check((previous?.version||null)===(d.version||null),'Refresh quote')
+  const branch=await get(branches,key(d.branch))
+  check(branch?.owner===uid&&(!d.published||branch.active))
+  check(Array.isArray(d.items)&&d.items.length<=40&&(!d.published||d.items.length))
+  const items=d.items.map(i=>{
+   check(i.extras===undefined||Array.isArray(i.extras)&&i.extras.length<=8)
+   // Optional image (uploaded by this business) and daily availability hours (Israel time).
+   const img=i.img?key(i.img):null
+   const hours=i.hours?{from:int(i.hours.from,0,1439),to:int(i.hours.to,1,1440)}:null
+   check(!hours||hours.from!==hours.to)
+   return {id:uuid(),he:str(i.he,60),en:str(i.en,60),price:int(i.price,1,100000),station:str(i.station,40),...(img?{img}:{}),...(hours?{hours}:{}),
+    extras:(i.extras||[]).map(x=>({id:uuid().slice(0,8),he:str(x.he,40),en:str(x.en,40),price:int(x.price,0,100000)}))}
+  })
+  for(const i of items)if(i.img)check((await get('menuImages',i.img))?.owner===uid,'Invalid photo')
+  const delivery=d.delivery===true?{fee:int(d.deliveryFee,0,50000),min:int(d.minOrder??0,0,500000),max:int(d.maxKm??8,1,30)}:null
+  const coupon=String(d.coupon||'').trim().toUpperCase()
+  check(!coupon||/^[A-Z0-9-]{3,24}$/.test(coupon),'Invalid coupon')
+  const slug=previous?.slug||uuid()
+  if(previous){
+   const report=await get('menuReports',slug)
+   if(report&&report.state!=='resolved')put('menuReports',slug,{...report,revision:uuid()})
+  }
+  put('pickupMenus',menuId,{owner:uid,slug,branch:d.branch,hidden:!!previous?.hidden,published:d.published===true,loyalty:d.loyalty===true,items,coupon,percent:coupon?int(d.percent,1,90):0,delivery,version:uuid()})
+  put('pickupLinks',slug,{owner:uid,menuId})
+  return {slug}
+ }
+ if(a==='kitchenStep'){
+  const id=key(d.id),ticket=await get('pickupOrders',id)
+  check(p.role==='business'&&ticket?.owner===uid)
+  const transitions={waiting:['preparing','rejected'],preparing:['ready','rejected'],ready:['collected']}
+  check(transitions[ticket.state]?.includes(d.state))
+  if(ticket.wallet&&(d.state==='collected'||d.state==='rejected'&&ticket.redeem)){
+   const count=(await get('pickupStamps',ticket.wallet))?.count||0
+   put('pickupStamps',ticket.wallet,{count:count+(d.state==='rejected'?5:1)})
+  }
+  put('pickupOrders',id,{...ticket,state:d.state,updated:now,actor:user.staff?.uid||uid})
+  return {}
+ }
  if(a==='schedule'){
   check(manager)
   const courier=key(d.courier),c=await get(P,courier)
@@ -861,6 +1227,7 @@ async function execute(db,user,d,now=Date.now()){
   const id=d.id?key(d.id):uuid(),previous=await get(branches,id)
   check(!d.id||previous?.owner===uid)
   const v={name:str(d.name,80),address:str(d.address),from:point(d.from),zone:str(d.zone,45).toLowerCase(),owner:uid,active:d.active!==false,version:uuid()}
+  v.boundary=boundary(d.boundary===undefined?previous?.boundary||[]:d.boundary)
   put(branches,id,v);return {id}
  }
  if(a==='zonePolicy'){
@@ -870,14 +1237,47 @@ async function execute(db,user,d,now=Date.now()){
   const name=str(d.zone,45).toLowerCase()
   const existing=await list(zones,'org',org)
   check(!existing.some(z=>z.id!==id&&z.name===name),'Duplicate zone')
-  const v={name,org,center:point(d.center),radius:int(d.radius,1,100),extra:int(d.extra,0,100000),active:d.active!==false,version:uuid()}
+  check(name.length>0,'Invalid text')
+  const shape=d.shape==='polygon'?'polygon':'circle'
+  const v={name,org,shape,label:d.label?str(d.label,60):'',color:/^#[0-9a-f]{6}$/i.test(d.color||'')?d.color.toLowerCase():'#7446ce',
+   extra:int(d.extra??0,0,100000),active:d.active!==false,version:uuid()}
+  if(shape==='polygon'){
+   v.polygon=boundary(d.polygon);check(v.polygon.length>=3,'Invalid boundary')
+   v.center=point([v.polygon.reduce((n,x)=>n+x[0],0)/v.polygon.length,v.polygon.reduce((n,x)=>n+x[1],0)/v.polygon.length])
+  }else{
+   v.center=point(d.center)
+   v.radiusM=d.radiusM!==undefined?int(Math.round(d.radiusM),200,100000):int(d.radius,1,100)*1000
+  }
+  v.radius=Math.max(1,Math.ceil(zoneRadius(v)/1000))
+  // Optional zone price (agorot): replaces the company base fare / per-km rate for drop-offs in this zone.
+  if(d.base!==undefined&&d.base!==null&&d.base!=='')v.base=int(d.base,0,1000000)
+  if(d.rate!==undefined&&d.rate!==null&&d.rate!=='')v.rate=int(d.rate,0,100000)
+  v.minOrder=int(d.minOrder??previous?.minOrder??0,0,500000)
+  // Links: restaurants that deliver into this zone and couriers who work in it (company members only).
+  const team=new Set((await list(P,'org',org)).map(m=>m.id))
+  for(const k of ['businesses','couriers'])v[k]=Array.isArray(d[k])?[...new Set(d[k].map(x=>key(x)))].filter(x=>team.has(x)).slice(0,500):previous?.[k]||[]
   put(zones,id,v);put('dispatchAudit',uuid(),{target:id,by:uid,at:now,zone:v.name,active:v.active});return {id}
+ }
+ if(a==='zoneDelete'){
+  check(manager)
+  const id=key(d.id),z=await get(zones,id)
+  check(z?.org===org)
+  const busy=(await list(P,'org',org)).some(c=>c.shift&&c.zone===z.name)
+  check(!busy,'Zone in use')
+  del(zones,id);put('dispatchAudit',uuid(),{target:id,by:uid,at:now,zone:z.name,deleted:true});return {}
+ }
+ if(a==='coverage'){
+  check(manager)
+  const o=await get('fleetOrgs',org)||{}
+  put('fleetOrgs',org,{...o,coverage:one(d.mode,['warn','block'])});return {}
  }
  async function zoneFor(name,location){
   const rules=await list(zones,'org',org)
   if(!rules.length)return null
-  const z=rules.find(x=>x.name===name&&x.active)
-  check(z&&(!location||km(z.center,location)<=z.radius),'Outside service area')
+  // The named zone if it covers the point; otherwise the zone found automatically at that point.
+  const named=rules.find(x=>x.name===name&&x.active)
+  const z=location?(named&&zoneContains(named,location)?named:zoneAt(rules,location)):named
+  check(z,'Outside service area')
   return z
  }
  if(a==='suspend'){
@@ -895,6 +1295,81 @@ async function execute(db,user,d,now=Date.now()){
   const fleet=await get('fleetOrgs',org)
   put('fleetOrgs',org,{...fleet,maxJobs:int(d.maxJobs,1,4)});return {}
  }
+ // Delivery-company operating rules: courier reply window, decline lock, drop-off radius and photo proof.
+ if(a==='fleetRules'){
+  check(manager&&org)
+  const fleet=await get('fleetOrgs',org)
+  const rules={reply:int(d.reply,30,600),noDecline:d.noDecline===true,radius:int(d.radius,0,2000),photo:d.photo===true,signature:d.signature===true,managerShifts:d.managerShifts===true}
+  put('fleetOrgs',org,{...fleet,rules})
+  put('dispatchAudit',uuid(),{target:org,by:uid,at:now,rules});return {rules}
+ }
+ if(a==='payTemplate'){
+  check(manager&&org)
+  const fleet=await get('fleetOrgs',org),list0=fleet.payTemplates||[]
+  if(d.remove){fleet.payTemplates=list0.filter(t=>t.id!==key(d.remove));put('fleetOrgs',org,fleet);return {}}
+  const mode=one(d.mode,['share','fixed']),id=d.id?key(d.id):uuid().slice(0,8)
+  const t={id,name:str(d.name,40),mode,share:mode==='share'?int(d.share,1,100):0,base:mode==='fixed'?int(d.base,0,100000):0,perKm:mode==='fixed'?int(d.perKm,0,10000):0,max:mode==='fixed'?int(d.max??0,0,100000):0}
+  const next=[...list0.filter(x=>x.id!==id),t];check(next.length<=10,'Too many')
+  put('fleetOrgs',org,{...fleet,payTemplates:next});put('dispatchAudit',uuid(),{target:org,by:uid,at:now,payTemplate:t});return {id}
+ }
+ if(a==='courierPay'){
+  check(manager&&org)
+  const c=await get(P,key(d.courier));check(c?.role==='courier'&&c.org===org)
+  const t=d.template?key(d.template):null
+  check(!t||((await get('fleetOrgs',org)).payTemplates||[]).some(x=>x.id===t))
+  put(P,d.courier,{...c,payTemplate:t});return {}
+ }
+ // Time-of-day pricing: surcharge (₪ and/or %) for hours and days, e.g. nights or Friday evening. Times are Israel time.
+ if(a==='timePricing'){
+  check(manager&&org&&Array.isArray(d.rules)&&d.rules.length<=8)
+  const rules=d.rules.map(r=>{
+   const days=Array.isArray(r.days)?[...new Set(r.days.map(x=>int(x,0,6)))].sort():[0,1,2,3,4,5,6]
+   check(days.length>0)
+   const x={label:str(r.label||'-',40),days,from:int(r.from,0,1439),to:int(r.to,1,1440),extra:int(r.extra??0,0,100000),percent:int(r.percent??0,0,100)}
+   check(x.from!==x.to&&(x.extra||x.percent),'Invalid rule');return x})
+  const fleet=await get('fleetOrgs',org)
+  put('fleetOrgs',org,{...fleet,timeRules:rules});put('dispatchAudit',uuid(),{target:org,by:uid,at:now,timeRules:rules});return {rules}
+ }
+ // Courier pay adjustments: bonus (+) or deduction (-) with a reason; included in the courier's pay statement.
+ if(a==='payAdjust'){
+  check(manager&&org)
+  if(d.remove){
+   const x=await get('payAdjustments',key(d.remove));check(x?.org===org&&!x.settled)
+   del('payAdjustments',d.remove);put('dispatchAudit',uuid(),{target:org,by:uid,at:now,payAdjustRemoved:x});return {}
+  }
+  if(d.settle){
+   const x=await get('payAdjustments',key(d.settle));check(x?.org===org&&!x.settled)
+   put('payAdjustments',d.settle,{...x,settled:{at:now,by:uid,reference:str(d.reference||'-',80)}});return {}
+  }
+  const c=await get(P,key(d.courier));check(c?.role==='courier'&&c.org===org)
+  const amount=int(d.amount,-1000000,1000000);check(amount!==0,'Invalid amount')
+  const id=uuid(),x={org,courier:d.courier,amount,reason:str(d.reason,80),by:uid,at:now}
+  put('payAdjustments',id,x);put('dispatchAudit',uuid(),{target:org,by:uid,at:now,payAdjust:{id,...x}});return {id}
+ }
+ // Contractor sets the order of a courier's stops (or clears it to return to the automatic order).
+ if(a==='stopOrder'){
+  check(manager&&org)
+  const c=await get(P,key(d.courier));check(c?.role==='courier'&&c.org===org)
+  if(d.order===null){put(P,d.courier,{...c,stopOrder:null});return {}}
+  const jobs=(await list(O,'courier',d.courier)).filter(o=>(o.org===org||o.fleet===org)&&active(o)&&o.accepted)
+  check(manualOrder(jobs,d.order),'Invalid stop order')
+  put(P,d.courier,{...c,stopOrder:d.order.map(String)});put('dispatchAudit',uuid(),{target:d.courier,by:uid,at:now,stopOrder:d.order});return {}
+ }
+ if(a==='workload'){
+  check(manager&&org)
+  const fleet=await get('fleetOrgs',org),m=x=>({minutes:int(x?.minutes??0,0,120),surcharge:int(x?.surcharge??0,0,100)})
+  const workload={mode:one(d.mode,['normal','busy','peak']),busy:m(d.busy||fleet.workload?.busy||{minutes:10,surcharge:0}),peak:m(d.peak||fleet.workload?.peak||{minutes:20,surcharge:10})}
+  put('fleetOrgs',org,{...fleet,workload});put('dispatchAudit',uuid(),{target:org,by:uid,at:now,workload});return {workload}
+ }
+ if(a==='marketJoin'){
+  check(manager&&org&&typeof d.on==='boolean')
+  put('fleetOrgs',org,{...await get('fleetOrgs',org),market:d.on});return {}
+ }
+ // A business can pause new orders (closed) without leaving the platform.
+ if(a==='storeStatus'){
+  check(p.role==='business'&&typeof d.open==='boolean')
+  save({closed:!d.open});return {open:d.open}
+ }
  if(a==='invite'){
   check(manager)
   const code=randomBytes(20).toString('hex')
@@ -909,16 +1384,24 @@ async function execute(db,user,d,now=Date.now()){
   check(manager)
   const b=await get(P,key(d.id));check(b?.role==='business'&&b.org===org)
   const settings={zone:d.zone?str(d.zone,45).toLowerCase():'',surcharge:int(d.surcharge??0,0,100000),address:str(d.address),pos:str(d.pos,40),dispatch:one(d.dispatch,['auto','manual']),
-   prep:int(d.prep??10,0,180),base:int(d.base,100,100000),rate:int(d.rate,0,10000),share:int(d.share,1,100),market:d.market===true}
+   prep:int(d.prep??10,0,180),base:int(d.base,100,100000),rate:int(d.rate,0,10000),share:int(d.share,1,100),market:d.market===true,
+   freeKm:int(d.freeKm??0,0,50),maxPrice:int(d.maxPrice??0,0,1000000)}
   put(P,d.id,{...b,settings});return {}
  }
  if(a==='start'){
   check(driver&&!p.shift)
   const shift=uuid(),zone=str(d.zone,45).toLowerCase(),vehicle=one(d.vehicle,['bike','scooter','car','van'])
-  if(org)await zoneFor(zone)
+  if(org){
+   await zoneFor(zone)
+   // A courier linked to zones may only start shifts in those zones.
+   const linked=(await list(zones,'org',org)).filter(z=>z.couriers?.includes(uid))
+   check(!linked.length||linked.some(z=>z.name===zone),'Zone not assigned')
+  }
   let plan=null
   if(org){
    const scheduled=(await list(plans,'courier',uid)).find(v=>v.org===org&&v.state==='planned'&&v.start<=now&&now<v.until)
+   // Company rule: couriers start shifts only inside a shift the contractor scheduled.
+   if(!scheduled)check(!(await get('fleetOrgs',org))?.rules?.managerShifts,'Scheduled shift required')
    if(scheduled){
     check(scheduled.zone===zone,'Use scheduled zone')
     plan=scheduled.id
@@ -944,16 +1427,20 @@ async function execute(db,user,d,now=Date.now()){
  const members=()=>list(P,'org',org)
  if(a==='board'){
   let orders=await list(O,driver?'courier':manager?'org':'owner',driver||!manager?uid:org)
-  if(manager)orders.push(...(await list(O,'owner',uid)).filter(o=>!o.org))
+  if(manager)orders.push(...(await list(O,'owner',uid)).filter(o=>!o.org),...(org?await list(O,'fleet',org):[]))
+  const fleetDoc=org?await get('fleetOrgs',org):null
+  const marketPool=manager&&fleetDoc?.market?(await list(O,'channel','market')).filter(o=>o.status==='open'&&o.pool&&!(o.offerTo&&now<o.offerUntil))
+   .map(o=>({id:o.id,zone:o.zone,vehicle:o.vehicle,meters:o.meters,pay:o.pay,pickup:o.pickup,created:o.created})):[]
   const offers=[],team=manager?(await members()).sort((a,b)=>a.name.localeCompare(b.name)):[]
   for(const member of team)if(!member.shift||now-member.seen>300000)delete member.location
   if(driver&&p.available&&!org){
    for(const o of await list(O,'pool',p.zone)){
-    if(o.status==='open'&&o.channel==='market'&&Number.isFinite(score(p,o,now)))
+    if(o.status==='open'&&o.channel==='market'&&Number.isFinite(score(p,o,now))&&!(o.offerTo&&o.offerTo!==uid&&now<o.offerUntil))
      offers.push({id:o.id,zone:o.zone,vehicle:o.vehicle,meters:o.meters,pay:o.pay,approach:Math.ceil(km(p.location,o.from)*10)/10})
    }
   }
   for(const o of orders){
+   delete o.kitchenTicket
    if(['scheduled','open','assigned','picked'].includes(o.status)||now-(o.delivered||o.created||0)<86400000)o.chat=(await list('dispatchMessages','order',o.id)).sort((x,y)=>x.at-y.at).slice(-40).map(m=>({name:m.name,role:m.role,text:m.text,at:m.at,mine:m.from===uid}))
    if(o.owner!==uid)delete o.pin
    if(!manager&&!driver){delete o.pay;delete o.platform;delete o.settled}
@@ -985,18 +1472,27 @@ async function execute(db,user,d,now=Date.now()){
    }
   }
   const shop=merchant||customer?{items:menuItems,requests:(await list(carts,merchant?'owner':'recipient',uid)).sort((a,b)=>b.created-a.created)}:null
+  const pickupMenus=p.role==='business'&&!user.staff?await list('pickupMenus','owner',uid):[]
   return {receiving,shop,serverTime:Math.floor(now/60000)*60000,
+   pickupMenu:pickupMenus[0]||null,pickupMenus,
+   kitchen:p.role==='business'?(await list('pickupOrders','owner',uid)).filter(x=>['waiting','preparing','ready'].includes(x.state)).sort((a,b)=>a.created-b.created).map(({wallet,fingerprint,...ticket})=>ticket):[],
    plans:org&&(manager||driver)?await list(plans,manager?'org':'courier',manager?org:uid):[],
    branches:p.role==='business'?await list(branches,'owner',uid):[],
-   zones:org?(await list(zones,'org',org)).map(z=>manager?z:{name:z.name,active:z.active}):[],
-   plan:manager?(await get('fleetOrgs',org))?.plan||null:null,maxJobs:org?(await get('fleetOrgs',org))?.maxJobs||2:2,me:p,uid,admin:!!user.admin,team,orders:orders.sort((x,y)=>y.created-x.created),offers,
-   stops:driver?route(p.location,orders.filter(o=>active(o)&&o.accepted)):[],
+   zones:org?(await list(zones,'org',org)).filter((z,i,all)=>manager||p.role!=='courier'||!all.some(x=>x.couriers?.includes(uid))||z.couriers?.includes(uid)).map(z=>manager?z:{name:z.name,active:z.active,label:z.label||'',color:z.color||''}):[],
+   coverage:manager?(await get('fleetOrgs',org))?.coverage||'warn':undefined,
+   timeRules:org&&!driver?fleetDoc?.timeRules||[]:[],
+   adjustments:org&&(manager||driver)?(await list('payAdjustments',manager?'org':'courier',manager?org:uid)).sort((a,b)=>b.at-a.at):[],
+   plan:manager?(await get('fleetOrgs',org))?.plan||null:null,maxJobs:org?(await get('fleetOrgs',org))?.maxJobs||2:2,rules:org?(await get('fleetOrgs',org))?.rules||null:null,
+   payTemplates:manager?fleetDoc?.payTemplates||[]:[],workload:org?fleetDoc?.workload||{mode:'normal'}:null,marketJoined:!!fleetDoc?.market,marketPool,me:p,uid,admin:!!user.admin,team,orders:orders.sort((x,y)=>y.created-x.created),offers,
+   stops:driver?route(p.location,orders.filter(o=>active(o)&&o.accepted),p.stopOrder):[],
+   courierStops:manager?Object.fromEntries(team.filter(c=>c.role==='courier'&&c.shift).map(c=>[c.id,route(c.location,orders.filter(o=>o.courier===c.id&&active(o)&&o.accepted),c.stopOrder)]).filter(([,v])=>v.length>1)):undefined,
    tickets:await list(T,'owner',uid),shifts:manager||driver?await list(S,manager?'org':'courier',manager?org:uid):[]}
  }
  if(a==='quote'){
   check(!driver)
   const channel=one(d.channel,['fleet','market']),fleet=channel==='fleet'
   const s=p.settings||{}
+  check(!p.closed,'Business closed')
   check(fleet?org:!org||manager||s.market===true)
   let posKey,fingerprint
   if(user.pos){
@@ -1013,32 +1509,66 @@ async function execute(db,user,d,now=Date.now()){
   }
   const branch=d.branch?await get(branches,key(d.branch)):null
   check(!d.branch||branch?.owner===uid&&branch.active)
-  const from=point(branch?.from||d.from),to=point(d.to)
+  const ticket=d.kitchenTicket?await get('pickupOrders',key(d.kitchenTicket)):null
+  if(d.kitchenTicket)check(!user.pos&&p.role==='business'&&ticket?.owner===uid&&ticket.state==='ready'&&ticket.branchId===d.branch&&branch&&!d.scheduleAt&&(d.foodPaid===true||!!ticket.deliver))
+  if(ticket?.deliver)Object.assign(d,{dropoff:ticket.deliver.address,phone:ticket.deliver.phone,payment:'unpaid'})
+  const from=point(branch?.from||d.from),to=point(ticket?.deliver?.to||d.to)
+  check(covers(branch?.boundary,to),'Outside service area')
   const vehicle=one(d.vehicle,['any','bike','scooter','car','van'])
   const prep=fleet?(user.pos&&Number.isSafeInteger(d.prep)?int(d.prep,0,180):s.prep??10):10
   let meters=Math.ceil(km(from,to)*1000),eta=prep+Math.ceil(meters/400)
   check(meters>0&&meters<=150000,'Invalid distance')
-  const zone=branch?.zone||str(d.zone,45).toLowerCase()
+  // Fleet orders may leave the zone empty: it is then found from the pickup point.
+  let zone=branch?.zone||(fleet&&!d.zone?'':str(d.zone,45).toLowerCase())
   const region=fleet?await zoneFor(zone,from):null
+  if(region)zone=region.name
+  // Drop-off zone, found automatically from the customer's address: price per zone and coverage check.
+  let dropZone=null,outside=false
+  if(fleet){
+   const rules=(await list(zones,'org',org)).filter(z=>z.active)
+   if(rules.length){
+    const mine=rules.filter(z=>z.businesses?.includes(uid))
+    dropZone=zoneAt(mine.length?mine:rules,to)
+    if(!dropZone){
+     const policy=(await get('fleetOrgs',org))?.coverage||'warn'
+     check(policy!=='block','Outside coverage')
+     outside=true
+    }
+   }
+  }
   // Route outside the transaction, then validate the current branch and policy again.
   const routing={from,to,vehicle,branchVersion:branch?.version||null}
   if(user.routeProbe===true)return {routing}
+  if(user.directInput)check(JSON.stringify(routing)===user.directInput,'Refresh quote')
   if(user.road){
    check(JSON.stringify(routing)===user.road.input,'Refresh quote')
    meters=int(user.road.meters,1,150000)
    eta=prep+Math.ceil(int(user.road.seconds,1,86400)/60)
   }
   const tariff=fleet?s:await marketRates()
-  const price=(region?region.extra:zone===tariff.zone?tariff.surcharge:0)+(tariff.base??tariff.basePrice??1800)+Math.ceil(meters*(tariff.rate??250)/1000)
+  // Delivery-company workload mode (normal / busy / peak): extra minutes and surcharge %.
+  const load=fleet?(await get('fleetOrgs',org))?.workload:null,mode=load?.mode&&load.mode!=='normal'?load[load.mode]:null
+  if(mode)eta+=mode.minutes
+  const surcharge=dropZone?dropZone.extra:region?region.extra:zone===tariff.zone?tariff.surcharge:0
+  // Distance included in the base price (per restaurant), then price per km.
+  const paidMeters=Math.max(0,meters-(fleet?(s.freeKm||0)*1000:0))
+  const base=surcharge+(dropZone?.base??tariff.base??tariff.basePrice??1800)+Math.ceil(paidMeters*(dropZone?.rate??tariff.rate??250)/1000)
+  // Time-of-day rules apply at the pickup time (scheduled time or now), Israel time.
+  const timed=fleet?timeRulesAt(fleetDoc0(await get('fleetOrgs',org)),d.scheduleAt?Number(d.scheduleAt):now):[]
+  const timeExtra=timed.reduce((n,r)=>n+r.extra+Math.round(base*r.percent/100),0)
+  // Maximum price per delivery for this restaurant (0 = no cap).
+  const raw=base+timeExtra+(mode?Math.round(base*mode.surcharge/100):0),price=fleet&&s.maxPrice?Math.min(raw,s.maxPrice):raw
   check(price>0)
   const q={owner:uid,org:fleet?org:null,channel,from,to,meters,price,pay:Math.round(price*(fleet?s.share??80:100-tariff.commission)/100),
    eta,distanceSource:user.road?'road':'direct',pickup:branch?.address||str(d.pickup),dropoff:str(d.dropoff),zone,
    branch:d.branch||null,branchName:branch?.name||'',branchVersion:branch?.version||null,zoneVersion:region?.version||null,
+   dropZone:dropZone?.name||null,dropVersion:dropZone?.version||null,outside,timeRule:timed.map(r=>r.label).join(', ')||null,
    payment:one(d.payment,['cash','unpaid']),vehicle,
    sms:d.sms===true&&typeof d.phone==='string'&&/^\+972[0-9]{8,9}$/.test(d.phone),phone:d.phone?str(d.phone,24):'',notes:d.notes?str(d.notes,400):'',item:d.item?str(d.item,80):'',
    auto:fleet&&s.dispatch==='auto',expires:now+300000,accountOrg:org,prep,scheduledFor:d.scheduleAt==null||d.scheduleAt===''?null:int(d.scheduleAt,now+1800000,now+7*86400000),policy:JSON.stringify(s,Object.keys(s).sort())}
+  if(ticket){q.kitchenTicket=d.kitchenTicket;q.ticketRevision=ticket.updated;q.item='#'+ticket.number;if(ticket.deliver)q.foodCash=ticket.total}
   if(fleet&&merchant&&user.demoRecipient&&d.demoDelivery===true)q.recipient=user.demoRecipient
-  const id=uuid(),quote={id,price,eta:q.eta,meters,distanceSource:q.distanceSource,channel,expires:q.expires,scheduledFor:q.scheduledFor}
+  const id=uuid(),quote={id,price,eta:q.eta,meters,distanceSource:q.distanceSource,channel,expires:q.expires,scheduledFor:q.scheduledFor,zone:q.zone,dropZone:q.dropZone,outside,timeRule:q.timeRule}
   if(user.pos){
    q.posKey=posKey
    put('dispatchPosReceipts',posKey,{org,owner:uid,fingerprint,quote})
@@ -1053,13 +1583,13 @@ async function execute(db,user,d,now=Date.now()){
  }
  async function assign(o,target){
   const team=target?[{...await get(P,target),id:target}]:await members()
-  const max=o.org?(await get('fleetOrgs',o.org))?.maxJobs||2:2
+  const fleetDoc=o.org?await get('fleetOrgs',o.org):null,max=fleetDoc?.maxJobs||2
   const ranked=team.filter(c=>(target||!(o.skip||[]).includes(c.id))&&Number.isFinite(score(c,o,now,max))).sort((x,y)=>score(x,o,now,max)-score(y,o,now,max)||x.id.localeCompare(y.id))
   for(const c of ranked){
    if(await get('blocked',c.id))continue
    put(P,c.id,{...c,load:(c.load||0)+1})
    Object.assign(o,{courier:c.id,status:'assigned',assigned:now,shift:c.shift,pool:null})
-   if(!target&&o.auto){o.replyBy=now+120000;o.hold=false}
+   if(!target&&o.auto){o.replyBy=now+(fleetDoc?.rules?.reply||120)*1000;o.hold=false}
    event(o,'assigned');return true
   }
   return false
@@ -1079,18 +1609,45 @@ async function execute(db,user,d,now=Date.now()){
    check(current?.owner===uid&&current.active&&current.version===q.branchVersion,'Refresh quote')
   }
   if(q.channel==='fleet')check(((await zoneFor(q.zone,q.from))?.version||null)===q.zoneVersion,'Refresh quote')
-  const {policy,accountOrg,expires,zoneVersion,branchVersion,...data}=q
-  const commission=q.org?(await get('fleetOrgs',org))?.plan?.commission||0:0
+  if(q.dropVersion)check((await list(zones,'org',org)).find(z=>z.name===q.dropZone)?.version===q.dropVersion,'Refresh quote')
+  if(q.kitchenTicket){
+   const ticket=await get('pickupOrders',q.kitchenTicket)
+   check(ticket?.owner===uid&&ticket.state==='ready'&&ticket.branchId===q.branch&&ticket.updated===q.ticketRevision,'Refresh quote')
+   put('pickupOrders',q.kitchenTicket,{...ticket,state:'dispatched',delivery:id,updated:now,approvedBy:user.staff?.uid||uid})
+  }
+  const {policy,accountOrg,expires,zoneVersion,dropVersion,branchVersion,ticketRevision,...data}=q
+  const companyPlan=q.org?(await get('fleetOrgs',org))?.plan:null
   const later=!!q.scheduledFor
-  const o={...data,platform:q.org?Math.round(q.price*commission/100):q.price-q.pay,status:later?'scheduled':'open',created:now,courier:null,pin:String(randomInt(100000,1000000)),
+  const o={...data,platform:q.org?platformFee(companyPlan,q.price,now):q.price-q.pay,status:later?'scheduled':'open',created:now,courier:null,pin:String(randomInt(100000,1000000)),
    pool:q.channel==='market'&&!later?q.zone:null,consent:q.channel==='market'?{uid,at:now,price:q.price}:null}
   event(o,'created')
   if(q.auto&&!later)await assign(o)
+  // Open market: offer first, for 60 s, to the best independent courier (distance, load, rating); then to everyone.
+  if(q.channel==='market'&&!later&&(await marketRates()).autoOffer){
+   const best=(await list(P)).filter(c=>!c.org&&Number.isFinite(score(c,o,now))).sort((x,y)=>score(x,o,now)-score(y,o,now)||x.id.localeCompare(y.id))[0]
+   if(best){o.offerTo=best.id;o.offerUntil=now+60000}
+  }
   delete o.posKey
   put(O,id,o);put(Q,id,{owner:uid,org:q.org,channel:q.channel,used:true,...(q.posKey?{posKey:q.posKey}:{})});return {id}
  }
  const o=await get(O,id);check(o)
+ if(a==='claim'){
+  check(manager&&org&&(await get('fleetOrgs',org))?.market&&o.channel==='market'&&o.status==='open'&&o.pool&&!(o.offerTo&&now<o.offerUntil))
+  const courier=key(d.courier),c=await get(P,courier),max=(await get('fleetOrgs',org))?.maxJobs||2
+  check(c?.org===org&&Number.isFinite(score(c,{...o,org},now,max))&&!await get('blocked',courier),'No eligible courier')
+  put(P,courier,{...c,load:(c.load||0)+1})
+  const reply=(await get('fleetOrgs',org))?.rules?.reply||120
+  Object.assign(o,{courier,fleet:org,status:'assigned',assigned:now,replyBy:now+reply*1000,shift:c.shift,pool:null})
+  put('dispatchEvents',uuid(),{order:id,org,owner:o.owner,courier,type:'claimed',at:now,actor:uid,status:o.status})
+  put(O,id,o);return {}
+ }
  const manages=manager&&o.org===org&&o.channel==='fleet',owner=o.owner===uid,mine=driver&&o.courier===uid
+ const claimManager=manager&&!!org&&o.channel==='market'&&o.fleet===org
+ if((a==='release'||a==='decline')&&o.channel==='market'&&o.fleet){
+  check(a==='release'?claimManager:mine)
+  if(a==='decline')check(!(await get('fleetOrgs',o.fleet))?.rules?.noDecline,'Decline disabled')
+  return reopenClaim(db,id,o,now,uid,a)
+ }
  if(a==='reservePayment'){
   check(user.checkout===true&&owner&&o.status==='delivered'&&o.payment==='unpaid'&&!o.receipt)
   const method=one(d.method,['card','bit'])
@@ -1110,11 +1667,16 @@ async function execute(db,user,d,now=Date.now()){
  }
  if(a==='chat'){
   // Per-order conversation between the restaurant, the assigned courier and the contractor (managers of the order's company).
-  check((owner||mine||manager&&o.org===org)&&!['cancelled'].includes(o.status))
+  check((owner||mine||manages||claimManager)&&o.status!=='cancelled')
   const text=str(d.text,500);check(text.trim().length>0,'Invalid text')
   check((await list('dispatchMessages','order',id)).length<300,'Too many messages')
   put('dispatchMessages',uuid(),{order:id,org:o.org,owner:o.owner,courier:o.courier||null,from:uid,name:p.name,role:mine?'courier':owner?'business':'manager',text,at:now})
   return {}
+ }
+ if(a==='proof'){
+  check((owner||mine||manages||claimManager||user.admin)&&o.status==='delivered')
+  const v=await get('dispatchProofs',id)
+  return {proof:o.proof||null,image:v?.image||null,signature:v?.signature||null,at:v?.at||o.delivered}
  }
  if(a==='support'){
   check(owner||mine||manages)
@@ -1125,6 +1687,7 @@ async function execute(db,user,d,now=Date.now()){
  }
  else if(['assign','auto','accept'].includes(a)){
   check(o.status==='open'&&(a==='accept'?driver&&!org&&o.channel==='market':manages))
+  if(a==='accept')check(!(o.offerTo&&o.offerTo!==uid&&now<o.offerUntil),'Offered to another courier')
   check(await assign(o,a==='auto'?null:a==='accept'?uid:key(d.courier)),'No eligible courier')
   if(a==='accept')o.accepted=now
   put(O,id,o);return {}
@@ -1132,6 +1695,7 @@ async function execute(db,user,d,now=Date.now()){
   check(mine&&o.status==='assigned'&&!o.accepted&&(!o.replyBy||now<o.replyBy));o.accepted=now;delete o.replyBy
  }else if(a==='decline'||a==='release'){
   check(o.channel==='fleet'&&o.status==='assigned'&&!o.accepted&&(a==='release'?manages:mine))
+  if(a==='decline')check(!(await get('fleetOrgs',o.org))?.rules?.noDecline,'Decline disabled')
   const c=await get(P,o.courier)
   put(P,o.courier,{...c,load:Math.max(0,c.load-1)})
   if(a==='decline')o.skip=[...new Set([...(o.skip||[]),uid])]
@@ -1147,21 +1711,54 @@ async function execute(db,user,d,now=Date.now()){
    if(o.attempts%5===0)o.lock=now+300000
    put(O,id,o);return {wrong:true}
   }
-  check(o.payment!=='cash'||d.collected===true,'Confirm cash')
-  o.cash=o.payment==='cash'?o.price:0;o.status='delivered';o.delivered=now;o.proof='PIN';delete o.pin
+  check(o.payment!=='cash'&&!o.foodCash||d.collected===true,'Confirm cash')
+  // Optional courier report of a direct cash tip. It never changes fees, payout or the restaurant balance.
+  const cashTip=int(d.cashTip??0,0,100000)
+  if(cashTip)o.cashTip=cashTip
+  const rules=(o.org||o.fleet)?(await get('fleetOrgs',o.org||o.fleet))?.rules:null
+  if(rules?.radius)check(p.location&&km(p.location,o.to)*1000<=rules.radius,'Too far from drop-off')
+  const photo=typeof d.photo==='string'&&/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/=]{100,700000}$/.test(d.photo)?d.photo:null
+  check(photo||d.photo===undefined,'Invalid photo')
+  check(photo||!rules?.photo,'Photo required')
+  // Recipient signature drawn on the courier's screen (small PNG).
+  const signature=typeof d.signature==='string'&&/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/=]{100,200000}$/.test(d.signature)?d.signature:null
+  check(signature||d.signature===undefined,'Invalid signature')
+  check(signature||!rules?.signature,'Signature required')
+  o.cash=o.payment==='cash'?o.price:0;o.status='delivered';o.delivered=now;o.proof=photo?'PIN+photo':'PIN';delete o.pin
+  if(signature)o.signed=true
+  if(photo||signature)put('dispatchProofs',id,{order:id,org:o.org,owner:o.owner,courier:uid,image:photo,signature,at:now,location:p.location||null})
   save({load:Math.max(0,p.load-1)})
-  put('dispatchLedger',id,{order:id,org:o.org,courier:uid,fee:o.price,platform:o.platform,pay:o.pay,cash:o.cash,at:now})
+  if(o.org&&p.payTemplate){
+   const t=((await get('fleetOrgs',o.org))?.payTemplates||[]).find(x=>x.id===p.payTemplate)
+   if(t){o.pay=templatePay(t,o.price,o.meters);o.payTemplate=t.name}
+  }
+  put('dispatchLedger',id,{order:id,org:o.org,fleet:o.fleet||null,courier:uid,fee:o.price,platform:o.platform,pay:o.pay,cash:o.cash,food:o.foodCash||0,cashTip,at:now})
  }else if(a==='collect'){
   check(manages&&o.status==='delivered'&&o.payment==='unpaid'&&!o.receipt)
   check(!o.pendingPayment,'paymentPending')
   o.receipt={by:uid,at:now,reference:str(d.reference,120),amount:o.price}
   put('dispatchReceipts',id,{org,order:id,business:o.owner,...o.receipt})
- }else if(a==='rate'){check(owner&&o.status==='delivered'&&!o.rating);o.rating=int(d.rating,1,5)}
+ }else if(a==='rate'){
+  check(owner&&o.status==='delivered'&&!o.rating);o.rating=int(d.rating,1,5)
+  const c=await get(P,o.courier)
+  if(c)put(P,o.courier,{...c,rateSum:(c.rateSum||0)+o.rating,rateCount:(c.rateCount||0)+1})
+ }
  else if(a==='settle'){
   check((manages||(!o.org&&user.admin))&&o.status==='delivered'&&!o.settled)
-  o.settled={at:now,by:uid,reference:str(d.reference),net:o.pay-o.cash}
-  put('dispatchSettlements',id,{...o.settled,order:id,org:o.org,courier:o.courier})
+  // Signed net from the courier's perspective. Restaurant money is never delivery revenue.
+  const merchantCash=o.foodCash||0
+  o.settled={at:now,by:uid,reference:str(d.reference),net:o.pay-o.cash-merchantCash,merchantCash}
+  put('dispatchSettlements',id,{...o.settled,order:id,org:o.org,fleet:o.fleet||null,courier:o.courier})
  }else throw new Invalid('Unknown action')
+ if(o.kitchenTicket&&['cancel','deliver'].includes(a)){
+  const ticket=await get('pickupOrders',o.kitchenTicket)
+  check(ticket?.delivery===id&&ticket.state==='dispatched')
+  if(a==='deliver'&&ticket.wallet){
+   const count=(await get('pickupStamps',ticket.wallet))?.count||0
+   put('pickupStamps',ticket.wallet,{count:count+1})
+  }
+  put('pickupOrders',o.kitchenTicket,{...ticket,delivery:a==='deliver'?id:null,state:a==='deliver'?'collected':'ready',updated:now})
+ }
  event(o,a);put(O,id,o);return {}
 }
 
@@ -1420,6 +2017,7 @@ demoLimits|بيانات وهمية فقط. حركة السائق محاكاة، 
 Denied|هذا الإجراء غير متاح لهذا الحساب أو لحالة الطلب الحالية|הפעולה אינה זמינה לחשבון או למצב ההזמנה הנוכחי|Action unavailable for this account or order status
 Confirm cash|أكّد استلام الكاش قبل التسليم|יש לאשר גבייה במזומן לפני המסירה|Confirm cash collection before delivery
 Consent required|وافق على نشر الطلب في السوق المفتوح|יש לאשר פרסום בשוק הפתוח|Consent to listing in the open market
+Food payment required|Confirm payment|יש לאשר הסכמת לקוח ותשלום על האוכל|Confirm customer consent and food payment
 Invalid text|أكمل الحقول المطلوبة|מלאו את השדות הנדרשים|Complete the required fields
 No eligible courier|لا يتوفر شليح مناسب حاليًا|אין שליח מתאים כרגע|No eligible courier available
 cartUpdate|تحديث طلب المطعم|עדכון הזמנה מהמסעדה|Restaurant order updated
@@ -1428,6 +2026,24 @@ minutes|دقائق|דקות|min
 hour|ساعة|שעה|hour
 hours|ساعات|שעות|hours
 pinVerified|تم التحقق من الرمز|קוד המסירה אומת|Delivery PIN verified
+current|Current password|סיסמה נוכחית|Current password
+replyWindow|Courier reply window|זמן תגובה לשליח|Courier reply window
+dropRadius|Drop-off radius|רדיוס מסירה|Drop-off radius
+noDecline|Block courier decline|חסימת דחיית משלוח|Block courier decline
+photoProof|Require delivery photo|חובת צילום במסירה|Require delivery photo
+saveRules|Save rules|שמירת כללים|Save rules
+deliveryPhoto|Delivery photo|צילום מסירה|Delivery photo
+viewPhoto|View photo|צפייה בצילום|View photo
+storeStatus|Order intake|קבלת הזמנות|Order intake
+storeOpen|Accepting orders|העסק מקבל הזמנות|Accepting orders
+storeClosed|Orders paused|קבלת הזמנות מושהית|Orders paused
+pauseOrders|Pause orders|השהיית הזמנות|Pause orders
+resumeOrders|Resume orders|חידוש הזמנות|Resume orders
+Too far from drop-off|Get closer to the drop-off address|יש להגיע לכתובת המסירה|Get closer to the drop-off address
+Photo required|A delivery photo is required|נדרש צילום מסירה|A delivery photo is required
+Decline disabled|Your company does not allow declining|החברה חסמה דחיית משלוחים|Your company does not allow declining
+Business closed|Orders are paused|קבלת ההזמנות מושהית|Orders are paused
+Invalid photo|Invalid photo|הצילום לא תקין|Invalid photo
 orderID|معرّف الطلب|מזהה הזמנה|Order ID
 courierID|معرّف الشليح|מזהה שליח|Courier ID
 deliveryTime|وقت التسليم|זמן מסירה|Delivery time
@@ -1479,16 +2095,35 @@ CSV|تصدير CSV|ייצוא CSV|Export CSV
 Check active jobs|راجع المهام النشطة|בדקו משימות פעילות|Check active jobs
 Check status or retry in 5 minutes|تحقق من الحالة أو أعد المحاولة بعد خمس دقائق|בדקו את המצב או נסו שוב בעוד חמש דקות|Check status or retry in 5 minutes
 Duplicate zone|منطقة موجودة|אזור קיים|Duplicate zone
+Outside coverage|Outside the delivery zones of this company|הכתובת מחוץ לאזורי החלוקה של חברת המשלוחים|The address is outside this company's delivery zones
+Signature required|Recipient signature required|נדרשת חתימת המקבל|Recipient signature required
+Invalid signature|Invalid signature|חתימה לא תקינה|Invalid signature
+Invalid amount|Invalid amount|סכום לא תקין|Invalid amount
+Invalid rule|Invalid rule|כלל לא תקין: צריך שעות שונות ותוספת|Invalid rule: different hours and a surcharge are needed
+signatureProof|Signature proof|חתימת מקבל חובה|Recipient signature required
+freeKm|Km included in base price|ק״מ כלולים במחיר הבסיס|Km included in base price
+maxPrice|Max price per delivery ₪ (0 = none)|מחיר מקסימלי למשלוח ₪ (0 = ללא)|Max price per delivery ₪ (0 = none)
+managerShifts|Shifts only as scheduled by the contractor|משמרות רק לפי שיבוץ הקבלן|Shifts only as scheduled by the contractor
+Scheduled shift required|A scheduled shift is required|אפשר לפתוח משמרת רק בזמן משמרת ששובצה ע״י הקבלן|You can start a shift only during a shift scheduled by the contractor
+Invalid stop order|Invalid stop order|סדר עצירות לא תקין: איסוף חייב לבוא לפני המסירה|Invalid stop order: pickup must come before drop-off
+Zone in use|A courier is on shift in this zone|יש שליח במשמרת באזור הזה. סיימו את המשמרת לפני המחיקה|A courier is on shift in this zone. End the shift before deleting
+Zone not assigned|This zone is not assigned to you|האזור הזה לא משויך אליך. בחרו אחד מהאזורים שלך|This zone is not assigned to you. Choose one of your zones
+outsideZone|Outside the delivery zones|⚠ מחוץ לאזורי החלוקה|⚠ Outside the delivery zones
+dropZone|Delivery zone|אזור מסירה|Delivery zone
 Invalid amount|المبلغ غير صالح|סכום לא תקין|Invalid amount
 Invalid ID|معرّف غير صالح|מזהה לא תקין|Invalid ID
 Invalid selection|اختيار غير صالح|בחירה לא תקינה|Invalid selection
 Outside service area|خارج منطقة الخدمة|מחוץ לאזור השירות|Outside service area
+Invalid boundary|Invalid boundary|יש לבחור 3–64 נקודות ללא חציות או כפילויות|Choose 3–64 points without crossings or duplicates
+Invalid coupon|Invalid coupon|קוד קופון לא תקין|Invalid coupon
 Overlapping shift|تداخل الورديات|חפיפה בין משמרות|Overlapping shift
 Refresh quote|جدّد عرض السعر|יש לרענן את הצעת המחיר|Refresh quote
 Use scheduled zone|اختر منطقة الوردية|בחרו את אזור המשמרת שנקבע|Select the scheduled zone
 appName|دقيقة|דקה|Dakka
 tagline|توصيل ذكي|משלוחים חכמים|SMART DELIVERY
 instant|مزامنة مباشرة أثناء فتح الصفحة · الموقع أثناء الوردية|סנכרון חי כשהדף פתוח · מיקום במשמרת|Live updates while open · Location during shifts
+merchantCash|نقد للمطعم|מזומן עבור העסק|Cash for merchant
+cashTip|إكرامية نقدية مباشرة|טיפ במזומן לשליח|Cash tip paid directly to courier
 available|متاح|זמין|Available
 live|تحديث تلقائي كل 5 ثوانٍ عند فتح الصفحة · GPS أثناء الوردية|רענון כל 5 שניות בדף פתוח · GPS במשמרת|Refresh every 5s while open · GPS during shifts`
 const labels=Object.fromEntries(rows.split('\n').map(line=>{const [k,...v]=line.split('|');return [k,v]}))
@@ -1589,7 +2224,8 @@ function tracking(parent,o,lang){
 }
 
 // Offline schematic, with a local north-up projection. No provider data or network calls.
-function fleetMap(parent,couriers,orders,lang){
+// live: optional inline Apple map from apple.js liveMap(); without it (no Apple key, or MapKit failed) the offline schematic is drawn.
+function fleetMap(parent,couriers,orders,lang,live=null){
  const words={
   ar:['خريطة التوزيع','محاكاة توضيحية · ليست خريطة طرق','الشليحيم','الاستلام','التسليم','الطلبات النشطة','بلا شليح','متاح','غير متاح','كم','دقيقة','الاتجاهات في خرائط Apple','لا توجد طلبات نشطة','بانتظار التعيين','بانتظار الاستلام','في الطريق','الموقع غير متاح','طلب','الوجهة','المطعم'],
   he:['מפת שיבוץ','הדמיה בלבד · ללא מסלולי כביש','שליחים','איסוף','מסירה','משלוחים פעילים','ללא שליח','זמין','לא זמין','ק״מ','דק׳','ניווט במפות Apple','אין משלוחים פעילים','ממתין לשיבוץ','ממתין לאיסוף','בדרך','מיקום לא זמין','משלוח','יעד','מסעדה'],
@@ -1610,7 +2246,8 @@ function fleetMap(parent,couriers,orders,lang){
  panel.dir=lang==='en'?'ltr':'rtl'
  const header=add(panel,'div','fmHeader')
  add(header,'h2','',words[0])
- add(header,'span','fmDemo',words[1])
+ const badge=add(header,'span','fmDemo',words[1])
+ const liveText={ar:'Apple Maps · مواقع حية',he:'Apple Maps · מיקומים חיים',en:'Apple Maps · live positions'}[lang]||'Apple Maps'
  const layout=add(panel,'div','fmLayout')
  const view=add(layout,'div','fmView')
  const canvas=document.createElementNS('http://www.w3.org/2000/svg','svg')
@@ -1679,6 +2316,18 @@ function fleetMap(parent,couriers,orders,lang){
     link.href='https://maps.apple.com/?dirflg=d&daddr='+encodeURIComponent(target.join(','))
    }else add(detail,'small','',words[16])
   }else detail.hidden=true
+  if(live&&!live.failed){
+   badge.textContent=liveText;badge.classList.add('fmLive')
+   if(canvas.isConnected)canvas.replaceWith(live.box)
+   else if(!live.box.isConnected)view.prepend(live.box)
+   const points=[]
+   const st=c=>!c.available?['courierOff',words[8]]:(c.load||0)>0?['courierBusy',status(jobs.find(o=>o.courier===c.id)||{status:'assigned'})]:['courier',words[7]]
+   team.forEach((c,k)=>points.push({key:'c'+c.id,at:c.location,kind:st(c)[0],glyph:String.fromCharCode(65+k%26),title:c.name+' · '+st(c)[1]}))
+   jobs.forEach((o,i)=>{points.push({key:'p'+o.id,at:o.from,kind:'pickup',glyph:code(i),title:words[3]+' '+code(i)});points.push({key:'d'+o.id,at:o.to,kind:'drop',glyph:code(i),title:words[4]+' '+code(i)})})
+   live.update({points,route:job?{from:job.from,to:job.to}:null,zones:fleetMap.zones||[]})
+   live.onfail=()=>{live=null;badge.textContent=words[1];badge.classList.remove('fmLive');if(panel.isConnected){view.querySelector('.liveMap')?.replaceWith(canvas);draw()}}
+   return
+  }
   const narrow=matchMedia('(max-width:600px)').matches
   const w=narrow?360:760,h=Math.max(narrow?322:350,Math.ceil((jobs.length*2+team.length)*2200/w))
   canvas.setAttribute('viewBox','0 0 '+w+' '+h)
@@ -1764,6 +2413,50 @@ function fleetMap(parent,couriers,orders,lang){
 
 // MapKit JS 6 is loaded once, only when a viewer chooses Apple Maps.
 let appleLoading
+async function editBoundary(center,original,lang){
+ const kit=await loadAppleKit(window.dakkaAppleToken,lang)
+ const t=(he,en)=>lang==='en'?en:he,points=original.slice()
+ const dialog=document.createElement('dialog')
+ dialog.className='stageDialog'
+ dialog.style.width='min(94vw,820px)'
+ const add=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;dialog.append(n);return n}
+ add('h2',t('אזור משלוח לסניף','Branch delivery area'))
+ add('p',t('הזיזו את המפה והוסיפו 3–64 נקודות לפי הסדר במרכז המפה. לאחר האישור שמרו את הסניף.','Move the map and add 3–64 points in sequence at its center. Save the branch after applying.'))
+ const holder=add('div'),canvas=document.createElement('div'),crosshair=document.createElement('strong')
+ holder.style.position='relative'
+ canvas.style.height='min(45vh,400px)'
+ crosshair.textContent='+'
+ crosshair.style.cssText='position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:32px;color:#16131f;text-shadow:0 0 3px white;pointer-events:none'
+ holder.append(canvas,crosshair)
+ const count=add('p')
+ document.body.append(dialog)
+ dialog.showModal()
+ let map,overlay,result
+ try{
+  map=new kit.Map(canvas,{region:new kit.CoordinateRegion(new kit.Coordinate(...center),new kit.CoordinateSpan(.08,.08))})
+  const control=(he,en,fn)=>{const b=add('button',t(he,en));b.onclick=fn;return b}
+  const plus=control('הוספת נקודה','Add point',()=>{const c=map.center;points.push([c.latitude,c.longitude]);draw()})
+  const undo=control('ביטול נקודה','Undo point',()=>{points.pop();draw()})
+  control('ללא הגבלה','Remove boundary',()=>{points.length=0;draw()})
+  const apply=control('אישור','Apply',()=>{result=points;dialog.close()})
+  control('ביטול','Cancel',()=>dialog.close())
+  function draw(){
+   count.textContent=points.length+' / 64'
+   apply.disabled=points.length>0&&points.length<3
+   plus.disabled=points.length>=64;undo.disabled=!points.length
+   if(overlay)map.removeOverlay(overlay)
+   map.removeAnnotations(map.annotations)
+   const coords=points.map(p=>new kit.Coordinate(...p))
+   if(coords.length)map.addAnnotations(coords.map((c,i)=>new kit.MarkerAnnotation(c,{glyphText:String(i+1),color:'#7446ce'})))
+   overlay=coords.length>=3?new kit.PolygonOverlay(coords,{style:new kit.Style({strokeColor:'#7446ce',fillColor:'#7446ce',fillOpacity:.2,lineWidth:3})}):null
+   if(overlay)map.addOverlay(overlay)
+  }
+  draw()
+  if(overlay)map.showItems([overlay],{animate:false})
+  await new Promise(resolve=>dialog.addEventListener('close',resolve,{once:true}))
+  return result
+ }finally{map?.destroy();dialog.remove()}
+}
 const appleViews=new WeakMap()
 function loadAppleKit(token,lang){
  if(appleLoading)return appleLoading
@@ -1926,6 +2619,502 @@ async function searchAddress(query,lang){
  })
 }
 
+// Inline live Apple map (MapKit JS) for the dispatch screen and order cards.
+// One map per id, kept across re-renders, created only when it scrolls into view (each new map counts as a MapKit map view).
+// Road routes come from MapKit Directions and are cached per pickup→drop-off pair.
+const liveViews=new Map(),roadCache=new Map()
+function liveMap(id,lang){
+ const token=window.dakkaAppleToken
+ if(typeof token!=='string'||!token.trim()||/PRIVATE KEY/.test(token))return null
+ const old=liveViews.get(id)
+ if(old)return old.failed?null:old
+ const locale=['he','en'].includes(lang)?lang:'he'
+ const box=document.createElement('div')
+ box.className='liveMap'
+ box.setAttribute('role','region')
+ box.setAttribute('aria-label','Apple Maps')
+ const colors={courier:'#71c400',courierBusy:'#ff8a00',courierOff:'#9ca3af',pickup:'#7446ce',drop:'#171721'}
+ let kit=null,map=null,data=null,marks=new Map(),line=null,lineKey='',framed='',started=false,zoneKey='',zoneLayers=[]
+ const view={box,failed:false,update(next){data=next;if(map)paint()},destroy(){io.disconnect();map?.destroy();liveViews.delete(id)}}
+ liveViews.set(id,view)
+ const io=new IntersectionObserver(entries=>{
+  if(started||!entries.some(e=>e.isIntersecting))return
+  started=true;io.disconnect()
+  loadAppleKit(token.trim(),locale).then(k=>{
+   kit=k
+   map=new k.Map(box,{showsUserLocationControl:false,showsMapTypeControl:false,isRotationEnabled:false,colorScheme:k.Map.ColorSchemes?.Dark})
+   if(data)paint()
+  }).catch(()=>{view.failed=true;view.onfail?.()})
+ },{rootMargin:'200px'})
+ io.observe(box)
+ function paint(){
+  const valid=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)
+  const wanted=new Map()
+  for(const m of data.points||[])if(valid(m.at))wanted.set(m.key,m)
+  for(const [key,a] of marks)if(!wanted.has(key)){map.removeAnnotation(a);marks.delete(key)}
+  for(const [key,m] of wanted){
+   const c=new kit.Coordinate(m.at[0],m.at[1]),a=marks.get(key)
+   if(a){a.coordinate=c;a.title=m.title||'';a.glyphText=m.glyph||'';a.color=colors[m.kind]||'#171721'}
+   else{const n=new kit.MarkerAnnotation(c,{title:m.title||'',color:colors[m.kind]||'#171721',glyphText:m.glyph||''});marks.set(key,n);map.addAnnotation(n)}
+  }
+  // Delivery zones under the markers (redrawn only when a zone changes).
+  const zk=JSON.stringify((data.zones||[]).map(z=>[z.id,z.version]))
+  if(zk!==zoneKey){
+   zoneKey=zk
+   if(zoneLayers.length)map.removeOverlays(zoneLayers)
+   zoneLayers=(data.zones||[]).filter(z=>z.active!==false).map(z=>{
+    const st=new kit.Style({strokeColor:z.color||'#7446ce',fillColor:z.color||'#7446ce',fillOpacity:.1,lineWidth:2})
+    return z.shape==='polygon'&&z.polygon?.length>=3?new kit.PolygonOverlay(z.polygon.map(p=>new kit.Coordinate(...p)),{style:st})
+     :z.center?new kit.CircleOverlay(new kit.Coordinate(...z.center),z.radiusM||z.radius*1000,{style:st}):null}).filter(Boolean)
+   if(zoneLayers.length)map.addOverlays(zoneLayers)
+  }
+  const ids=[...wanted.keys()].sort().join('|')
+  // Re-frame only when the set of points changes, so a manager who pans the map is not pulled back on every GPS update.
+  if(ids!==framed&&marks.size){framed=ids;map.showItems([...marks.values(),...(line?[line]:[])],{animate:true,padding:new kit.Padding(48,48,48,48)})}
+  const r=data.route,key=r&&valid(r.from)&&valid(r.to)?r.from.join()+'>'+r.to.join():''
+  if(key===lineKey)return
+  lineKey=key
+  if(line){map.removeOverlay(line);line=null}
+  if(!key)return
+  const draw=poly=>{if(lineKey!==key||!poly)return;line=new kit.PolylineOverlay(poly.points,{style:new kit.Style({lineWidth:5,strokeColor:'#a6ff1a',strokeOpacity:.9,lineCap:'round'})});map.addOverlay(line);map.showItems([...marks.values(),line],{animate:true,padding:new kit.Padding(48,48,48,48)})}
+  if(roadCache.has(key))return draw(roadCache.get(key))
+  new kit.Directions().route({origin:new kit.Coordinate(...r.from),destination:new kit.Coordinate(...r.to),transportType:kit.Directions.Transport.Automobile},(err,res)=>{
+   const poly=!err&&res?.routes?.[0]?.polyline
+   if(poly){roadCache.set(key,poly);draw(poly)}
+  })
+ }
+ return view
+}
+function pruneLiveMaps(){for(const [,v] of liveViews)if(!v.box.isConnected)v.destroy()}
+
+// Delivery-zone manager on Apple Maps (MapKit JS): draw circle or polygon zones, name, color, price,
+// link restaurants and couriers, coverage policy, "my location", and live couriers with their status.
+// One persistent instance: the app re-renders often, so the map and the zone being edited survive re-renders.
+
+
+let inst=null
+const COLORS=['#71c400','#7446ce','#ff8a00','#00a3ff','#ff3b6b','#14b8a6','#eab308','#9ca3af']
+
+function zoneManager(parent,b,opts){
+ if(!inst)inst=create(opts)
+ inst.opts=opts
+ parent.append(inst.root)
+ inst.update(b)
+ return inst.root
+}
+
+function create(opts){
+ const lang=opts.lang==='en'?'en':'he',t=(he,en)=>lang==='en'?en:he
+ const h=(tag,parent,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;parent?.append(n);return n}
+ const root=h('section',null,null,'zoneMgr')
+ root.dir=lang==='en'?'ltr':'rtl'
+ const head=h('div',root,null,'zmHead')
+ h('h3',head,t('אזורי חלוקה על המפה','Delivery zones on the map'))
+ const cov=h('label',head,t('הזמנה מחוץ לאזורים: ','Order outside the zones: '),'zmCov')
+ const covSel=h('select',cov);covSel.name='coverage'
+ for(const [v,he,en] of [['warn','אזהרה לקבלן','Warn the contractor'],['block','חסימה','Block']])h('option',covSel,t(he,en)).value=v
+ covSel.onchange=()=>inst.opts.act('coverage',{mode:covSel.value})
+ const tools=h('div',root,null,'zmTools')
+ const btn=(he,en,fn,cls='')=>{const x=h('button',tools,t(he,en),'zmBtn '+cls);x.type='button';x.onclick=fn;return x}
+ btn('📍 המיקום שלי','📍 My location',locate)
+ btn('◯ אזור עגול חדש','◯ New circle zone',()=>startEdit({shape:'circle'}))
+ btn('⬠ ציור אזור (מצולע)','⬠ Draw zone (polygon)',()=>startEdit({shape:'polygon'}))
+ const hint=h('p',root,'','zmHint')
+ const canvas=h('div',root,null,'zmMap')
+ const status=h('p',root,'','zmStatus');status.setAttribute('role','status')
+ const legend=h('div',root,null,'zmLegend')
+ for(const [c,he,en] of [['#71c400','שליח זמין','Courier available'],['#ff8a00','שליח במשלוח','Courier on a job'],['#9ca3af','בהפסקה / לא זמין','Paused / unavailable']]){
+  const s=h('span',legend);const d=h('i',s);d.style.background=c;h('span',s,' '+t(he,en))
+ }
+ const list=h('div',root,null,'zmList')
+ const form=h('div',root,null,'zmForm');form.hidden=true
+
+ let kit=null,map=null,data=null,editing=null,zoneOverlays=[],courierPins=new Map(),draft={overlay:null,pins:[]},youPin=null,framed=false
+
+ async function ensureMap(){
+  if(map)return map
+  kit=await loadAppleKit(window.dakkaAppleToken.trim(),lang)
+  map=new kit.Map(canvas,{showsMapTypeControl:false,isRotationEnabled:false,colorScheme:kit.Map.ColorSchemes?.Dark})
+  map.addEventListener('single-tap',e=>{if(editing)mark(map.convertPointOnPageToCoordinate(e.pointOnPage))})
+  // Tapping the "my location" pin while drawing marks that spot instead of just selecting the pin.
+  map.addEventListener('select',e=>{if(editing&&e.annotation===youPin){mark(youPin.coordinate);map.selectedAnnotation=null}})
+  return map
+ }
+ async function locate(){
+  status.textContent=t('מאתר מיקום…','Finding your location…')
+  try{
+   const p=await inst.opts.locationNow()
+   await ensureMap()
+   if(youPin)map.removeAnnotation(youPin)
+   youPin=new kit.MarkerAnnotation(new kit.Coordinate(...p),{title:t('המיקום שלי','My location'),color:'#00a3ff',glyphText:'●'})
+   map.addAnnotation(youPin)
+   map.setRegionAnimated(new kit.CoordinateRegion(new kit.Coordinate(...p),new kit.CoordinateSpan(.03,.03)))
+   status.textContent=t('המפה במיקום הנוכחי שלך','Map centred on your location')
+   if(editing?.shape==='circle'&&!editing.center){editing.center=p;drawDraft();syncForm()}
+  }catch{status.textContent=t('לא ניתן לקבל מיקום. בדקו את הרשאת המיקום.','Location unavailable. Check the location permission.')}
+ }
+ const style=(color,on=true)=>new kit.Style({strokeColor:color,fillColor:color,fillOpacity:on?.18:.06,lineWidth:on?3:2,lineDash:on?[]:[6,6]})
+ function mark(c){
+  const p=[+c.latitude.toFixed(6),+c.longitude.toFixed(6)]
+  if(editing.shape==='circle')editing.center=p
+  else{if((editing.polygon||[]).length>=64)return;editing.polygon=[...(editing.polygon||[]),p]}
+  drawDraft();syncForm()
+ }
+ function shapeOverlay(z,color,on){
+  if(z.shape==='polygon'&&z.polygon?.length>=3)return new kit.PolygonOverlay(z.polygon.map(p=>new kit.Coordinate(...p)),{style:style(color,on)})
+  if(z.center&&(z.radiusM||z.radius))return new kit.CircleOverlay(new kit.Coordinate(...z.center),z.radiusM||z.radius*1000,{style:style(color,on)})
+  return null
+ }
+ function drawZones(){
+  if(!map)return
+  if(zoneOverlays.length)map.removeOverlays(zoneOverlays)
+  zoneOverlays=[]
+  for(const z of data.zones){
+   if(editing?.id===z.id)continue
+   const o=shapeOverlay(z,z.color||'#7446ce',z.active!==false)
+   if(o){o.data={id:z.id};zoneOverlays.push(o)}
+  }
+  if(zoneOverlays.length)map.addOverlays(zoneOverlays)
+ }
+ function drawCouriers(){
+  if(!map)return
+  const seen=new Set()
+  for(const c of data.team.filter(x=>x.role==='courier'&&Array.isArray(x.location))){
+   seen.add(c.id)
+   const state=!c.available?'off':(c.load||0)>0?'busy':'free'
+   const color={free:'#71c400',busy:'#ff8a00',off:'#9ca3af'}[state]
+   const title=c.name+' · '+t({free:'זמין',busy:'במשלוח',off:'לא זמין'}[state],{free:'Available',busy:'On a job',off:'Unavailable'}[state])+(c.load?' · '+c.load:'')+(c.zone?' · '+c.zone:'')
+   const coord=new kit.Coordinate(...c.location),pin=courierPins.get(c.id)
+   if(pin){pin.coordinate=coord;pin.color=color;pin.title=title}
+   else{const n=new kit.MarkerAnnotation(coord,{title,color,glyphText:'🛵'});courierPins.set(c.id,n);map.addAnnotation(n)}
+  }
+  for(const [id,pin] of courierPins)if(!seen.has(id)){map.removeAnnotation(pin);courierPins.delete(id)}
+ }
+ function drawDraft(){
+  if(!map)return
+  if(draft.overlay)map.removeOverlay(draft.overlay)
+  if(draft.pins.length)map.removeAnnotations(draft.pins)
+  draft={overlay:null,pins:[]}
+  if(!editing)return
+  const color=editing.color||'#71c400'
+  if(editing.shape==='circle'&&editing.center){
+   const pin=new kit.MarkerAnnotation(new kit.Coordinate(...editing.center),{color,glyphText:'◎',draggable:true,title:t('מרכז','Center')})
+   pin.addEventListener('drag-end',()=>{editing.center=[+pin.coordinate.latitude.toFixed(6),+pin.coordinate.longitude.toFixed(6)];drawDraft();syncForm()})
+   draft.pins.push(pin)
+   draft.overlay=shapeOverlay({...editing,radiusM:editing.radiusM||1000},color,true)
+  }
+  if(editing.shape==='polygon'){
+   (editing.polygon||[]).forEach((p,i)=>{
+    const pin=new kit.MarkerAnnotation(new kit.Coordinate(...p),{color,glyphText:String(i+1),draggable:true})
+    pin.addEventListener('drag-end',()=>{editing.polygon[i]=[+pin.coordinate.latitude.toFixed(6),+pin.coordinate.longitude.toFixed(6)];drawDraft()})
+    draft.pins.push(pin)
+   })
+   if(editing.polygon?.length>=3)draft.overlay=shapeOverlay(editing,color,true)
+   else if(editing.polygon?.length===2)draft.overlay=new kit.PolylineOverlay(editing.polygon.map(p=>new kit.Coordinate(...p)),{style:new kit.Style({strokeColor:color,lineWidth:3})})
+  }
+  if(draft.overlay)map.addOverlay(draft.overlay)
+  if(draft.pins.length)map.addAnnotations(draft.pins)
+ }
+ function frame(){
+  if(!map||framed)return
+  const items=[...zoneOverlays,...courierPins.values()]
+  if(items.length){map.showItems(items,{animate:false,padding:new kit.Padding(40,40,40,40)});framed=true}
+ }
+ function hintText(){
+  if(!editing){hint.textContent=t('בחרו אזור לעריכה, או צרו אזור חדש. הקישו על המפה כדי לסמן.','Pick a zone to edit or create a new one. Tap the map to mark it.');return}
+  hint.textContent=editing.shape==='circle'
+   ?t('הקישו על המפה כדי לקבוע את מרכז האזור (אפשר לגרור), וקבעו רדיוס בק״מ.','Tap the map to set the zone center (drag to move) and set the radius in km.')
+   :t('הקישו על המפה כדי להוסיף נקודות לגבול האזור (3–64). אפשר לגרור כל נקודה.','Tap the map to add boundary points (3–64). Drag any point to adjust.')
+ }
+ // ---- list of zones
+ function drawList(){
+  list.replaceChildren()
+  if(!data.zones.length)h('p',list,t('עדיין אין אזורים. צרו אזור עגול או ציירו מצולע על המפה.','No zones yet. Create a circle or draw a polygon on the map.'))
+  for(const z of data.zones){
+   const row=h('article',list,null,'zmRow'+(z.active===false?' zmOff':''))
+   const dot=h('i',row,null,'zmDot');dot.style.background=z.color||'#7446ce'
+   const txt=h('div',row,null,'zmTxt')
+   h('b',txt,(z.label||z.name)+(z.label?' ('+z.name+')':''))
+   const money=v=>'₪'+(v/100).toFixed(2)
+   const price=[z.base!=null?t('בסיס ','Base ')+money(z.base):'',z.rate!=null?money(z.rate)+t(' לק״מ',' per km'):'',z.extra?t('תוספת ','Surcharge ')+money(z.extra):''].filter(Boolean).join(' · ')||t('מחיר החברה','Company price')
+   h('small',txt,(z.shape==='polygon'?t('מצולע','Polygon')+' · '+(z.polygon?.length||0)+t(' נקודות',' points'):t('עגול','Circle')+' · '+((z.radiusM||z.radius*1000)/1000).toFixed(1)+t(' ק״מ',' km'))+' · '+price)
+   const links=[(z.businesses||[]).length?(z.businesses.length+t(' מסעדות',' restaurants')):'',(z.couriers||[]).length?(z.couriers.length+t(' שליחים',' couriers')):''].filter(Boolean).join(' · ')
+   if(links)h('small',txt,links)
+   if(z.active===false)h('small',txt,t('מושבת','Disabled'))
+   const act=h('div',row,null,'zmAct')
+   const e=h('button',act,t('עריכה','Edit'),'zmBtn');e.type='button';e.onclick=()=>startEdit(structuredClone(z))
+   const d=h('button',act,t('מחיקה','Delete'),'zmBtn zmDanger');d.type='button'
+   d.onclick=async()=>{if(!confirm(t('למחוק את האזור "','Delete zone "')+(z.label||z.name)+'"?'))return;await inst.opts.act('zoneDelete',{id:z.id})}
+  }
+ }
+ // ---- editor form
+ let fields={}
+ function startEdit(z){
+  editing={color:COLORS[data.zones.length%COLORS.length],active:true,businesses:[],couriers:[],...z}
+  if(editing.shape==='circle'&&!editing.radiusM)editing.radiusM=(editing.radius||2)*1000
+  buildForm();hintText();ensureMap().then(()=>{drawZones();drawDraft();
+   if(draft.overlay)map.showItems([draft.overlay],{animate:true,padding:new kit.Padding(40,40,40,40)})}).catch(()=>{})
+  // Keep the map on screen while drawing (the form opens below it).
+  canvas.scrollIntoView({block:'nearest'})
+ }
+ function stopEdit(){editing=null;form.hidden=true;hintText();drawDraft();drawZones()}
+ function buildForm(){
+  form.replaceChildren();form.hidden=false;fields={}
+  h('h4',form,editing.id?t('עריכת אזור','Edit zone'):t('אזור חדש','New zone'))
+  const g=h('div',form,null,'grid')
+  const field=(k,he,en,type='text',v='')=>{const l=h('label',g,t(he,en));const i=h('input',l);i.type=type;i.value=v??'';i.name='zone-'+k;fields[k]=i;return i}
+  field('name','שם האזור (מזהה)','Zone name (ID)','text',editing.name||'')
+  field('label','שם לתצוגה','Display name','text',editing.label||'')
+  const col=field('color','צבע','Color','color',editing.color);col.oninput=()=>{editing.color=col.value;drawDraft()}
+  const here=h('button',form,editing.shape==='circle'?t('⊕ קביעת המרכז במרכז המפה','⊕ Set center at map center'):t('⊕ הוספת נקודה במרכז המפה','⊕ Add point at map center'),'zmBtn');here.type='button'
+  here.onclick=()=>{if(map)mark(map.center)}
+  if(editing.shape==='circle'){
+   const r=field('radius','רדיוס (ק״מ)','Radius (km)','number',(editing.radiusM/1000).toFixed(1));r.step='0.1';r.min='0.2';r.max='100'
+   r.oninput=()=>{const v=+r.value;if(v>=.2&&v<=100){editing.radiusM=Math.round(v*1000);drawDraft()}}
+   fields.center=h('small',form,'')
+  }else{
+   fields.points=h('small',form,'')
+   const row=h('div',form,null,'zmTools')
+   const u=h('button',row,t('ביטול נקודה אחרונה','Undo last point'),'zmBtn');u.type='button';u.onclick=()=>{editing.polygon=(editing.polygon||[]).slice(0,-1);drawDraft();syncForm()}
+   const c=h('button',row,t('ניקוי הגבול','Clear boundary'),'zmBtn');c.type='button';c.onclick=()=>{editing.polygon=[];drawDraft();syncForm()}
+  }
+  const money=v=>v==null?'':(v/100).toFixed(2)
+  const base=field('base','מחיר בסיס לאזור ₪ (ריק = מחיר החברה)','Zone base price ₪ (empty = company price)','number',money(editing.base));base.step='0.5';base.min='0'
+  const rate=field('rate','מחיר לק״מ ₪ (ריק = מחיר החברה)','Price per km ₪ (empty = company price)','number',money(editing.rate));rate.step='0.1';rate.min='0'
+  const extra=field('extra','תוספת קבועה לאזור ₪','Fixed zone surcharge ₪','number',money(editing.extra||0));extra.step='0.5';extra.min='0'
+  const minimum=field('minOrder','מינימום הזמנה למשלוח מהתפריט ₪','Minimum menu delivery subtotal ₪','number',money(editing.minOrder||0));minimum.step='0.01';minimum.min='0';minimum.max='5000'
+  const actL=h('label',form,null,'zmCheck');const act=h('input',actL);act.type='checkbox';act.checked=editing.active!==false;h('span',actL,' '+t('אזור פעיל','Zone active'));fields.active=act
+  const pick=(title,role,key)=>{
+   const people=data.team.filter(x=>x.role===role)
+   const box=h('fieldset',form,null,'zmPick');h('legend',box,title)
+   if(!people.length){h('small',box,t('אין עדיין בחברה','None in the company yet'));return}
+   h('small',box,role==='business'?t('מסעדה מסומנת תשלח משלוחים רק לאזורים שלה. ללא סימון: כל האזורים.','A ticked restaurant delivers only into its zones. None ticked: all zones.')
+    :t('שליח מסומן יוכל לפתוח משמרת רק באזורים שלו. ללא סימון: כל האזורים.','A ticked courier can start shifts only in their zones. None ticked: all zones.'))
+   for(const m of people){const l=h('label',box,null,'zmCheck');const i=h('input',l);i.type='checkbox';i.value=m.id;i.checked=(editing[key]||[]).includes(m.id);i.dataset.k=key;h('span',l,' '+m.name)}
+  }
+  pick(t('מסעדות שמשלחות לאזור','Restaurants delivering into this zone'),'business','businesses')
+  pick(t('שליחים שעובדים באזור','Couriers working in this zone'),'courier','couriers')
+  const err=h('p',form,'','zmErr')
+  const row=h('div',form,null,'zmTools')
+  const save=h('button',row,t('שמירת האזור','Save zone'),'zmBtn zmMain');save.type='button'
+  const cancel=h('button',row,t('ביטול','Cancel'),'zmBtn');cancel.type='button';cancel.onclick=stopEdit
+  save.onclick=async()=>{
+   err.textContent=''
+   const num=(i,opt)=>i.value===''?(opt?null:0):Math.round(+i.value*100)
+   const name=fields.name.value.trim()
+   if(!name){err.textContent=t('חסר שם לאזור','Zone name is missing');return}
+   if(editing.shape==='circle'&&!editing.center){err.textContent=t('הקישו על המפה כדי לקבוע מרכז','Tap the map to set the center');return}
+   if(editing.shape==='polygon'&&(editing.polygon||[]).length<3){err.textContent=t('נדרשות לפחות 3 נקודות','At least 3 points are needed');return}
+   const ticked=k=>[...form.querySelectorAll('input[data-k='+k+']:checked')].map(i=>i.value)
+   const payload={id:editing.id||'',zone:name,label:fields.label.value.trim(),color:editing.color,shape:editing.shape,
+    ...(editing.shape==='circle'?{center:editing.center,radiusM:editing.radiusM}:{polygon:editing.polygon}),
+    base:num(fields.base,true),rate:num(fields.rate,true),extra:num(fields.extra),minOrder:num(fields.minOrder),active:fields.active.checked,
+    businesses:ticked('businesses'),couriers:ticked('couriers')}
+   save.disabled=true
+   try{await inst.opts.act('zonePolicy',payload);status.textContent=t('האזור נשמר ✓','Zone saved ✓');stopEdit()}
+   catch(e){err.textContent=inst.opts.errorText(e)}
+   finally{save.disabled=false}
+  }
+  syncForm()
+ }
+ function syncForm(){
+  if(!editing)return
+  if(fields.center)fields.center.textContent=editing.center?t('מרכז: ','Center: ')+editing.center.map(x=>x.toFixed(5)).join(', '):t('טרם נבחר מרכז: הקישו על המפה','No center yet: tap the map')
+  if(fields.points)fields.points.textContent=t('נקודות: ','Points: ')+(editing.polygon||[]).length+' / 64'
+ }
+ hintText()
+ return {root,opts,async update(b){
+  data={zones:b.zones||[],team:b.team||[]}
+  covSel.value=b.coverage||'warn'
+  drawList()
+  try{await ensureMap();drawZones();drawCouriers();drawDraft();frame()}
+  catch{status.textContent=t('טעינת Apple Maps נכשלה','Apple Maps failed to load')}
+ }}
+}
+
+// Delivery-company money and time tools, built on real server data:
+// cash held by couriers, courier bonuses/deductions, shift attendance, and time-of-day pricing rules.
+function crewPanels(root,b,x){
+ const {lang,act,panel,el,money,time}=x,t=(he,en)=>lang==='en'?en:he
+ const manager=b.me.role==='manager',couriers=b.team.filter(c=>c.role==='courier')
+ const name=id=>couriers.find(c=>c.id===id)?.name||(id===b.uid?b.me.name:id.slice(0,6))
+ const sel=(parent,label,opts,value='')=>{const l=el(parent,'label',label);const s=el(l,'select');for(const [v,txt] of opts){const o=el(s,'option',txt);o.value=v}if(value)s.value=value;return s}
+ const inp=(parent,label,type='text',value='')=>{const l=el(parent,'label',label);const i=el(l,'input');i.type=type;i.value=value;return i}
+ const go=(parent,label,fn,cls='')=>{const btn=el(parent,'button',label,cls);btn.type='button'
+  btn.onclick=async()=>{btn.disabled=true;try{await fn()}catch(e){x.error(e)}finally{btn.disabled=false}};return btn}
+
+ // 1. Cash held by couriers: cash collected on delivered orders that are not settled yet.
+ if(manager){
+  const held=new Map()
+  for(const o of b.orders)if(o.org&&o.status==='delivered'&&!o.settled&&o.courier&&(o.cash||o.foodCash)){
+   const v=held.get(o.courier)||{cash:0,food:0,n:0};v.cash+=o.cash||0;v.food+=o.foodCash||0;v.n++;held.set(o.courier,v)}
+  const total=[...held.values()].reduce((n,v)=>n+v.cash+v.food,0)
+  const box=panel(root,t('מזומן אצל שליחים','Cash held by couriers')+' · '+money(total),true)
+  el(box,'p',t('מזומן שנגבה במשלוחים שנמסרו ועדיין לא הוסדרו. הסדרת משלוח (בדוח ההסדרים) מאפסת אותו.','Cash collected on delivered orders that are not settled yet. Settling an order clears it.'),'muted')
+  if(!held.size)el(box,'p',t('אין מזומן פתוח','No open cash'))
+  for(const [id,v] of [...held].sort((a,c)=>c[1].cash+c[1].food-a[1].cash-a[1].food)){
+   const row=el(box,'article')
+   el(row,'b',name(id)+' · '+money(v.cash+v.food))
+   el(row,'p',t('דמי משלוח במזומן: ','Delivery fees in cash: ')+money(v.cash)+(v.food?' · '+t('תשלום על אוכל: ','Food payment: ')+money(v.food):'')+' · '+v.n+t(' משלוחים',' deliveries'))
+  }
+ }
+
+ // 2. Bonuses and deductions.
+ const adj=b.adjustments||[]
+ if(manager||adj.length){
+  const sum=adj.filter(a=>!a.settled).reduce((n,a)=>n+a.amount,0)
+  const box=panel(root,t('בונוסים וניכויים','Bonuses and deductions')+' · '+(sum<0?'-':'')+money(Math.abs(sum)),true)
+  if(manager&&couriers.length){
+   const g=el(box,'div','','grid')
+   const who=sel(g,t('שליח','Courier'),couriers.map(c=>[c.id,c.name]))
+   const kind=sel(g,t('סוג','Type'),[['bonus',t('בונוס (+)','Bonus (+)')],['deduct',t('ניכוי (−)','Deduction (−)')]])
+   const amount=inp(g,t('סכום ₪','Amount ₪'),'number');amount.min='0.5';amount.step='0.5';amount.name='adjAmount'
+   const reason=inp(g,t('סיבה','Reason'));reason.maxLength=80;reason.name='adjReason'
+   go(box,t('הוספה','Add'),async()=>{
+    const v=Math.round(+amount.value*100);if(!(v>0))throw Error('Invalid amount')
+    await act('payAdjust',{courier:who.value,amount:kind.value==='bonus'?v:-v,reason:reason.value.trim()||'-'})
+   })
+  }
+  for(const a of adj){
+   const row=el(box,'article')
+   el(row,'b',(a.amount>0?'+':'−')+money(Math.abs(a.amount))+' · '+(manager?name(a.courier)+' · ':'')+a.reason)
+   el(row,'p',time(a.at)+(a.settled?' · ✓ '+t('שולם','Paid')+' '+time(a.settled.at):' · '+t('פתוח','Open')))
+   if(manager&&!a.settled){
+    go(row,t('סימון כשולם','Mark as paid'),()=>act('payAdjust',{settle:a.id,reference:'-'}))
+    go(row,t('ביטול','Remove'),()=>act('payAdjust',{remove:a.id}),'zmBtn')
+   }
+  }
+ }
+
+ // 3. Attendance: hours on shift per courier, from real shift start/end times.
+ const shifts=b.shifts||[]
+ if(shifts.length){
+  const box=panel(root,t('נוכחות ושעות משמרת','Attendance and shift hours'),true)
+  const day=n=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Jerusalem'}).format(new Date(n))
+  const today=day(Date.now()),weekStart=day(Date.now()-6*86400000)
+  const per=new Map(),now=b.serverTime||Date.now()
+  for(const s of shifts){
+   const end=s.end||now,ms=Math.max(0,end-s.start),d=day(s.start),v=per.get(s.courier)||{today:0,week:0,month:0,count:0,open:false}
+   if(d===today)v.today+=ms
+   if(d>=weekStart)v.week+=ms
+   if(d.slice(0,7)===today.slice(0,7))v.month+=ms
+   v.count++;if(!s.end)v.open=true;per.set(s.courier,v)
+  }
+  const hrs=ms=>(ms/3600000).toFixed(1)+t(' ש׳',' h')
+  const table=el(box,'table','','crewTable'),head=el(table,'tr')
+  for(const h of [t('שליח','Courier'),t('היום','Today'),t('7 ימים','7 days'),t('החודש','This month'),t('משמרות','Shifts')])el(head,'th',h)
+  for(const [id,v] of per){
+   const r=el(table,'tr')
+   el(r,'td',name(id)+(v.open?' ●':''));el(r,'td',hrs(v.today));el(r,'td',hrs(v.week));el(r,'td',hrs(v.month));el(r,'td',String(v.count))
+  }
+  el(box,'p',t('● = במשמרת עכשיו. השעות מחושבות משעות הפתיחה והסגירה של המשמרות בפועל.','● = on shift now. Hours come from the actual shift start and end times.'),'muted')
+ }
+
+ // 6. Courier performance over the last 7 days, from real delivered orders.
+ if(manager){
+  const since=(b.serverTime||Date.now())-7*86400000,per=new Map()
+  for(const o of b.orders)if(o.org&&o.courier&&o.status==='delivered'&&o.delivered>=since){
+   const v=per.get(o.courier)||{n:0,mins:0,timed:0,onTime:0,rated:0,stars:0,cancel:0}
+   v.n++
+   if(o.assigned){v.mins+=(o.delivered-o.assigned)/60000;v.timed++}
+   if(o.eta&&o.delivered<=o.created+o.eta*60000)v.onTime++
+   if(o.rating){v.rated++;v.stars+=o.rating}
+   per.set(o.courier,v)
+  }
+  if(per.size){
+   const box=panel(root,t('ביצועי שליחים · 7 ימים','Courier performance · 7 days'),true)
+   const table=el(box,'table','','crewTable'),head=el(table,'tr')
+   for(const h of [t('שליח','Courier'),t('משלוחים','Deliveries'),t('זמן ממוצע','Avg time'),t('בזמן','On time'),t('דירוג','Rating')])el(head,'th',h)
+   for(const [id,v] of [...per].sort((a,c)=>c[1].n-a[1].n)){
+    const r=el(table,'tr')
+    el(r,'td',name(id));el(r,'td',String(v.n))
+    el(r,'td',v.timed?Math.round(v.mins/v.timed)+t(' דק׳',' min'):'–')
+    el(r,'td',Math.round(100*v.onTime/v.n)+'%')
+    el(r,'td',v.rated?(v.stars/v.rated).toFixed(1)+' ★ ('+v.rated+')':'–')
+   }
+   el(box,'p',t('זמן ממוצע: מהשיבוץ ועד המסירה. "בזמן": נמסר עד זמן ההגעה שהוצג למסעדה.','Avg time: from assignment to delivery. "On time": delivered by the ETA shown to the restaurant.'),'muted')
+  }
+ }
+
+ // 5. Stop order per courier (manager): move stops up/down, save, or return to the automatic order.
+ if(manager&&b.courierStops&&Object.keys(b.courierStops).length){
+  const box=panel(root,t('סדר עצירות לשליחים','Courier stop order')+' · '+Object.keys(b.courierStops).length,true)
+  el(box,'p',t('שליח עם כמה משלוחים מקבל סדר מחושב אוטומטית. אפשר לשנות אותו כאן; איסוף תמיד לפני המסירה.','A courier with several deliveries gets an automatic order. You can change it here; pickup always comes before drop-off.'),'muted')
+  for(const [cid,stops] of Object.entries(b.courierStops)){
+   const art=el(box,'article');el(art,'b',name(cid)+(stops[0]?.manual?' · '+t('סדר ידני','Manual order'):' · '+t('סדר אוטומטי','Automatic order')))
+   const order=stops.map(s=>({...s,key:s.id+(s.picking?':p':':d')}))
+   const ol=el(art,'ol','','stopList')
+   const draw=()=>{ol.replaceChildren();order.forEach((s,i)=>{
+    const li=el(ol,'li');el(li,'span',(s.picking?t('איסוף','Pickup'):t('מסירה','Drop-off'))+' · #'+s.id.slice(0,6)+' · '+s.address)
+    const up=el(li,'button','↑','zmBtn');up.type='button';up.disabled=i===0;up.setAttribute('aria-label',t('למעלה','Up'))
+    const dn=el(li,'button','↓','zmBtn');dn.type='button';dn.disabled=i===order.length-1;dn.setAttribute('aria-label',t('למטה','Down'))
+    up.onclick=()=>{[order[i-1],order[i]]=[order[i],order[i-1]];draw()};dn.onclick=()=>{[order[i+1],order[i]]=[order[i],order[i+1]];draw()}
+   })}
+   draw()
+   go(art,t('שמירת הסדר','Save order'),()=>act('stopOrder',{courier:cid,order:order.map(s=>s.key)}))
+   if(stops[0]?.manual)go(art,t('חזרה לסדר אוטומטי','Back to automatic'),()=>act('stopOrder',{courier:cid,order:null}),'zmBtn')
+  }
+ }
+
+ // 4. Time-of-day pricing (manager).
+ if(manager){
+  const rules=structuredClone(b.timeRules||[])
+  const box=panel(root,t('תמחור לפי שעות וימים','Pricing by hours and days')+' · '+rules.length,true)
+  el(box,'p',t('תוספת למחיר המשלוח בשעות מסוימות (למשל לילה או שישי בערב). חלה לפי שעון ישראל בזמן האיסוף.','A surcharge on the delivery price at certain hours (e.g. nights or Friday evening). Applies by Israel time at pickup.'),'muted')
+  const days=lang==='en'?['Sun','Mon','Tue','Wed','Thu','Fri','Sat']:['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳']
+  const hm=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0')
+  const list=el(box,'div')
+  const draw=()=>{
+   list.replaceChildren()
+   rules.forEach((r,i)=>{
+    const row=el(list,'article')
+    el(row,'b',r.label+' · '+r.days.map(d=>days[d]).join(' ')+' · '+hm(r.from)+'–'+hm(r.to))
+    el(row,'p',[r.extra?'+'+money(r.extra):'',r.percent?'+'+r.percent+'%':''].filter(Boolean).join(' '))
+    go(row,t('הסרה','Remove'),async()=>{rules.splice(i,1);await act('timePricing',{rules})},'zmBtn')
+   })
+  }
+  draw()
+  if(rules.length<8){
+   const g=el(box,'div','','grid')
+   const label=inp(g,t('שם הכלל','Rule name'),'text',t('לילה','Night'));label.maxLength=40;label.name='trLabel'
+   const from=inp(g,t('משעה','From'),'time','22:00');from.name='trFrom'
+   const to=inp(g,t('עד שעה','Until'),'time','06:00');to.name='trTo'
+   const extra=inp(g,t('תוספת ₪','Surcharge ₪'),'number','5');extra.min='0';extra.step='0.5';extra.name='trExtra'
+   const pct=inp(g,t('תוספת %','Surcharge %'),'number','0');pct.min='0';pct.max='100';pct.name='trPercent'
+   const dayBox=el(box,'div','','zmTools'),ticks=days.map((d,i)=>{const l=el(dayBox,'label',null,'zmCheck');const c=el(l,'input');c.type='checkbox';c.checked=true;c.value=i;el(l,'span',' '+d);return c})
+   const mins=v=>{const [h,m]=v.split(':').map(Number);return h*60+m}
+   go(box,t('הוספת כלל','Add rule'),async()=>{
+    let f=mins(from.value),u=mins(to.value);if(u===0)u=1440
+    rules.push({label:label.value.trim()||'-',days:ticks.filter(c=>c.checked).map(c=>+c.value),from:f,to:u,extra:Math.round(+extra.value*100),percent:+pct.value||0})
+    await act('timePricing',{rules})
+   })
+  }
+ }
+}
+
+// Recipient signature pad for proof of delivery. Kept per order across re-renders (the screen redraws on live updates).
+const pads=new Map()
+function signaturePad(id,lang){
+ if(pads.has(id))return pads.get(id)
+ const t=(he,en)=>lang==='en'?en:he
+ const box=document.createElement('div');box.className='sigBox'
+ const label=document.createElement('p');label.textContent=t('חתימת המקבל (באצבע)','Recipient signature (finger)');box.append(label)
+ const c=document.createElement('canvas');c.width=600;c.height=220;c.className='sigPad';c.setAttribute('aria-label',t('אזור חתימה','Signature area'));box.append(c)
+ const clear=document.createElement('button');clear.type='button';clear.className='zmBtn';clear.textContent=t('ניקוי חתימה','Clear signature');box.append(clear)
+ const g=c.getContext('2d');g.lineWidth=4;g.lineCap='round';g.lineJoin='round';g.strokeStyle='#111'
+ const paper=()=>{g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height)};paper()
+ let drawing=false,ink=0,last=null
+ const at=e=>{const r=c.getBoundingClientRect();return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]}
+ c.style.touchAction='none'
+ c.addEventListener('pointerdown',e=>{drawing=true;last=at(e);c.setPointerCapture(e.pointerId)})
+ c.addEventListener('pointermove',e=>{if(!drawing)return;const p=at(e);g.beginPath();g.moveTo(...last);g.lineTo(...p);g.stroke();ink+=Math.hypot(p[0]-last[0],p[1]-last[1]);last=p})
+ const stop=()=>{drawing=false};c.addEventListener('pointerup',stop);c.addEventListener('pointercancel',stop)
+ clear.onclick=()=>{paper();ink=0}
+ // A signature needs some real ink (not a single tap).
+ const pad={box,value:()=>ink>=60?c.toDataURL('image/png'):undefined,done:()=>pads.delete(id)}
+ pads.set(id,pad);return pad
+}
+
 // Keep only the current tab's drafts in memory, scoped by account.
 const shopDrafts=new Map()
 function shop(parent,b,lang,act){
@@ -2079,7 +3268,7 @@ function shop(parent,b,lang,act){
 const POS_L={
  title:['חיבור לקופה','POS connection'],
  intro:['קבלת הזמנות משלוח אוטומטית מהקופה או מערוץ הזמנות. כל הזמנה נכנסת לשיבוץ לפי הגדרות חברת המשלוחים.','Receive delivery orders automatically from your POS or ordering channel. Each order is dispatched by your delivery company settings.'],
- provider:['ספק','Provider'],name:['שם החיבור','Connection name'],branch:['סניף','Branch'],callback:['כתובת עדכוני סטטוס (https, לא חובה)','Status callback URL (https, optional)'],
+ provider:['ספק','Provider'],name:['שם החיבור','Connection name'],branch:['סניף','Branch'],callback:['כתובת HTTPS מאושרת לעדכוני סטטוס (לא חובה)','Approved HTTPS status callback URL (optional)'],
  add:['הוספת חיבור','Add connection'],test:['בדיקת חיבור','Test connection'],simulate:['שליחת הזמנת בדיקה מהמדמה','Send test order from simulator'],
  rotate:['החלפת מפתח','Rotate secret'],remove:['מחיקה','Remove'],disable:['השבתה','Disable'],enable:['הפעלה','Enable'],
  endpoint:['כתובת קבלת הזמנות','Order endpoint'],secret:['מפתח חתימה — מוצג פעם אחת בלבד. שמרו אותו בקופה.','Signing secret — shown once. Store it in the POS.'],
@@ -2339,6 +3528,9 @@ function siteSections(host,{lang,api,onLogin}){
 
 
 
+
+
+
 const $=s=>document.querySelector(s),root=$('#app'),notice=$('#notice'),exit=$('#exit')
 const lang=localStorage.language==='en'?'en':'he',idx=['ar','he','en'].indexOf(lang)
 document.documentElement.lang=lang
@@ -2362,10 +3554,14 @@ function el(parent,tag,text='',cls=''){
  const e=document.createElement(tag);e.textContent=text;e.className=cls;parent.append(e);return e
 }
 const div=(p,c='')=>el(p,'div','',c),heading=(p,k)=>el(p,'h2',t(k)),line=(p,x)=>el(p,'p',x)
+// Folding panels keep their open/closed state across re-renders (the screen redraws after every action and live update).
+const openPanels=new Set()
 function panel(p,title,fold=false){
- const x=el(p,fold?'details':'section');el(x,fold?'summary':'h2',t(title));return x
+ const x=el(p,fold?'details':'section');el(x,fold?'summary':'h2',t(title))
+ if(fold){x.dataset.panel=title;x.open=openPanels.has(title);x.addEventListener('toggle',()=>{if(x.open)openPanels.add(title);else openPanels.delete(title)})}
+ return x
 }
-function error(e){const key=e.message==='Verify email'?'verify':e.message;notice.textContent=t(labels[key]?key:'requestError')}
+function error(e){const key=e.message==='Verify email'?'verify':typeof GeolocationPositionError!=='undefined'&&e instanceof GeolocationPositionError||/location/i.test(e?.message||'')&&!labels[e.message]?'locationPermission':e.message;notice.textContent=t(labels[key]?key:'requestError')}
 function button(p,k,fn){
  const b=el(p,'button',t(k));b.dataset.action=k
  b.onclick=async()=>{b.disabled=true;notice.textContent='';try{await fn()}catch(e){error(e)}finally{b.disabled=false}}
@@ -2373,7 +3569,14 @@ function button(p,k,fn){
 }
 function input(p,k,v='',type='text'){
  // Real (pilot) accounts need 10+ characters with a letter and a digit (server: passwordOK).
- const l=el(p,'label',k==='password'&&type==='password'&&pilot?tr('','סיסמה · 10 תווים לפחות, אות וספרה','Password · 10+ characters, a letter and a digit'):t(k)),i=el(l,'input');i.type=type;i.name=k;i.value=v;return i
+ const l=el(p,'label',k==='password'&&type==='password'&&pilot?tr('','סיסמה · 10 תווים לפחות, אות וספרה','Password · 10+ characters, a letter and a digit'):t(k)),i=el(l,'input');i.type=type;i.name=k;i.value=v
+ // Phone keyboards must not capitalise, autocorrect or add spaces to sign-in fields; password managers get the right hints.
+ if(k==='email'||type==='password'){i.autocapitalize='none';i.setAttribute('autocorrect','off');i.spellcheck=false;i.autocomplete=k==='email'?'username':k==='current'||k==='password'&&!l.closest('[data-signup]')?'current-password':'new-password'}
+ if(type==='password'){
+  const eye=el(l,'button',tr('','הצגה','Show'));eye.type='button';eye.className='showPw'
+  eye.onclick=()=>{const on=i.type==='password';i.type=on?'text':'password';eye.textContent=on?tr('','הסתרה','Hide'):tr('','הצגה','Show')}
+ }
+ return i
 }
 function check(p,k,v=false){const i=input(p,k,'','checkbox');i.checked=v;return i}
 function select(p,k,values,v){
@@ -2425,13 +3628,20 @@ function mapProvider(parent,id,couriers,orders){
  appleMap(host,points,id==='team'?null:orders[0],lang)
 }
 function closeUnusedMaps(){
+ pruneLiveMaps()
  for(const [id,host] of mapHosts)if(!host.isConnected){
   appleMap(host,[],null,lang)
   mapHosts.delete(id)
  }
 }
 function showRoute(parent,o){
- tracking(parent,o,lang)
+ const live=liveMap('job-'+o.id,lang)
+ if(live){
+  parent.append(live.box)
+  live.update({points:[{key:'p',at:o.from,kind:'pickup',glyph:'A',title:t('pickup')},{key:'d',at:o.to,kind:'drop',glyph:'B',title:t('dropoff')},
+   ...(o.gps?.location?[{key:'c',at:o.gps.location,kind:'courier',glyph:'🛵',title:t('courier')}]:[])],route:{from:o.from,to:o.to}})
+  live.onfail=()=>{if(live.box.isConnected){const slot=document.createElement('div');live.box.replaceWith(slot);tracking(slot,o,lang)}}
+ }else tracking(parent,o,lang)
  const couriers=o.gps?[{name:t('courier'),location:o.gps.location}]:[]
  mapProvider(parent,'job-'+o.id,couriers,[o])
  const link=el(parent,'a',t('nav')+' · Apple Maps ↗')
@@ -2454,7 +3664,7 @@ function drawAudience(b){
  const step=last?.settled?'paidDemo':last?.status==='assigned'&&last.accepted?'accepted':last?.status||'awaitingOrder'
  const status=el(box,'h2',(last?'#'+last.id.slice(0,6)+' · ':'')+t(step))
  status.setAttribute('aria-live','polite')
- fleetMap(box,b.team.filter(c=>c.role==='courier'),active,lang)
+ fleetMap(box,b.team.filter(c=>c.role==='courier'),active,lang,liveMap('projector',lang))
 }
 const roleNames=[['manager',t('manager')],['business',t('business')],['driver',t('courier')+' · '+t('fleet')+' 01'],['driver2',t('courier')+' · '+t('fleet')+' 02'],['customer',t('customer')],['independent',t('courier')+' · '+t('market')],['admin',t('admin')]]
 const stage=div($('#mode'),'stage')
@@ -2622,9 +3832,11 @@ function login(){
   const s=panel(right,'signup')
   line(s,tr('','יצירת חשבון באמצעות הזמנה מחברת המשלוחים. סיסמה: לפחות 10 תווים עם אות ומספר.','Create your account from your delivery company invite. Password: 10+ characters with a letter and a digit.'))
   const n=input(s,'name'),e=input(s,'email','','email'),pw=input(s,'password','','password')
-  const terms=check(s,'acceptTerms');legalLinks(div(s,'legalLinks'),['terms','privacy','location'])
+  const fleet=new URLSearchParams(location.hash.slice(1)).get('fleet')==='1'
+  const terms=check(s,'acceptTerms');legalLinks(div(s,'legalLinks'),fleet?['terms','privacy','fleet-terms']:['terms','privacy','location'])
+  const fleetTerms=fleet&&check(s,tr('','קראתי ואישרתי את הסכם חברות המשלוחים','I accept the delivery company agreement'))
   button(s,'signup',async()=>{
-   await api('signupInvite',{code:invite,name:n.value,email:e.value,password:pw.value,terms:terms.checked})
+   await api('signupInvite',{code:invite,name:n.value,email:e.value,password:pw.value,terms:terms.checked,fleetTerms:!!fleetTerms?.checked})
    history.replaceState(null,'',location.pathname);await refresh()
   })
  }
@@ -2643,12 +3855,67 @@ function register(){
  const f=panel(root,'signup'),name=input(f,'name'),role=select(f,'role',['customer','business','courier','manager'])
  button(f,'save',()=>act('register',{name:name.value,role:role.value}))
 }
+// Shrink a camera photo to a JPEG under ~500 KB before upload (delivery proof).
+// Menu photos: smaller than delivery photos (max 640 px, under ~200 KB).
+async function smallJpeg(file){
+ const bmp=await createImageBitmap(file),k=Math.min(1,640/Math.max(bmp.width,bmp.height))
+ const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k)
+ c.getContext('2d').drawImage(bmp,0,0,c.width,c.height)
+ for(const q of [0.8,0.65,0.5,0.35]){const url=c.toDataURL('image/jpeg',q);if(url.length<270000)return url}
+ throw Error('Invalid photo')
+}
+async function jpeg(file){
+ const bmp=await createImageBitmap(file),k=Math.min(1,1280/Math.max(bmp.width,bmp.height))
+ const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k)
+ c.getContext('2d').drawImage(bmp,0,0,c.width,c.height)
+ for(const q of [0.8,0.6,0.45]){const url=c.toDataURL('image/jpeg',q);if(url.length<650000)return url}
+ throw Error('Invalid photo')
+}
+function btn(p,k,he,en,fn){const x=button(p,k,fn);x.textContent=tr('',he,en);return x}
+const day=ms=>ms?new Date(ms).toISOString().slice(0,10):''
+const dayMs=v=>v?Date.parse(v+'T23:59:59+02:00'):null
+function storeStatus(p,b){
+ const f=panel(p,'storeStatus'),open=!b.me.closed
+ line(f,open?t('storeOpen'):t('storeClosed'))
+ button(f,open?'pauseOrders':'resumeOrders',()=>act('storeStatus',{open:!open}))
+}
 function company(p,b){
  const f=panel(p,'team',true),role=select(f,'role',['business','courier'])
  // Contractor setting: how many active deliveries one courier may carry (batching).
  const lim=div(f,'row'),maxJobs=el(lim,'select');maxJobs.name='maxJobs'
  for(const n of [1,2,3,4]){const o=el(maxJobs,'option',tr('',n+' משלוחים לשליח במקביל',n+' deliveries per courier'));o.value=n;o.selected=n===(b.maxJobs||2)}
  button(lim,'saveLimits',()=>act('fleetLimits',{maxJobs:+maxJobs.value})).textContent=tr('','שמירה','Save')
+ // Operating rules: courier reply window, decline lock, drop-off radius, photo proof.
+ const r=b.rules||{},rules=div(f,'row')
+ const reply=select(rules,'replyWindow',[30,60,90,120,180,300,600].map(n=>[n,n+' '+tr('','שניות','sec')]),String(r.reply||120))
+ const radius=select(rules,'dropRadius',[0,100,200,300,500,1000].map(n=>[n,n?n+' '+tr('','מ׳','m'):tr('','ללא','None')]),String(r.radius||0))
+ const noDecline=check(rules,'noDecline',!!r.noDecline),photo=check(rules,'photoProof',!!r.photo),signature=check(rules,'signatureProof',!!r.signature),managerShifts=check(rules,'managerShifts',!!r.managerShifts)
+ button(rules,'saveRules',()=>act('fleetRules',{reply:+reply.value,radius:+radius.value,noDecline:noDecline.checked,photo:photo.checked,signature:signature.checked,managerShifts:managerShifts.checked})).textContent=tr('','שמירה','Save')
+ // Workload mode: extra minutes and surcharge for busy/peak periods.
+ const w=b.workload||{mode:'normal'},wl=div(f,'row')
+ const mode=select(wl,tr('','מצב עומס','Workload mode'),[['normal',tr('','רגיל','Normal')],['busy',tr('','עמוס','Busy')],['peak',tr('','שיא','Peak')]],w.mode)
+ const bm=input(wl,tr('','עמוס: דקות נוספות','Busy: extra minutes'),w.busy?.minutes??10,'number'),bs=input(wl,tr('','עמוס: תוספת %','Busy: surcharge %'),w.busy?.surcharge??0,'number')
+ const pm=input(wl,tr('','שיא: דקות נוספות','Peak: extra minutes'),w.peak?.minutes??20,'number'),ps=input(wl,tr('','שיא: תוספת %','Peak: surcharge %'),w.peak?.surcharge??10,'number')
+ btn(wl,'workload','עדכון מצב עומס','Set workload',()=>act('workload',{mode:mode.value,busy:{minutes:+bm.value,surcharge:+bs.value},peak:{minutes:+pm.value,surcharge:+ps.value}}))
+ // Courier pay templates (e.g. evening tariff), assigned per courier below.
+ const tp=panel(f,tr('','תבניות שכר לשליחים','Courier pay templates'),true)
+ for(const x of b.payTemplates||[]){
+  const row=div(tp,'row');line(row,x.name+' · '+(x.mode==='share'?x.share+'%':money(x.base)+' + '+money(x.perKm)+'/'+t('km')+(x.max?' ≤ '+money(x.max):'')))
+  btn(row,'removeTemplate','הסרה','Remove',()=>act('payTemplate',{remove:x.id}))
+ }
+ const tg=div(tp,'grid'),tn=input(tg,tr('','שם התבנית','Template name')),tm=select(tg,tr('','סוג','Type'),[['share',tr('','אחוז ממחיר המשלוח','Share of delivery price')],['fixed',tr('','בסיס + לק״מ','Base + per km')]])
+ const tsh=input(tg,tr('','אחוז','Share %'),80,'number'),tb=input(tg,tr('','בסיס ₪','Base ₪'),15,'number'),tk=input(tg,tr('','לק״מ ₪','Per km ₪'),1,'number'),tx=input(tg,tr('','תקרה ₪ (0 = ללא)','Cap ₪ (0 = none)'),0,'number')
+ btn(tp,'addTemplate','הוספת תבנית','Add template',()=>act('payTemplate',{name:tn.value,mode:tm.value,share:+tsh.value,base:Math.round(tb.value*100),perKm:Math.round(tk.value*100),max:Math.round(tx.value*100)}))
+ // Open market: take independent restaurants' jobs with this company's couriers.
+ const mk=panel(f,tr('','שוק Dakka הפתוח','Dakka open market'),true)
+ btn(mk,'marketJoin',b.marketJoined?'הפסקת קבלת משלוחים מהשוק':'הצטרפות לשוק הפתוח',b.marketJoined?'Stop taking market jobs':'Join the open market',()=>act('marketJoin',{on:!b.marketJoined}))
+ const ready=b.team.filter(c=>c.role==='courier'&&c.available&&c.shift)
+ for(const o of b.marketPool||[]){
+  const row=el(mk,'article');line(row,o.pickup+' · '+(o.meters/1000).toFixed(1)+' '+t('km')+' · '+t(o.vehicle)+' · '+money(o.pay))
+  if(!ready.length){line(row,tr('','אין שליח זמין במשמרת','No courier available on shift'));continue}
+  const who=select(row,'courier',ready.map(c=>[c.id,c.name]))
+  btn(row,'claim','שיבוץ לשליח שלנו','Assign to our courier',()=>act('claim',{id:o.id,courier:who.value}))
+ }
  button(f,'invite',()=>act('invite',{role:role.value}))
  for(const m of b.team){
   if(m.role==='manager')continue
@@ -2656,18 +3923,29 @@ function company(p,b){
   if(m.role==='courier'){
    button(a,m.suspended?'enable':'disable',()=>act('suspend',{id:m.id,suspended:!m.suspended}))
    if(m.location)mapLink(a,m.location,t('track')+' · '+time(m.seen))
-   line(a,t('orders')+' · '+(m.load||0))
+   line(a,t('orders')+' · '+(m.load||0)+(m.rateCount?' · ★ '+(m.rateSum/m.rateCount).toFixed(1)+' ('+m.rateCount+')':''))
+   if(b.payTemplates?.length){
+    const pt=select(a,tr('','תבנית שכר','Pay template'),[['',tr('','ברירת מחדל','Default')],...b.payTemplates.map(x=>[x.id,x.name])],m.payTemplate||'')
+    pt.onchange=()=>act('courierPay',{courier:m.id,template:pt.value||null}).catch(error)
+   }
    line(a,[t(m.available?'available':'offline'),m.zone,t(m.vehicle)].join(' · '));continue}
   const s=m.settings||{},g=div(a,'grid'),address=input(g,'address',s.address),pos=input(g,'pos',s.pos||'none')
   const zone=input(g,'zone',s.zone),surcharge=input(g,'surcharge',(s.surcharge||0)/100,'number')
   const dispatch=select(g,'channel',['manual','auto'],s.dispatch==='auto'?'auto':'manual')
   const prep=input(g,'prep',s.prep??10,'number');prep.min=0;prep.max=180
   const base=input(g,'base',(s.base??s.basePrice??1800)/100,'number'),rate=input(g,'rate',(s.rate??250)/100,'number'),share=input(g,'share',s.share??80,'number'),market=check(a,'allow',s.market)
-  button(a,'save',()=>act('settings',{id:m.id,prep:+prep.value,zone:zone.value,surcharge:Math.round(surcharge.value*100),address:address.value,pos:pos.value,dispatch:dispatch.value,base:Math.round(base.value*100),rate:Math.round(rate.value*100),share:+share.value,market:market.checked}))
+  const freeKm=input(g,'freeKm',s.freeKm||0,'number'),maxPrice=input(g,'maxPrice',(s.maxPrice||0)/100,'number');freeKm.min=0;freeKm.max=50;maxPrice.min=0
+  button(a,'save',()=>act('settings',{id:m.id,freeKm:+freeKm.value||0,maxPrice:Math.round((+maxPrice.value||0)*100),prep:+prep.value,zone:zone.value,surcharge:Math.round(surcharge.value*100),address:address.value,pos:pos.value,dispatch:dispatch.value,base:Math.round(base.value*100),rate:Math.round(rate.value*100),share:+share.value,market:market.checked}))
  }
 }
 function locations(p,b){
  const merchant=b.me.role==='business',list=merchant?b.branches:b.zones
+ // Contractors with Apple Maps get the map zone manager; the text form below stays as the fallback.
+ if(!merchant&&window.dakkaAppleToken&&!window.offlineShow){
+  const box=panel(p,'zones',true)
+  zoneManager(box,b,{lang,act,locationNow,errorText:e=>t(e.message)})
+  return
+ }
  const panelEl=panel(p,merchant?'branches':'zones',true)
  if(!merchant)line(panelEl,t('zoneHint'))
  function edit(v){
@@ -2678,9 +3956,23 @@ function locations(p,b){
   const name=input(g,merchant?'name':'radius',merchant?v.name:v.radius||10,merchant?'text':'number')
   const address=input(g,merchant?'address':'surcharge',merchant?v.address:(v.extra||0)/100,merchant?'text':'number')
   button(block,'here',async()=>{coords.value=(await locationNow()).join(', ');dirty=true})
+  let ring=v.boundary||[]
+  if(merchant){
+   const status=line(block,'')
+   const refresh=()=>{status.textContent=ring.length
+    ?tr('', 'גבול משלוח • נקודות: ','Delivery boundary • points: ')+ring.length
+    :tr('','ללא הגבלת אזור לסניף','No branch delivery boundary')}
+   refresh()
+   if(window.dakkaAppleToken)button(block,tr('','ציור אזור משלוח','Draw delivery area'),async()=>{
+    const center=coords.value.split(',').map(Number)
+    if(center.length!==2||!center.every(Number.isFinite)||!center[0]||!center[1])throw Error('Check coordinates')
+    const result=await editBoundary(center,ring,lang)
+    if(result){ring=result;dirty=true;refresh()}
+   })
+  }
   const save=active=>{
    const pair=coords.value.split(',').map(Number)
-   const data=merchant?{name:name.value,address:address.value,from:pair}:{radius:+name.value,extra:Math.round(address.value*100),center:pair}
+   const data=merchant?{name:name.value,address:address.value,from:pair,boundary:ring}:{radius:+name.value,extra:Math.round(address.value*100),center:pair}
    return act(merchant?'branch':'zonePolicy',{...data,id:v.id||'',zone:zone.value,active})
   }
   button(block,v.id?'save':'add',()=>save(v.active!==false))
@@ -2688,7 +3980,7 @@ function locations(p,b){
  }
  list.forEach(edit);edit({})
 }
-function order(p,m,branches){
+function order(p,m,branches,kitchen=[]){
  const f=panel(p,'order',m.role==='manager'),g=div(f,'grid')
  function address(k,v){
   const a=div(g),name=input(a,k,v),coords=input(a,'coords');coords.placeholder='32.18, 34.87';coords.dir='ltr'
@@ -2721,24 +4013,42 @@ function order(p,m,branches){
   serial++;preview.replaceChildren()
  }
  const phone=input(options,'phone','','tel'),notes=input(options,'notes'),item=input(options,'item')
+ const ready=kitchen.filter(ticket=>ticket.state==='ready'&&available.some(v=>v.id===ticket.branchId))
+ const ticket=ready.length?select(options,tr('','הזמנה מוכנה מהמטבח','Ready kitchen ticket'),[['','—'],...ready.map(v=>[v.id,'#'+v.number+' · '+v.branch])]):null
+ const paid=ticket&&check(f,tr('','הלקוח אישר משלוח ושילם לעסק על האוכל. המחיר כאן למשלוח בלבד.','Customer agreed to delivery and paid the business for food. This quote covers delivery only.'))
  const payment=select(options,'payment',['cash','unpaid'])
  // Scheduled order: leave empty for "now"; 30 minutes to 7 days ahead.
  const when=input(options,'scheduleAt','','datetime-local')
+ if(ticket){
+  paid.parentElement.hidden=true
+  ticket.onchange=()=>{
+   const selected=ready.find(v=>v.id===ticket.value)
+   paid.checked=false;paid.parentElement.hidden=!selected||!!selected.deliver
+   if(selected?.deliver)line(options,tr('','משלוח ללקוח: ','Customer delivery: ')+selected.deliver.address+' · '+selected.deliver.phone+' · '+tr('','השליח יגבה ','courier collects ')+money(selected.total))
+   branch.disabled=when.disabled=item.readOnly=!!selected
+   when.value='';item.value=selected?'#'+selected.number:''
+   branch.value=selected?.branchId||'';branch.onchange()
+  }
+ }
  const pad=n=>String(n).padStart(2,'0'),local=x=>{const d=new Date(x);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())}
  when.min=local(Date.now()+31*60000);when.max=local(Date.now()+7*86400000)
- const recipient=m.role==='business'&&m.org&&check(f,'demoDelivery',true)
+ const recipient=sample&&m.role==='business'&&m.org&&check(f,'demoDelivery',true)
  if(recipient)channel.onchange=()=>{recipient.parentElement.hidden=channel.value!=='fleet'}
  const sms=state?.capabilities?.sms&&check(f,'sms')
  let serial=0
  button(f,'quote',async()=>{
   const version=++serial
+  if(ticket?.value&&!paid.checked&&!ready.find(v=>v.id===ticket.value)?.deliver)throw Error('Food payment required')
   const [a,from]=pickup(),[b,to]=dropoff()
   if(sms?.checked&&!/^\+972[0-9]{8,9}$/.test(phone.value))throw Error('+972XXXXXXXXX')
-  const q=await api('quote',{demoDelivery:!!recipient?.checked,sms:!!sms?.checked,branch:branch?.value||'',phone:phone.value,notes:notes.value,item:item.value,pickup:a,dropoff:b,from,to,zone:zone.value,vehicle:vehicle.value,channel:channel.value,scheduleAt:when.value?new Date(when.value).getTime():null,payment:payment.value})
+  const q=await api('quote',{kitchenTicket:ticket?.value||'',foodPaid:!!paid?.checked,demoDelivery:!!recipient?.checked,sms:!!sms?.checked,branch:branch?.value||'',phone:phone.value,notes:notes.value,item:item.value,pickup:a,dropoff:b,from,to,zone:zone.value,vehicle:vehicle.value,channel:channel.value,scheduleAt:when.value?new Date(when.value).getTime():null,payment:payment.value})
   if(serial!==version)return
   preview.replaceChildren()
   const x=el(preview,'article');el(x,'h2',t(q.channel)+' · '+money(q.price)+' · '+(q.meters/1000).toFixed(1)+' '+t('km'))
   line(x,t(q.distanceSource==='road'?'roadDistance':'directDistance')+' · '+q.eta+' '+t('estimate'))
+  if(q.dropZone)line(x,t('dropZone')+' · '+q.dropZone)
+  if(q.timeRule)line(x,tr('','תוספת לפי שעה: ','Time surcharge: ')+q.timeRule)
+  if(q.outside)line(x,t('outsideZone'))
   if(q.scheduledFor)line(x,t('scheduledFor')+' · '+time(q.scheduledFor))
   const consent=q.channel==='market'&&check(x,'consent')
   button(x,'confirm',()=>act('confirm',{id:q.id,consent:!!consent?.checked}))
@@ -2775,6 +4085,7 @@ function courier(p,b){
  }
  if(b.stops.length){
   const x=panel(p,'route')
+  if(b.stops[0]?.manual)line(x,tr('','הסדר נקבע ע״י הקבלן','Order set by the contractor'))
   b.stops.forEach((s,i)=>mapLink(el(x,'p'),s.point,(i+1)+' · '+t(s.picking?'pickup':'dropoff')+' · '+s.address))
  }
  if(!m.org&&m.shift){
@@ -2787,7 +4098,9 @@ function courier(p,b){
   }
  }
 }
+const courierNet=o=>o.pay-o.cash-(o.foodCash||0)
 function settle(a,o){
+ if(o.foodCash)line(a,t('merchantCash')+' '+money(o.foodCash)+' · '+t('net')+' '+money(courierNet(o)))
  const ref=input(a,'reference')
  button(a,'settle',()=>act('settle',{id:o.id,reference:ref.value}))
 }
@@ -2815,6 +4128,8 @@ function cards(p,b){
    })
    share.textContent=tr('','🔗 קישור מעקב ללקוח','🔗 Customer tracking link')
   }
+  if(o.outside&&(owner||manager))line(a,t('outsideZone')).className='zmWarn'
+  else if(o.dropZone&&(owner||manager))line(a,t('dropZone')+' · '+o.dropZone)
   if(o.from&&o.to&&['open','assigned','picked'].includes(o.status))showRoute(a,o)
   if(o.scheduledFor)line(a,'🕒 '+t('scheduledFor')+' · '+time(o.scheduledFor))
   if(o.status==='scheduled'&&(owner||manager))button(a,'cancel',()=>act('cancel',{id}))
@@ -2827,7 +4142,7 @@ function cards(p,b){
    button(a,'cancel',()=>act('cancel',{id}))
   }
   if(o.accepted)line(a,'✓ '+t('accepted')+' · '+time(o.accepted))
-  if(manager&&o.status==='assigned'&&!o.accepted)button(a,'release',()=>act('release',{id}))
+  if((manager||b.me.role==='manager'&&o.fleet&&o.fleet===b.me.org)&&o.status==='assigned'&&!o.accepted)button(a,'release',()=>act('release',{id}))
   if(o.replyBy&&!o.accepted)line(a,t('replyBy')+' · '+time(o.replyBy))
   if(mine&&o.status==='assigned'&&!o.accepted){
    for(const k of ['ack','decline'])button(a,k,()=>act(k,{id}))
@@ -2843,11 +4158,26 @@ function cards(p,b){
   if(mine&&o.accepted&&o.status==='assigned'&&!o.arrived)button(a,'arrive',()=>act('arrive',{id}))
   if(mine&&o.accepted&&o.status==='assigned')button(a,'pick',()=>act('pick',{id}))
   if(mine&&o.status==='picked'){
-   const pin=input(a,'pin'),cash=o.payment==='cash'&&check(a,'collected')
-   button(a,'deliver',()=>act('deliver',{id,pin:pin.value,collected:!!cash?.checked}))
+   if(o.foodCash)line(a,tr('','לגבות מהלקוח עבור העסק: ','Collect from the customer for the business: ')+money(o.foodCash))
+   const pin=input(a,'pin'),cash=(o.payment==='cash'||o.foodCash)&&check(a,'collected')
+   const tip=input(a,'cashTip','','number');tip.step='0.01';tip.min='0';tip.max='1000';tip.placeholder='₪ 0.00'
+   const shot=input(a,'deliveryPhoto','','file');shot.accept='image/*';shot.capture='environment'
+   const sig=signaturePad(id,lang);a.append(sig.box)
+   if(b.rules?.signature)line(a,tr('','חתימת המקבל נדרשת','Recipient signature required'))
+   button(a,'deliver',async()=>{
+    const photo=shot.files?.[0]?await jpeg(shot.files[0]):undefined,signature=sig.value()
+    if(b.rules?.signature&&!signature)throw Error('Signature required')
+    if(!tip.reportValidity())return
+    await act('deliver',{id,pin:pin.value,collected:!!cash?.checked,cashTip:Math.round(Number(tip.value)*100),...(photo?{photo}:{}),...(signature?{signature}:{})})
+    sig.done()
+   })
   }
   if(o.status==='delivered'){
    line(a,'✓ '+t('pinVerified')+' · '+time(o.delivered)+' · '+t('cash')+' '+money(o.cash))
+   if(o.foodCash&&!manager)line(a,t('merchantCash')+' '+money(o.foodCash))
+   if(o.cashTip)line(a,t('cashTip')+' '+money(o.cashTip))
+   if(o.proof==='PIN+photo')button(a,'viewPhoto',async()=>{const r=await api('proof',{id});const img=el(a,'img');img.src=r.image;img.alt=t('deliveryPhoto');img.className='proofPhoto'})
+   if(o.signed)btn(a,'viewSignature','צפייה בחתימה','View signature',async()=>{const r=await api('proof',{id});if(!r.signature)return;const img=el(a,'img');img.src=r.signature;img.alt=tr('','חתימת המקבל','Recipient signature');img.className='proofPhoto sigImg'})
    if(o.pendingPayment)line(a,t('paymentPending')+' · '+t(o.pendingPayment.method)+' · '+time(o.pendingPayment.at))
    if(owner&&!o.receipt&&o.payment==='unpaid'&&b.capabilities?.payments){
     for(const method of o.pendingPayment?[o.pendingPayment.method]:['card','bit'])button(a,method,async()=>{
@@ -2874,7 +4204,7 @@ function cards(p,b){
     ref.placeholder=t('reference')
     button(a,'collect',()=>act('collect',{id,reference:ref.value}))
    }
-   if(o.settled)line(a,t('reference')+' · '+o.settled.reference)
+   if(o.settled)line(a,t('reference')+' · '+o.settled.reference+' · '+t('net')+' '+money(o.settled.net))
    else if(manager)settle(a,o)
    if(o.rating)line(a,'★ '+o.rating+'/5')
    else if(owner){const rating=select(a,'rating',['5','4','3','2','1']);button(a,'rating',()=>act('rate',{id,rating:+rating.value}))}
@@ -2917,7 +4247,9 @@ function report(p,b){
   const sums=div(output,'stats')
   const fields=[['delivered',o=>o.price],['cash',o=>o.cash],['unpaid',o=>o.price-o.cash]]
   if(b.me.role==='manager'||business)fields.push(['received',o=>o.receipt?.amount||0],['openBalance',o=>o.payment==='unpaid'&&!o.receipt?o.price:0])
-  if(!business)fields.push(['pay',o=>o.pay],['net',o=>o.settled?0:o.pay-o.cash])
+  if(rows.some(o=>o.foodCash))fields.push(['merchantCash',o=>o.foodCash||0])
+  if(rows.some(o=>o.cashTip))fields.push(['cashTip',o=>o.cashTip||0])
+  if(!business)fields.push(['pay',o=>o.pay],['net',o=>o.settled?0:courierNet(o)])
   if(b.me.role==='manager')fields.push(['platform',o=>o.platform],['margin',o=>o.price-o.pay-o.platform])
   for(const [k,fn] of fields){
    const x=div(sums);el(x,'span',t(k));el(x,'b',money(rows.reduce((s,o)=>s+fn(o),0)))
@@ -2934,7 +4266,7 @@ function report(p,b){
     const jobs=rows.filter(o=>o.courier===c.id)
     const shifts=wages?.shifts.filter(s=>s.courier===c.id)||[]
     if(shifts.length)line(pay,c.name+' · '+t('wageCost')+' '+money(shifts.reduce((n,s)=>n+s.extra,0))+' · '+t('wageDue')+' '+money(shifts.reduce((n,s)=>n+(s.paid?0:s.extra),0)))
-    if(jobs.length)line(pay,c.name+' · '+jobs.length+' · '+t('pay')+' '+money(jobs.reduce((n,o)=>n+o.pay,0))+' · '+t('net')+' '+money(jobs.reduce((n,o)=>n+(o.settled?0:o.pay-o.cash),0)))
+    if(jobs.length)line(pay,c.name+' · '+jobs.length+' · '+t('pay')+' '+money(jobs.reduce((n,o)=>n+o.pay,0))+' · '+t('net')+' '+money(jobs.reduce((n,o)=>n+(o.settled?0:courierNet(o)),0)))
    }
   }
   button(output,'print',()=>{
@@ -2961,11 +4293,85 @@ function report(p,b){
   for(const s of b.shifts)line(shifts,(b.team.find(c=>c.id===s.courier)?.name||s.courier.slice(0,8))+' · '+s.zone+' · '+time(s.start)+' — '+(s.end?time(s.end):'…'))
  }
 }
+function leadInbox(){
+ const L=(he,en)=>tr('',he,en)
+ const box=panel(root,L('פניות והצטרפות חברות','Inquiries and fleet onboarding'),true)
+ const list=div(box)
+ const states={new:L('חדשה','New'),contacted:L('נוצר קשר','Contacted'),closed:L('נסגרה','Closed'),invited:L('נוצרה הזמנה פרטית','Invite created'),onboarded:L('החשבון נפתח','Onboarded')}
+ async function load(before){
+  const result=await api('leadList',{before})
+  if(!before)list.replaceChildren()
+  if(!result.leads.length&&!before)line(list,L('אין פניות','No inquiries'))
+  for(const row of result.leads){
+   const card=el(list,'article'),c=row.contact
+   el(card,'b',c.name+' · '+(c.company||c.kind)+' · '+states[row.state])
+   line(card,time(row.at)+' · '+c.phone+' · '+c.email)
+   if(c.message)line(card,c.message)
+   if(row.state==='onboarded')continue
+   const update=async(state,details={})=>{
+    const res=await api('leadUpdate',{id:row.id,revision:row.revision,state,...details})
+    if(!res.code)return load()
+    card.replaceChildren()
+    el(card,'b',details.company+' · '+details.email)
+    line(card,L('קישור חד־פעמי ל־24 שעות. העבירו באופן פרטי לאיש הקשר שאומת. הקישור אינו נשלח אוטומטית.','Single-use link valid for 24 hours. Share privately with the verified contact. No message was sent.'))
+    const link=input(card,L('קישור פרטי','Private link'),location.origin+'/#invite='+res.code+'&fleet=1')
+    link.readOnly=true;link.autocomplete='off'
+    btn(card,'dismissLink','הסתרת הקישור','Hide link',()=>load())
+   }
+   if(row.state==='invited'){
+    btn(card,'revokeFleet','ביטול ההזמנה','Revoke invitation',()=>update('contacted'));continue
+   }
+   if(row.state==='closed'){btn(card,'reopenLead','פתיחה מחדש','Reopen',()=>update('new'));continue}
+   if(row.state==='new')btn(card,'contacted','סימון שנוצר קשר','Mark contacted',()=>update('contacted'))
+   btn(card,'closeLead','סגירת פנייה','Close inquiry',()=>update('closed'))
+   if(c.kind!=='fleet')continue
+   const company=input(card,L('שם החברה','Company'),c.company),email=input(card,L('דוא״ל מאומת','Verified email'),c.email,'email')
+   const verify=check(card,L('אימתתי בנפרד את זהות הנציג וכתובת הדוא״ל','I independently verified the representative and email'))
+   btn(card,'inviteFleet','יצירת קישור פרטי למנהל','Create private manager link',()=>update('invited',{verified:verify.checked,email:email.value,company:company.value}))
+  }
+  if(result.more){
+   const more=btn(list,'moreLeads','הצגת פניות קודמות','Older inquiries',async()=>{await load(result.leads.at(-1).id);more.remove()})
+  }
+ }
+ btn(box,'openLeads','טעינת פניות','Load inquiries',()=>load())
+}
 async function admin(){
  const b=await api('admin')
  stopListening()
  adminView=true;root.replaceChildren();exit.hidden=false;heading(root,'admin');button(root,'back',()=>{adminView=false;return refresh()})
  button(root,'refresh',admin)
+ if(pilot)leadInbox()
+ if(b.menuReports?.length){
+  const reports=panel(root,tr('','דיווחים על תפריטים','Menu reports'))
+  const reasons={content:tr('','תוכן פוגעני','Offensive content'),misleading:tr('','מידע מטעה','Misleading information'),privacy:tr('','פגיעה בפרטיות','Privacy concern')}
+  for(const r of b.menuReports){
+   const card=el(reports,'article')
+   line(card,r.branch+' · '+time(r.at)+' · '+r.reasons.map(k=>reasons[k]).join(', '))
+   const preview=div(card)
+   btn(card,'reviewMenu','תצוגה למנהל','Admin preview',async()=>{
+    const {items}=await api('reviewMenu',{id:r.id})
+    preview.replaceChildren()
+    for(const item of items){
+     for(const x of [item,...item.extras||[]])line(preview,x.he+' / '+x.en+' · '+money(x.price))
+     if(item.img)btn(preview,'reviewPhoto','בדיקת תמונה','Inspect photo',async()=>{
+      const {image}=await api('reviewMenu',{id:r.id,photo:item.img})
+      const im=el(preview,'img');im.alt=item.he;im.src=image;im.className='proofPhoto'
+     })
+    }
+   })
+   const decide=(decision,he,en)=>btn(card,'menu-'+decision,he,en,async()=>{
+    await api('moderateMenu',{id:r.id,revision:r.revision,decision})
+    await admin()
+   })
+   if(r.state==='hidden')decide('restore','הסרת החסימה','Lift restriction')
+   else{
+    const link=el(card,'a',tr('','בדיקת התפריט','Inspect menu'))
+    link.href='/pickup.html#'+r.id;link.rel='noopener';link.target='_blank'
+    decide('hide','הסתרת התפריט','Hide menu')
+    decide('dismiss','סגירה ללא חסימה','Dismiss report')
+   }
+  }
+ }
  if(b.system){
   const y=b.system,m=y.monitor,box=panel(root,'systemHealth',!(m&&!m.ok))
   line(box,(m?(m.ok?'✓ ':'⚠ ')+time(m.at):'—')+' · '+tr('','זמן פעילות','Uptime')+' '+Math.round(y.uptime/3600)+'h · RAM '+y.rss+' MB · DB '+y.db+' MB · '+y.release)
@@ -2995,12 +4401,28 @@ async function admin(){
  const market=panel(root,'market',true),v=b.marketRates,g=div(market,'grid')
  const base=input(g,'base',v.base/100,'number'),rate=input(g,'rate',v.rate/100,'number'),cut=input(g,'commission',v.commission,'number')
  const zone=input(g,'zone',v.zone),surcharge=input(g,'surcharge',v.surcharge/100,'number')
- button(market,'save',()=>act('marketRates',{base:Math.round(base.value*100),rate:Math.round(rate.value*100),commission:+cut.value,zone:zone.value,surcharge:Math.round(surcharge.value*100)}))
+ const autoOffer=check(market,tr('','הצעה בלעדית ל-60 שניות לשליח המתאים ביותר (מרחק, עומס, דירוג)','Exclusive 60 s offer to the best courier (distance, load, rating)'),!!v.autoOffer)
+ button(market,'save',()=>act('marketRates',{base:Math.round(base.value*100),rate:Math.round(rate.value*100),commission:+cut.value,zone:zone.value,surcharge:Math.round(surcharge.value*100),autoOffer:autoOffer.checked}))
+ const bill=panel(root,tr('','חיובים לפי חודש','Monthly billing'),true),month=input(bill,tr('','חודש','Month'),new Date().toISOString().slice(0,7),'month'),out=div(bill)
+ btn(bill,'billing','הפקת דוח','Build statement',async()=>{
+  const [y,mo]=month.value.split('-').map(Number),from=Date.UTC(y,mo-1,1)-7200000,to=Date.UTC(y,mo,1)-7200000
+  const r=await api('billing',{from,to});out.replaceChildren()
+  for(const x of r.rows)line(out,x.name+' · '+x.deliveries+' '+tr('','משלוחים','deliveries')+' · '+tr('','עמלות ','fees ')+money(x.fees)+' · '+tr('','מנוי ','plan ')+money(x.monthly)+' · '+tr('','סה״כ ','total ')+money(x.total)+(x.trial?' · '+tr('','ניסיון','trial'):'')+(x.discount?' · -'+x.discount+'%':''))
+  line(out,tr('','שוק פתוח · ','Open market · ')+r.market.deliveries+' · '+money(r.market.fees))
+ })
  const companies=panel(root,'manager')
  for(const c of b.companies){
   const a=el(companies,'article');line(a,c.name+' · '+c.id)
-  const monthly=input(a,'monthly',(c.plan?.monthly||0)/100,'number'),commission=input(a,'commission',c.plan?.commission||0,'number')
-  button(a,'save',()=>act('plan',{id:c.id,monthly:Math.round(monthly.value*100),commission:+commission.value}))
+  const pl=c.plan||{},g=div(a,'grid')
+  const monthly=input(g,'monthly',(pl.monthly||0)/100,'number'),commission=input(g,'commission',pl.commission||0,'number')
+  const per=input(g,tr('','מחיר לכל משלוח ₪','Fee per delivery ₪'),(pl.perDelivery||0)/100,'number')
+  const trial=input(g,tr('','תקופת ניסיון חינם עד','Free trial until'),day(pl.trialUntil),'date')
+  const discount=input(g,tr('','הנחה %','Discount %'),pl.discount||0,'number')
+  const discountUntil=input(g,tr('','הנחה עד (ריק = ללא הגבלה)','Discount until (empty = no end)'),day(pl.discountUntil),'date')
+  const note=input(g,tr('','הערה פנימית','Internal note'),pl.note||'')
+  if(pl.trialUntil&&Date.now()<pl.trialUntil)line(a,tr('','בתקופת ניסיון עד ','On free trial until ')+day(pl.trialUntil))
+  button(a,'save',()=>act('plan',{id:c.id,monthly:Math.round(monthly.value*100),commission:+commission.value,perDelivery:Math.round(per.value*100),
+   trialUntil:dayMs(trial.value),discount:+discount.value,discountUntil:dayMs(discountUntil.value),note:note.value}))
  }
  const accounts=panel(root,'team')
  for(const c of b.accounts){
@@ -3023,7 +4445,7 @@ async function admin(){
   }
  }
  const pending=panel(root,'settle')
- for(const x of b.pending){const a=el(pending,'article');line(a,x.id+' · '+x.courier+' · '+money(x.pay-x.cash));settle(a,x)}
+ for(const x of b.pending){const a=el(pending,'article');line(a,x.id+' · '+x.courier+' · '+money(courierNet(x)));settle(a,x)}
 }
 async function stopNative(){
  if(shiftLocation)await shiftLocation.stop().catch(error)
@@ -3115,31 +4537,179 @@ const LEGAL={terms:['תנאי שימוש','Terms of Use'],privacy:['מדיניו
  'fleet-terms':['הסכם חברות משלוחים','Delivery Company Agreement'],location:['שימוש במיקום','Location data'],cookies:['עוגיות','Cookies'],cancellation:['ביטולים והחזרים','Cancellations & Refunds'],'account-deletion':['מחיקת חשבון','Account deletion'],help:['עזרה ויצירת קשר','Help & contact']}
 function legalLinks(p,ids){for(const id of ids){const a=el(p,'a',tr('',...LEGAL[id]));a.href='/'+id+'.html';a.target='_blank';a.rel='noreferrer'}}
 // Owner-managed staff: dispatchers (contractor) and cashiers (restaurant) act on the owner's account with limited permissions.
-function staffPanel(p,role){
+function staffPanel(p,role,zones=[]){
  const f=panel(p,'staff',true)
  line(f,t(role==='dispatcher'?'dispatcherText':'cashierText'))
  button(f,'inviteStaff',()=>act('invite',{role}))
+ const active=zones.filter(z=>z.active)
+ if(role==='dispatcher'&&active.length){
+  const area=div(f,'stack')
+  line(area,tr('تعيين ومتابعة طلبات منطقة الاستلام المحددة فقط','שיבוץ ומעקב רק באזור האיסוף הנבחר','Assign and monitor only in the selected pickup zone'))
+  const zone=select(area,'zone',active.map(z=>[z.id,z.name]))
+  const invite=button(area,'inviteStaff',()=>act('invite',{role:'zoneDispatcher',zoneId:zone.value}))
+  invite.textContent=tr('دعوة موزّع للمنطقة','הזמנת סדרן לאזור','Invite zone dispatcher')
+ }
  const list=div(f,'stack')
  api('staffList').then(r=>{for(const x of r.staff){
-  const a=el(list,'article');el(a,'h3',x.name+' · '+t(x.role))
+  const a=el(list,'article');el(a,'h3',x.name+' · '+(x.zone?t('dispatcher')+' · '+x.zone.name:t(x.role)))
   line(a,x.email+' · '+tr('','פעולות','Actions')+' '+x.actions+(x.last?' · '+time(x.last):''))
   button(a,'removeStaff',async()=>{await api('staffRemove',{id:x.id});a.remove()})
  }}).catch(error)
+}
+function deletionPanel(){
+ const del=panel(root,'deleteAccount',true);line(del,t('deleteAccountText'));legalLinks(div(del,'legalLinks'),['account-deletion'])
+ const dpw=input(del,'current','','password')
+ button(del,'deleteAccount',async()=>{
+  if(!confirm(t('deleteAccountText')))return
+  await api('deleteAccount',{current:dpw.value})
+  sessionStorage.clear();location.reload()
+ }).classList.add('danger')
+}
+function pickupPanel(b){
+ const L=(he,en)=>lang==='en'?en:he
+ const states={waiting:L('ממתין לאישור','Awaiting approval'),preparing:L('בהכנה','Preparing'),ready:L('מוכן לאיסוף','Ready for pickup'),rejected:L('דחייה','Reject'),collected:L('נאסף','Collected')}
+ const tickets=b.kitchen||[]
+ const box=panel(root,L('מטבח · איסוף עצמי','Kitchen · Pickup')+' · '+tickets.length,true)
+ box.open=!!tickets.length
+ const station=select(box,L('עמדה','Station'),[['',L('כל העמדות','All stations')],...Array.from(new Set(tickets.flatMap(o=>o.lines.map(i=>i.station))),x=>[x,x])])
+ const queue=div(box)
+ station.onchange=()=>{
+  queue.replaceChildren()
+  for(const o of tickets){
+   const lines=o.lines.filter(i=>!station.value||i.station===station.value)
+   if(!lines.length)continue
+   const card=el(queue,'article')
+   el(card,'h3','#'+o.number+' · '+o.branch+' · '+states[o.state])
+   line(card,time(o.created)+' · '+money(o.total)+' · '+(o.deliver?L('משלוח · תשלום לשליח','Delivery · pay the courier'):L('תשלום בדלפק','Pay at counter')))
+   if(o.deliver)line(card,o.deliver.address+' · '+o.deliver.phone)
+   const extra=i=>(i.extras||[]).length?' + '+i.extras.map(x=>x[lang]).join(', '):''
+   for(const i of lines)line(card,i.station+' · '+i.qty+' × '+i[lang]+extra(i))
+   button(card,'print',()=>{
+    const sheet=el(document.body,'section','','printsheet')
+    el(sheet,'h2',o.branch+' · #'+o.number)
+    line(sheet,time(o.created)+' · '+L('כרטיס מטבח','Kitchen ticket'))
+    for(const i of lines)line(sheet,i.station+' · '+i.qty+' × '+i[lang]+extra(i))
+    if(o.deliver)line(sheet,L('משלוח','Delivery')+' · '+o.deliver.address)
+    try{window.print()}finally{sheet.remove()}
+   })
+   if(o.state==='ready'&&o.branchId)line(card,L('למשלוח בחרו את מספר ההזמנה בטופס המשלוח.','For delivery, select this ticket in the delivery form.'))
+   if(!station.value)for(const state of ({waiting:['preparing','rejected'],preparing:['ready','rejected'],ready:o.deliver?[]:['collected']}[o.state]||[]))
+    button(card,states[state],()=>act('kitchenStep',{id:o.id,state}))
+  }
+ }
+ station.onchange()
+ if(b.staff)return
+ const editor=panel(root,L('תפריט דיגיטלי וקיוסק','Digital menu and kiosk'),true)
+ if(!b.branches.length){line(editor,L('יש להוסיף סניף תחילה','Add a branch first'));return}
+ const branch=select(editor,L('סניף לאיסוף','Pickup branch'),b.branches.map(v=>[v.id,v.name]),b.pickupMenu?.branch)
+ const area=div(editor)
+ function editMenu(){
+ const menu=b.pickupMenus?.find(v=>v.branch===branch.value)||{}
+ area.replaceChildren()
+ const editor=area
+ const rows=div(editor)
+ function item(v={}){
+  const g=div(rows,'grid')
+  const he=input(g,'עברית',v.he),en=input(g,'English',v.en),price=input(g,L('מחיר ₪','Price ₪'),v.price?v.price/100:'','number')
+  price.step='0.01';price.min='0.01'
+  const station=input(g,L('עמדת הכנה','Kitchen station'),v.station)
+  // Extras: "עברית|English|price" separated by ";"
+  const extras=input(g,L('תוספות: עברית|English|מחיר ; …','Extras: Hebrew|English|price ; …'),(v.extras||[]).map(x=>x.he+'|'+x.en+'|'+x.price/100).join(' ; '))
+  // Item photo (uploaded right away, small JPEG) and optional daily hours.
+  let img=v.img||null
+  const pic=input(g,L('תמונת מנה','Item photo'),'','file');pic.accept='image/*'
+  const thumb=el(g,'img');thumb.className='menuThumb';thumb.alt='';thumb.hidden=!img
+  if(img&&menu.published&&!menu.hidden)thumb.src='/menu-img/'+img
+  if(img&&(!menu.published||menu.hidden)){
+   const id=img
+   api('menuPreview',{id}).then(r=>{if(img===id)thumb.src=r.image}).catch(()=>{if(img===id)thumb.hidden=true})
+  }
+  pic.onchange=async()=>{
+   if(!pic.files?.[0])return
+   pic.disabled=true
+   try{
+    const image=await smallJpeg(pic.files[0])
+    const r=await api('menuImage',{image})
+    img=r.id;thumb.src=image;thumb.hidden=false;dirty=true
+   }catch(e){error(e)}finally{pic.disabled=false}
+  }
+  const hm=m=>m==null?'':String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0')
+  const from=input(g,L('זמין משעה (ריק = כל היום)','Available from (empty = all day)'),hm(v.hours?.from),'time'),to=input(g,L('זמין עד שעה','Available until'),hm(v.hours?.to),'time')
+  const mins=x=>{const [h,m]=x.split(':').map(Number);return h*60+m}
+  button(g,L('הסרת שורה','Remove row'),()=>{g.remove();dirty=true})
+  g.read=()=>({he:he.value,en:en.value,price:Math.round(100*Number(price.value)),station:station.value,...(img?{img}:{}),
+   ...(from.value&&to.value?{hours:{from:mins(from.value),to:mins(to.value)||1440}}:{}),
+   extras:extras.value.split(';').map(x=>x.trim()).filter(Boolean).map(x=>{const [h,e,pr]=x.split('|').map(y=>(y||'').trim());return {he:h,en:e||h,price:Math.round(100*Number(pr||0))}})})
+ }
+ ;(menu.items?.length?menu.items:[{}]).forEach(item)
+ button(editor,L('הוספת מנה','Add item'),()=>{if(rows.children.length<40)item()})
+ const coupon=input(editor,L('קופון אופציונלי (A–Z, 0–9)','Optional coupon (A–Z, 0–9)'),menu.coupon)
+ const percent=input(editor,L('אחוז הנחה 1–90','Discount % 1–90'),menu.percent||10,'number')
+ const loyalty=check(editor,L('כרטיסיית נאמנות · 10% לאחר 5 איסופים','Loyalty card · 10% after 5 collections'),menu.loyalty)
+ const delivery=check(editor,L('משלוחים ללקוחות מהתפריט','Customer delivery from the menu'),!!menu.delivery)
+ const dg=div(editor,'grid'),fee=input(dg,L('דמי משלוח ללקוח ₪','Customer delivery fee ₪'),(menu.delivery?.fee??1500)/100,'number')
+ const minOrder=input(dg,L('מינימום הזמנה ₪','Minimum order ₪'),(menu.delivery?.min??5000)/100,'number'),maxKm=input(dg,L('מרחק מרבי ק״מ','Max distance km'),menu.delivery?.max??8,'number')
+ const publish=check(editor,L('פרסום התפריט וקבלת הזמנות','Publish menu and accept orders'),menu.published)
+ button(editor,'save',()=>{
+  if(rows.querySelector('input[type=file]:disabled')){
+   notice.textContent=L('העלאת תמונה מתבצעת. נסו לשמור שוב בסיום.','Photo upload in progress. Save again when it finishes.')
+   return
+  }
+  return act('saveMenu',{branch:branch.value,version:menu.version,published:publish.checked,loyalty:loyalty.checked,coupon:coupon.value,percent:+percent.value,items:Array.from(rows.children,g=>g.read()),
+   delivery:delivery.checked,deliveryFee:Math.round(fee.value*100),minOrder:Math.round(minOrder.value*100),maxKm:+maxKm.value})
+ })
+ if(menu.hidden)line(editor,L('התפריט הוסתר לבדיקה. ניתן לערוך ולפנות אל support@dakka.co.il.','This menu is hidden for review. You can edit it and contact support@dakka.co.il.'))
+ else if(menu.published){
+  const link=el(editor,'a',L('פתיחת התפריט','Open menu'))
+  link.href='/pickup.html#'+menu.slug;link.target='_blank';link.rel='noopener'
+  const kiosk=el(editor,'a',L(' · מצב קיוסק',' · Kiosk mode'))
+  kiosk.href='/pickup.html?kiosk=1#'+menu.slug;kiosk.target='_blank';kiosk.rel='noopener'
+ }
+ }
+ let previous=branch.value,edited=false
+ area.oninput=()=>{edited=true}
+ area.onclick=e=>{if(e.target.closest('button'))edited=true}
+ branch.onchange=()=>{
+  if(edited&&!confirm(L('לעבור סניף ולוותר על השינויים שלא נשמרו?','Discard unsaved menu changes and switch branches?'))){branch.value=previous;return}
+  previous=branch.value;edited=false;editMenu()
+ }
+ editMenu()
 }
 function render(b){
  if(b.pending){
   // Self-signed-up account waiting for platform approval.
   switcher.hidden=true;root.replaceChildren();exit.hidden=false
   const f=panel(root,'pendingTitle');line(f,(b.me?.name||'')+' · '+t(b.me?.role==='courier'?'courier':'business'))
-  line(f,t('pendingText'));return
+  line(f,t('pendingText'));deletionPanel();return
  }
  switcher.hidden=false
  const m=b.me
  root.replaceChildren();exit.hidden=false;gps(m)
  const bar=div(root,'row');el(bar,'h1',b.admin?t('admin'):b.staff?b.staff.name+' · '+t(b.staff.role)+' · '+m.name:m.name+' · '+appName+' '+t(m.role));button(bar,'refresh',()=>refresh())
  if(b.admin)button(bar,'admin',admin)
+ if(b.dispatchZone){
+  el(root,'small',t('zone')+' · '+b.dispatchZone.name+' · '+t('instant'))
+  fleetMap.zones=[]
+  fleetMap(root,b.team,b.orders,lang,liveMap('fleet',lang))
+  const drivers=b.team.filter(c=>c.available).map(c=>[c.id,c.name])
+  const box=panel(root,'orders')
+  line(box,String(b.orders.length)+' · '+t('courier')+' '+drivers.length)
+  for(const o of b.orders){
+   const a=el(box,'article')
+   el(a,'h3',o.pickup+' → '+o.dropoff)
+   line(a,t(o.status)+' · '+time(o.created)+' · '+(b.team.find(c=>c.id===o.courier)?.name||'—'))
+   if(o.status==='open'&&drivers.length){
+    const c=select(a,'courier',drivers)
+    button(a,'assign',()=>act('assign',{id:o.id,courier:c.value}))
+   }
+   if(o.status==='assigned'&&!o.accepted)button(a,'release',()=>act('release',{id:o.id}))
+  }
+  deletionPanel()
+  return
+ }
  if(b.staff){/* staff use the owner's account: no device registration */}
- else if(window.Capacitor?.isNativePlatform?.()&&(b.capabilities?.push||b.capabilities?.androidPush&&window.Capacitor.getPlatform()==='android'))button(bar,'alerts',async()=>{
+ else if(window.Capacitor?.isNativePlatform?.()){
+ if(window.Capacitor.getPlatform()==='android'?b.capabilities?.androidPush:b.capabilities?.push)button(bar,'alerts',async()=>{
   const plugin=window.Capacitor.Plugins.PushNotifications
   if((await plugin.requestPermissions()).receive!=='granted')throw Error('Permission denied')
   await plugin.removeAllListeners()
@@ -3148,6 +4718,7 @@ function render(b){
   await plugin.addListener('pushNotificationActionPerformed',()=>refresh(true))
   await plugin.register()
  })
+ }
  else if(!window.offlineShow&&'PushManager' in window&&navigator.serviceWorker&&sessionStorage.dakkaWebPush!==b.uid){
   // Real Web Push: subscribe this browser/phone and register it with the server.
   const alerts=button(bar,'alerts',async()=>{
@@ -3169,6 +4740,7 @@ function render(b){
  if(b.plan)line(root,t('monthly')+' '+money(b.plan.monthly)+' · '+t('commission')+' '+b.plan.commission)
  const liveOrders=b.orders.some(o=>['open','assigned','picked'].includes(o.status))
  if(b.shop)shop(root,b,lang,act)
+ if(pilot&&m.role==='business')pickupPanel(b)
  if(b.receiving?.length){
   const box=panel(root,'incoming',!b.receiving.some(o=>['assigned','open','picked'].includes(o.status)))
   for(const o of b.receiving){
@@ -3195,7 +4767,8 @@ function render(b){
    audience.addEventListener('close',()=>{audience=null},{once:true})
    drawAudience(state)
   })
-  fleetMap(root,couriers,active,lang)
+  fleetMap.zones=b.zones
+  fleetMap(root,couriers,active,lang,liveMap('fleet',lang))
   mapProvider(root,'team',couriers,active)
   drawAudience(b)
  }
@@ -3205,12 +4778,13 @@ function render(b){
   for(const c of b.team.filter(m=>m.role==='courier')){
    el(team,'span',(c.available&&c.location?'● ':'○ ')+c.name+' · '+(c.load||0)+'/'+(b.maxJobs||2)+' · '+(c.zone||'—'),'tag')
   }
-  if(!b.staff){company(root,b);if(pilot)staffPanel(root,'dispatcher')}
+  if(!b.staff){company(root,b);if(pilot)staffPanel(root,'dispatcher',b.zones)}
  }
  if(m.role==='courier'){
   if(m.suspended)line(root,t('suspended'))
   else courier(root,b)
- }else order(root,m,b.branches)
+ }else order(root,m,b.branches,b.kitchen)
+ if(m.role==='business'&&!b.staff)storeStatus(root,b)
  if(!b.staff&&['business','manager'].includes(m.role))locations(root,b)
  if(!b.staff&&m.role==='business'&&!window.offlineShow)posPanel(root,{api,lang,branches:b.branches}).catch(error)
  if(!b.staff&&pilot&&m.role==='business')staffPanel(root,'cashier')
@@ -3219,18 +4793,13 @@ function render(b){
   f.querySelector('summary').textContent=tr('','שינוי סיסמה','Change password')
   button(f,'save',async()=>{await api('password',{current:cur.value,password:pw.value});notice.textContent='✓'})
   // In-app account deletion (App Store / Google Play requirement).
-  const del=panel(root,'deleteAccount',true);line(del,t('deleteAccountText'));legalLinks(div(del,'legalLinks'),['account-deletion'])
-  const dpw=input(del,'current','','password')
-  button(del,'deleteAccount',async()=>{
-   if(!confirm(t('deleteAccountText')))return
-   await api('deleteAccount',{current:dpw.value})
-   sessionStorage.clear();location.reload()
-  }).classList.add('danger')
+  deletionPanel()
  }
  if(!window.offlineShow){const foot=div(root,'legalLinks appLegal');legalLinks(foot,['help','terms','privacy','cancellation','account-deletion'])}
  if(m.role==='courier'&&b.zones.length)line(root,t('zones')+' · '+b.zones.filter(v=>v.active).map(v=>v.name).join(', '))
  if(!b.staff&&['business','courier','manager'].includes(m.role))report(root,b)
  if(m.org&&['manager','courier'].includes(m.role))roster(root,b)
+ if(m.org&&!b.staff&&['manager','courier'].includes(m.role))crewPanels(root,b,{lang,act,panel:(p,title)=>panel(p,title,true),el,money,time,error})
  if(!liveOrders||m.role==='courier')cards(root,b)
  for(const x of b.tickets){const a=panel(root,'support');line(a,x.order.slice(0,8)+' · '+x.body);if(x.reply)line(a,x.reply)}
  closeUnusedMaps()
@@ -3273,9 +4842,9 @@ async function refresh(silent=false){
   failures=0
   if(notice.textContent===t('connection'))notice.textContent=''
   const before=[...(state?.orders||[]),...(state?.receiving||[])]
-  const changed=silent&&state&&[...b.orders,...(b.receiving||[])].find(o=>!before.some(x=>x.id===o.id&&x.status===o.status&&x.accepted===o.accepted&&x.arrived===o.arrived))
-  const offer=silent&&state&&b.offers.length>state.offers.length
-  const incomingCart=silent&&state&&b.shop?.requests.some(r=>!state.shop?.requests.some(old=>old.id===r.id&&old.status===r.status))
+  const changed=silent&&state&&[...(b.orders||[]),...(b.receiving||[])].find(o=>!before.some(x=>x.id===o.id&&x.status===o.status&&x.accepted===o.accepted&&x.arrived===o.arrived))
+  const offer=silent&&state&&(b.offers?.length||0)>(state.offers?.length||0)
+  const incomingCart=silent&&state&&(b.shop?.requests.some(r=>!state.shop?.requests.some(old=>old.id===r.id&&old.status===r.status))||b.kitchen?.some(r=>!state.kitchen?.some(old=>old.id===r.id&&old.state===r.state)))
   if(changed||offer||incomingCart){
    const text=changed?t('orders')+' #'+changed.id.slice(0,6)+' · '+t(changed.status==='assigned'&&changed.arrived?'arrived':changed.status==='assigned'&&changed.accepted?'accepted':changed.status):offer?t('offers'):t('cartUpdate')
    notice.textContent='● '+text

@@ -1,0 +1,73 @@
+# Manual builds only. Works at repository root and in the standalone commercial package.
+workflows:
+  ios-simulator:
+    name: Dakka simulator check
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      node: 24
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Compile and verify simulator app
+        script: |
+          set -eu
+          if [ -d commercial/mobile ]; then cd commercial; fi
+          bash mobile/codemagic.sh simulator
+    artifacts:
+      - build/ios/*.zip
+  ios-testflight:
+    name: Dakka TestFlight beta review
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: Dakka ASC
+    environment:
+      node: 24
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: app.dakka.delivery
+    scripts:
+      - name: Sign and verify testflight archive
+        script: |
+          set -eu
+          if [ -d commercial/mobile ]; then cd commercial; fi
+          bash mobile/codemagic.sh testflight
+    artifacts:
+      - build/ios/*.ipa
+      - build/ios/*.dSYM.zip
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+        submit_to_app_store: false
+  ios-app-store:
+    name: Dakka App Store review with manual release
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: Dakka ASC
+    environment:
+      node: 24
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: app.dakka.delivery
+    scripts:
+      - name: Sign and verify app-store archive
+        script: |
+          set -eu
+          if [ -d commercial/mobile ]; then cd commercial; fi
+          bash mobile/codemagic.sh app-store
+    artifacts:
+      - build/ios/*.ipa
+      - build/ios/*.dSYM.zip
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        submit_to_app_store: true
+        release_type: MANUAL

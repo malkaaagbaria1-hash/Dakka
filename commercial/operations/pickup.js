@@ -18,6 +18,9 @@ async function call(action,data={}){
  return result
 }
 function fail(error){
+ if(error.message==='Menu unavailable'){notice.textContent=L('התפריט אינו זמין כעת','Menu temporarily unavailable');return}
+ const minimum=/^Minimum order (\d+)$/.exec(error.message)
+ if(minimum){notice.textContent=L('מינימום הזמנה לכתובת זו לפני הנחה ודמי משלוח ','Minimum for this address before discounts and delivery ')+money(+minimum[1]);return}
  notice.textContent=error.message==='Invalid coupon'?L('קופון לא תקין','Invalid coupon'):
  error.message==='Minimum order'?L('לא הגעתם למינימום ההזמנה למשלוח','Below the delivery minimum'):
  error.message==='Outside service area'?L('הכתובת מחוץ לאזור המשלוחים','Address is outside the delivery area'):
@@ -58,12 +61,26 @@ async function start(){
  }
  const data=await call('viewMenu'),receipt=previous||crypto.randomUUID()
  el(root,'h1',data.name)
+ const report=el(root,'details')
+ el(report,'summary',L('דיווח על התפריט','Report this menu'))
+ for(const [reason,title] of [['content',L('תוכן פוגעני','Offensive content')],['misleading',L('מידע מטעה','Misleading information')],['privacy',L('פגיעה בפרטיות','Privacy concern')]]){
+  const flag=el(report,'button',title);flag.type='button';flag.dataset.report=reason
+  flag.onclick=async()=>{
+   flag.disabled=true
+   try{
+    await call('reportMenu',{reason})
+    report.replaceChildren();el(report,'summary',L('הדיווח נשלח לבדיקה','Report sent for review'))
+   }catch(e){flag.disabled=false;fail(e)}
+  }
+ }
  el(root,'p',(data.delivery?L('איסוף עצמי או משלוח · ','Pickup or delivery · '):L('איסוף עצמי · תשלום בדלפק · ','Pickup · Pay at the counter · '))+data.address)
  if(data.closed){el(root,'p',L('העסק אינו מקבל הזמנות כרגע','This business is not taking orders right now'));return}
  const form=el(root,'section')
  const rows=data.items.map(i=>{
-  const label=el(form,'label',i[lang]+' · '+money(i.price))
+  const label=el(form,'label',i[lang]+' · '+money(i.price)+(i.available===false?' · '+L('לא זמין כעת','Not available now'):''))
+  if(i.img){const im=el(label,'img');im.src='/menu-img/'+i.img;im.alt=i[lang];im.className='menuPhoto';im.loading='lazy'}
   const input=el(label,'input');input.type='number';input.min=0;input.max=20;input.value=0
+  if(i.available===false){input.disabled=true;label.classList.add('itemOff')}
   const picks=(i.extras||[]).map(x=>{const c=el(el(form,'label','+ '+x[lang]+(x.price?' · '+money(x.price):'')),'input');c.type='checkbox';return {x,c}})
   return {i,input,picks}
  })
@@ -75,9 +92,25 @@ async function start(){
   address=el(el(form,'label',L('כתובת למשלוח','Delivery address')),'input')
   phone=el(el(form,'label',L('טלפון','Phone')),'input');phone.type='tel'
   const loc=el(form,'button',L('שימוש במיקום שלי','Use my location'));loc.type='button'
-  loc.onclick=()=>navigator.geolocation?.getCurrentPosition(r=>{here=[r.coords.latitude,r.coords.longitude];notice.textContent=L('המיקום נשמר','Location saved')},()=>{notice.textContent=L('המיקום לא זמין','Location unavailable')},{timeout:12000,enableHighAccuracy:true})
+  let positionRequest=0
+  function clearPosition(){
+   positionRequest++;here=null;loc.disabled=false;notice.textContent='';reset()
+  }
+  address.oninput=clearPosition
+  loc.onclick=()=>{
+   clearPosition()
+   const request=positionRequest
+   const unavailable=()=>{if(request===positionRequest){loc.disabled=false;notice.textContent=L('המיקום לא זמין','Location unavailable')}}
+   if(!navigator.geolocation)return unavailable()
+   loc.disabled=true
+   navigator.geolocation.getCurrentPosition(r=>{
+    if(request!==positionRequest)return
+    here=[r.coords.latitude,r.coords.longitude];loc.disabled=false;reset()
+    notice.textContent=L('המיקום נשמר','Location saved')
+   },unavailable,{timeout:12000,enableHighAccuracy:true})
+  }
   const show=()=>{const off=mode.value!=='delivery'?'none':'';for(const x of [address.parentElement,phone.parentElement,loc])x.style.display=off}
-  mode.onchange=show;show()
+  mode.onchange=()=>{clearPosition();show()};show()
  }
  const coupon=el(el(form,'label',L('קופון','Coupon')),'input')
  let loyalty

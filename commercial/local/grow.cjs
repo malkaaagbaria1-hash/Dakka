@@ -18,6 +18,11 @@ function loadConfig(env=process.env,root=path.resolve(__dirname,'..')){
 // Grow rejects special characters in parameters: keep letters (incl. Hebrew), digits, spaces and a few separators.
 const plain=(s,n=100)=>String(s??'').replace(/[^\p{L}\p{N} .,#:\-]/gu,' ').replace(/\s+/g,' ').trim().slice(0,n)
 
+// Grow requires pageField[fullName] with at least two names. Single-word business names get a neutral suffix.
+function payerName(name){const n=plain(name,60);return n.split(' ').filter(Boolean).length>=2?n:((n||'Dakka')+' Business').slice(0,60)}
+// Grow requires pageField[phone] to be a valid Israeli mobile number.
+const israeliMobile=p=>/^05\d{8}$/.test(String(p).replace(/[^\d]/g,'').replace(/^9725/,'05'))
+
 function grow(config,{fetchImpl=fetch}={}){
  async function call(method,fields){
   const form=new FormData()
@@ -32,8 +37,8 @@ function grow(config,{fetchImpl=fetch}={}){
   sandbox:config.sandbox,
   async createPayment({sum,description,fullName,phone,email,key,orderId,successUrl,cancelUrl,notifyUrl}){
    const d=await call('createPaymentProcess',{pageCode:config.pageCode,userId:config.userId,sum:(sum/100).toFixed(2),successUrl,cancelUrl,notifyUrl,
-    description:plain(description),'pageField[fullName]':plain(fullName,60),'pageField[phone]':String(phone).replace(/[^\d]/g,''),'pageField[email]':email||undefined,
-    chargeType:1,paymentNum:1,maxPaymentNum:1,cField1:key,cField2:orderId})
+    description:plain(description),'pageField[fullName]':payerName(fullName),'pageField[phone]':String(phone).replace(/[^\d]/g,''),'pageField[email]':email||undefined,
+    chargeType:1,paymentNum:1,cField1:key,cField2:orderId})
    const url=d.url||d.paymentUrl,processId=d.processId,processToken=d.processToken
    if(!url||!processId||!processToken)throw Error('Grow createPaymentProcess: unexpected response')
    return {url,processId:String(processId),processToken:String(processToken)}
@@ -62,4 +67,4 @@ function parseNotify(raw,contentType=''){
  return {...d,cField1:d.cField1||d.customFields?.cField1||'',cField2:d.cField2||d.customFields?.cField2||''}
 }
 
-module.exports={loadConfig,grow,parseNotify,plain}
+module.exports={loadConfig,grow,parseNotify,plain,payerName,israeliMobile}

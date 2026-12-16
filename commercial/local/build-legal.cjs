@@ -1,7 +1,7 @@
 // Generates the legal pages (Hebrew first, English second) into operations/*.html.
 // DRAFTS for legal review — every page says so. Run: node local/build-legal.cjs
 const fs=require('node:fs'),path=require('node:path')
-const UPDATED='16.12.2026'
+const UPDATED='16.12.2026 · 2026-12-16-draft-3'
 const CO={he:'[שם החברה / העוסק המפעיל]',en:'[Operating company / business name]',id:'[ח.פ. / ע.מ.]',addr:'[כתובת רשומה]',addrEn:'[Registered address]'}
 const MAIL={info:'info@dakka.co.il',support:'support@dakka.co.il',business:'business@dakka.co.il'}
 const PAGES=[
@@ -47,6 +47,8 @@ terms:{he:[
  ['Contact',`General: ${m(MAIL.info)} · Support: ${m(MAIL.support)} · Business: ${m(MAIL.business)}`]
 ]},
 privacy:{he:[
+ ['תמונות, חתימות ותשלומים במזומן',`תמונות מנות בתפריט פעיל שפורסם זמינות לציבור. בעת המסירה ייתכן שתידרש תמונת הוכחה או חתימה על המסך. הראיות נשמרות עם מזהה ההזמנה, זמן ומיקום השליח אם זמין. הן נגישות לפי הרשאות לעסק, לשליח המטפל, למנהל המשלוח ולמנהל המערכת. אין לצלם מסמכי זהות או פרטי כרטיסים. תשלום במזומן עבור העסק וטיפ במזומן שדווח על ידי השליח נרשמים בנפרד.`],
+ ['בחירת כתובת למשלוח',`ניתן להזין כתובת או לצרף מיקום חד־פעמי מהמכשיר לצורך בדיקת אזור השירות, תמחור ומסירה. בהזמנה נשמרים פרטי היעד ומספר הטלפון. פרטי ההזמנה נגישים לצוות המטפל לפי תפקידו.`],
  ['כרטיסיית נאמנות',`בהצטרפות מרצון נשמר מזהה בדפדפן ומזהה מגובב בשרת לצורך צבירת חותמות ומימוש הנחה. ראו <a href="/cookies.html">אחסון במכשיר</a>.`],
  ['כללי',`מדיניות זו מתארת כיצד ${CO.he} ("אנחנו") אוסף, משתמש ושומר מידע בפלטפורמת דקה — באתר, באפליקציות ובממשקי החיבור. המדיניות נכתבה בהתאם לחוק הגנת הפרטיות, התשמ"א-1981 ותיקוניו, ותעודכן לאחר בדיקה משפטית.`],
  ['איזה מידע נאסף',`• פרטי חשבון: שם, אימייל, טלפון, תפקיד, שם העסק, אזור פעילות, סוג רכב (לשליחים).`,`• פרטי הזמנה: כתובות איסוף ומסירה, שם וטלפון הנמען, הערות, פריטים וסכומים שהגיעו מהקופה.`,`• מיקום שליח: רק בזמן משמרת פעילה ולאחר אישור הרשאה. באפליקציה ניתן לאשר מיקום ברקע כדי שהמעקב ימשיך כשהמסך כבוי — רק עד סיום המשמרת.`,`• הודעות צ'אט בין הצדדים להזמנה.`,`• נתוני תשלום: סכום, סטטוס ומספר אסמכתה. פרטי כרטיס אשראי מוזנים בעמוד ספק הסליקה (Grow) ואינם נשמרים אצלנו.`,`• נתונים טכניים: כתובת IP, סוג מכשיר, אסימון התראות, יומני אבטחה (כניסות שגויות, חסימות).`],
@@ -59,6 +61,8 @@ privacy:{he:[
  ['שינויים ויצירת קשר',`נעדכן מדיניות זו מעת לעת ונציין את תאריך העדכון. האחראי על הגנת המידע: [שם], ${m(MAIL.support)}.`]
 ],en:[
  ['General',`This policy explains how ${CO.en} ("we") collects, uses and keeps information on the Dakka platform — website, apps and integrations. It is written with the Israeli Protection of Privacy Law, 5741-1981 and its amendments in mind, and will be updated after legal review.`],
+ ['Photos, signatures and cash records',`Item photos in an active published menu are public. A delivery may require a proof photo or an on-screen signature. Evidence is stored with the order identifier, time and courier location if available. The merchant, assigned courier, responsible dispatcher and platform administrator can access it according to their permissions. Avoid capturing identity documents or card details. Cash for the merchant and direct cash tips reported by couriers are recorded separately.`],
+ ['Destination selection',`You can enter an address or attach a one-time device location to check service coverage, pricing and delivery. The order stores the destination and phone number. Staff access depends on their role.`],
  ['Loyalty card',`If you opt in, the browser stores a card identifier and the server stores a hashed identifier to count stamps and redeem discounts. See <a href="/cookies.html">device storage</a>.`],
  ['Information we collect',`• Account: name, email, phone, role, business name, area, vehicle type (couriers).`,`• Orders: pickup and drop-off addresses, recipient name and phone, notes, items and amounts received from the POS.`,`• Courier location: only during an active shift and after permission. The app may use background location so tracking continues with the screen off — only until the shift ends.`,`• Chat messages between the parties to an order.`,`• Payments: amount, status and reference. Card details are entered on the payment provider's page (Grow) and never stored by us.`,`• Technical: IP address, device type, push token, security logs (failed logins, blocks).`],
  ['How we use it',`• To perform deliveries: pricing, dispatch, navigation, tracking and delivery PIN.`,`• Notifications about orders.`,`• Accounts, reports, settlement and fees.`,`• Security, fraud prevention and service improvement.`,`• Legal obligations (e.g. accounting records).`,`We do not sell personal data and do not use it for targeted advertising or cross-app tracking.`],
@@ -138,13 +142,13 @@ cancellation:{he:[
  ['Contact',`${m(MAIL.business)}`]
 ]},
 location:{he:[
- ['מי משתף מיקום',`רק שליחים, ורק בזמן משמרת פעילה. מסעדות, חברות ולקוחות אינם משתפים מיקום מכשיר — הכתובות שלהם מוזנות ידנית.`],
+ ['מי משתף מיקום',`מעקב רציף מיועד לשליחים במשמרת פעילה בלבד. אפשר לבחור מיקום חד־פעמי לצורך הזמנה או מיקום המפה בעת הגדרת אזור. היעד שנבחר נשמר בהזמנה.`],
  ['מתי',`• המיקום נשלח מרגע לחיצה על "התחלת משמרת" ועד "סיום משמרת".`,`• באפליקציה ניתן לאשר מיקום "תמיד" (ברקע), כדי שהמעקב ימשיך כשהמסך כבוי או כשעוברים לאפליקציית ניווט. בזמן זה מוצגת התראה קבועה (Android) או חיווי מיקום (iPhone).`,`• בסיום המשמרת, ביציאה מהחשבון או בביטול ההרשאה — השליחה נעצרת מיד.`],
  ['למה',`• שיבוץ לשליח הקרוב ביותר וחישוב זמן הגעה.`,`• הצגת מיקום השליח לעסק ולחברה בזמן המשלוח.`,`• דף מעקב ללקוח — מיקום השליח בלבד, רק בזמן שהמשלוח בדרך אליו, ללא שם או טלפון.`],
  ['מה לא',`איננו משתמשים במיקום לפרסום, איננו מוכרים אותו, ואיננו אוספים מיקום מחוץ למשמרת.`],
  ['שליטה',`ניתן לבטל הרשאת מיקום בהגדרות המכשיר בכל עת. ללא מיקום אי אפשר לקבל הצעות משלוח. פרטים נוספים ב<a href="/privacy.html">מדיניות הפרטיות</a>.`]
 ],en:[
- ['Who shares location',`Only couriers, and only during an active shift. Restaurants, companies and customers do not share device location — their addresses are typed in.`],
+ ['Who shares location',`Continuous tracking applies only to couriers on active shifts. A user can also choose a one-time device location for an order or to center the zone editor map. The selected destination is saved with the order.`],
  ['When',`• Location is sent from "Start shift" until "End shift".`,`• In the app you may allow location "Always" (background) so tracking continues with the screen off or while using a navigation app. A persistent notification (Android) or location indicator (iPhone) is shown meanwhile.`,`• Ending the shift, signing out or revoking permission stops it immediately.`],
  ['Why',`• Dispatch to the nearest courier and ETA calculation.`,`• Showing the courier's position to the business and company during the delivery.`,`• Customer tracking page — courier position only, only while the delivery is on its way, without name or phone.`],
  ['What we never do',`We do not use location for advertising, do not sell it, and do not collect it outside shifts.`],

@@ -8,7 +8,7 @@ const until=async(fn,ms=10000)=>{const end=Date.now()+ms;for(;;){const v=await f
 function client(port){
  const origin='http://127.0.0.1:'+port,ip='10.'+[1,2,3].map(()=>Math.floor(Math.random()*250)).join('.');let token=''
  const call=async(action,data={},expect)=>{
-  const r=await fetch(origin+'/api',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',Authorization:token,'X-Forwarded-For':ip},body:JSON.stringify({...data,action})})
+  const r=await fetch(origin+'/api',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',Authorization:token,'X-Forwarded-For':ip,...(action==='menuImage'||action==='deliver'&&(data.photo||data.signature)?{'X-Dakka-Proof':'1'}:{})},body:JSON.stringify({...data,action})})
   const j=await r.json().catch(()=>({}));if(j.token)token=j.token
   if(expect!==undefined)assert.equal(r.status,expect,action+' '+JSON.stringify(j))
   else if(!r.ok)throw Object.assign(Error(action+': '+j.error),{status:r.status})
@@ -38,6 +38,7 @@ function fakeGrow(port){
  fs.writeFileSync(path.join(secrets,'grow.json'),JSON.stringify({userId:'u1',pageCode:'p1',sandbox:true}))
  const g=await fakeGrow(4392)
  const env={...process.env,DAKKA_DATA_DIR:dir,DAKKA_SECRETS_DIR:secrets,DAKKA_GROW_BASE:'http://127.0.0.1:4392/api/light/server/1.0',PORT:'4391',DAKKA_PUBLIC_ORIGIN:'http://127.0.0.1:4391'}
+ env.DAKKA_POS_CALLBACK_ORIGINS='https://approved.example'
  const admin=a=>execFileSync(process.execPath,['local/pilot-admin.cjs',...a],{cwd:root,env}).toString()
  const adminPw=/@\S+\s+(\S+)/.exec(admin(['setup','root@feat.test']))[1]
  const mgrPw=/@\S+\s+(\S+)/.exec(admin(['add-manager','Staff Fleet','boss@feat.test']))[1]
@@ -46,6 +47,33 @@ function fakeGrow(port){
   await until(()=>/127\.0\.0\.1/.test(log))
   const port=4391,A=client(port)
   await A.call('login',{email:'root@feat.test',password:adminPw})
+  {
+   const prospect=client(port),lead={name:'Verified Operator',company:'Fleet Three',kind:'fleet',email:'invite@operator.test',phone:'0500000000'}
+   await prospect.call('contactRequest',lead)
+   await prospect.call('leadList',{},401)
+   const row=async()=> (await A.call('leadList')).leads[0]
+   const {id}=await row()
+   const invitation={...lead,id,revision:0,verified:true,state:'invited'}
+   await A.call('leadUpdate',{...invitation,verified:false},400)
+   const first=await A.call('leadUpdate',invitation)
+   await A.call('leadUpdate',invitation,409)
+   await A.call('leadUpdate',{id,state:'contacted',revision:1})
+   const enter={code:first.code,email:lead.email,name:lead.name,password:crypto.randomBytes(16).toString('hex')+'Q1',terms:true,fleetTerms:true}
+   await prospect.call('signupInvite',enter,400)
+   enter.code=(await A.call('leadUpdate',{...invitation,revision:2})).code
+   await prospect.call('signupInvite',{...enter,email:'other@operator.test'},400)
+   await prospect.call('signupInvite',{...enter,fleetTerms:false},400)
+   await prospect.call('signupInvite',enter)
+   await client(port).call('signupInvite',enter,400)
+   const b=await prospect.call('board')
+   assert.equal(b.me.role,'manager');assert.equal(b.team.length,1);assert.equal(b.orders.length,0)
+   await prospect.call('leadList',{},403)
+   await prospect.call('leadUpdate',invitation,403)
+   await prospect.call('admin',{},400)
+   assert.equal((await row()).state,'onboarded')
+   await A.call('leadUpdate',{...invitation,revision:4},409)
+   ok('Contractor onboarding requires operator confirmation, bound email and fleet terms. Revocation, single use, stale updates and organization isolation checked')
+  }
 
   // 1. Self sign-up → pending → approval
   const biz=client(port),drv=client(port),bad=client(port)
@@ -66,7 +94,18 @@ function fakeGrow(port){
   {
   const branch=await biz.call('branch',{name:'Kitchen',address:'Example 42',zone:'sharon',from:[32.18,34.87]})
   const config={branch:branch.id,published:true,coupon:'SAVE10',percent:10,items:[{he:'סלט',en:'Salad',price:2500,station:'Cold'}]}
-  const {slug}=await biz.call('saveMenu',config)
+  const photo=await biz.call('menuImage',{image:'data:image/jpeg;base64,/9j/'+ 'A'.repeat(48000)})
+  const photoStatus=async()=> (await fetch('http://127.0.0.1:'+port+'/menu-img/'+photo.id)).status
+  assert.equal(await photoStatus(),404)
+  assert((await biz.call('menuPreview',{id:photo.id})).image.length>48000)
+  await drv.call('menuPreview',{id:photo.id},400)
+  config.items[0].img=photo.id
+  await biz.call('saveMenu',config)
+  assert.equal(await photoStatus(),200)
+  await biz.call('saveMenu',{...config,published:false,version:(await biz.call('board')).pickupMenu.version})
+  assert.equal(await photoStatus(),404)
+  ok('Menu photos available only while published')
+  const {slug}=await biz.call('saveMenu',{...config,version:(await biz.call('board')).pickupMenu.version})
   const guest=client(port),menu=await guest.call('viewMenu',{menu:slug})
   assert(!menu.coupon&&!menu.owner&&!menu.items[0].station)
   const request={menu:slug,revision:menu.revision,receipt:crypto.randomUUID(),lines:[{id:menu.items[0].id,qty:2}],terms:true,coupon:'save10',total:4500}
@@ -126,6 +165,28 @@ function fakeGrow(port){
    await page.reload();await page.getByText('Declined by the business').waitFor()
    ok('Mobile Chrome pickup kiosk: Hebrew, English, coupon, submit and resume status')
   }finally{await browser.close()}
+  await guest.call('reportMenu',{menu:slug,reason:'invalid'},400)
+  for(let i=0;i<2;i++)await guest.call('reportMenu',{menu:slug,reason:'privacy'})
+  const reports=async()=> (await A.call('admin')).menuReports
+  assert.equal((await reports()).length,1)
+  const r=(await reports())[0]
+  const hide={id:slug,revision:r.revision,decision:'hide'}
+  await biz.call('moderateMenu',hide,400)
+  await A.call('moderateMenu',hide)
+  await guest.call('viewMenu',{menu:slug},400)
+  assert.equal(await photoStatus(),404)
+  await drv.call('reviewMenu',{id:slug},400)
+  assert((await A.call('reviewMenu',{id:slug,photo:photo.id})).image.length>48000)
+  await A.call('reviewMenu',{id:slug,photo:'unrelated'},400)
+  assert.equal((await guest.call('pickupStatus',{receipt:request.receipt})).state,'collected')
+  const restore={id:slug,decision:'restore',revision:(await reports())[0].revision}
+  await biz.call('saveMenu',{...config,version:(await biz.call('board')).pickupMenu.version})
+  await guest.call('viewMenu',{menu:slug},400)
+  await A.call('moderateMenu',restore,400)
+  await A.call('moderateMenu',{...restore,revision:(await reports())[0].revision})
+  assert.equal((await reports()).length,0)
+  assert.equal(await photoStatus(),200)
+  ok('Menu moderation deduplicates reports, hides images, preserves receipts, refuses stale review and allows admin restoration')
   }
 
   // 2. Open market end-to-end
@@ -156,10 +217,12 @@ function fakeGrow(port){
   await drv.call('deliver',{id,pin})
   assert.equal((await biz.call('board')).capabilities.cardPay,true)
   await biz.call('payCard',{id,phone:'abc'},400)
+  await biz.call('payCard',{id,phone:'03-1234567'},400) // Grow accepts Israeli mobile numbers only
   const pay=await biz.call('payCard',{id,phone:'050-1112233'})
   assert.match(pay.url,/^https:\/\/sandbox\.example\/pay\//)
   const [,create]=g.calls.find(c=>c[0]==='createPaymentProcess')
   assert.equal(create.pageCode,'p1');assert.equal(create['pageField[phone]'],'0501112233');assert.match(create.notifyUrl,/\/pay\/grow\/notify$/)
+  assert(create['pageField[fullName]'].trim().split(/\s+/).length>=2,'Grow needs two names');assert.equal(create.maxPaymentNum,undefined);assert.equal(create.paymentNum,'1')
   const pid=pay.url.split('/').pop()
   const notify=body=>fetch('http://127.0.0.1:4391/pay/grow/notify',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams(body)})
   // forged "paid" notification before Grow has the payment → ignored
@@ -179,6 +242,10 @@ function fakeGrow(port){
   // 7. POS for an independent restaurant: custom field mapping → open market, auto-approved up to the limit
   await biz.call('branch',{name:'Indie Main',address:'Ahuza 100',from:[32.18,34.87],zone:'sharon',active:true})
   const ib=(await biz.call('board')).branches.find(x=>x.name==='Indie Main').id
+  for(const callback of ['http://127.0.0.1:4312/cb','https://approved.example.invalid/status','https://unapproved.example/status'])
+   await biz.call('posSave',{provider:'webhook',branch:ib,name:'Other',callback},400)
+  await biz.call('posSave',{provider:'webhook',branch:ib,name:'Approved',callback:'https://approved.example/status'})
+  ok('Pilot POS callbacks require an exact operator-approved origin, no requests sent to test domains')
   await biz.call('posSave',{provider:'mapped',branch:ib,name:'Tabit-like',mapping:'{"externalId":"order.id","bad":"x"}'},400)
   const mp={externalId:'order.id',addressText:'order.delivery.address',lat:'order.delivery.lat',lon:'order.delivery.lng',customerPhone:'order.customer.phone',items:'order.items',itemName:'title',itemQty:'quantity',total:'order.total',payment:'order.paymentType',cashValue:'CASH',type:'event',cancelValue:'ORDER_CANCELLED'}
   const conn=await biz.call('posSave',{provider:'mapped',branch:ib,name:'Tabit-like',mapping:JSON.stringify(mp),maxPrice:20000})
@@ -237,7 +304,7 @@ function fakeGrow(port){
   const fails=async(pr,re)=>{try{await pr}catch(e){assert.match(e.message,re);return}throw Error('expected '+re)}
   await C.call('fleetRules',{reply:60,noDecline:true,radius:300,photo:true},400)
   await M.call('fleetRules',{reply:5,radius:0},400)
-  assert.deepEqual((await M.call('fleetRules',{reply:60,noDecline:true,radius:300,photo:true})).rules,{reply:60,noDecline:true,radius:300,photo:true})
+  assert.deepEqual((await M.call('fleetRules',{reply:60,noDecline:true,radius:300,photo:true})).rules,{reply:60,noDecline:true,radius:300,photo:true,signature:false,managerShifts:false})
   assert.equal((await C.call('board')).rules.photo,true)
   await R.call('storeStatus',{open:false})
   await fails(R.call('quote',{channel:'fleet',branch,to:[32.1905,34.8751],dropoff:'HaPalmach 8',vehicle:'any',payment:'cash'}),/Business closed/)

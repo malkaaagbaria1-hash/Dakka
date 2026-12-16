@@ -24,7 +24,7 @@ Test files: `tests/parity.cjs` (parity functions, controlled clock), `tests/ui-c
 | Block courier decline | Done | features "Contractor rules" |
 | Several simultaneous orders per courier (1–4), optimized pickup/drop-off route | Done | commercial "deliveries-per-courier limit"; `route()` unit tests |
 | Delivery zones (radius zones), restaurant boundary polygons | Done | screens "zone"; features pickup |
-| Zone polygons for the company (not only radius) | Partial | Branches have polygons; company zones are center + radius |
+| Zone polygons for the company: draw circle/polygon on Apple Maps, colors, price per zone, restaurant/courier links, auto drop zone, coverage warn/block | Done | zones (server) + zones-ui (real Chrome + MapKit on staging) |
 | Pricing: base + per-km by Apple road distance, zone surcharge | Done | online "priced by Apple road distance" |
 | Courier pay (wage), commission, settlements, CSV, print sheet | Done | screens "branches…settlement, CSV and print sheet" |
 | Named courier pay templates (evening tariff, etc.) | Done | parity "Courier pay templates" |
@@ -46,7 +46,7 @@ Test files: `tests/parity.cjs` (parity functions, controlled clock), `tests/ui-c
 | Automatic order intake (auto-approve up to a price limit) | Done | features POS "price limit enforced" |
 | Digital menu (up to 40 items), prices, kitchen stations, coupon | Done | features "Pickup…kitchen permissions" |
 | Menu extras / modifiers (up to 8 per item, priced on the server) | Done | parity "Menu extras"; ui-check (browser) |
-| Item images, per-item availability schedules | Missing | |
+| Item images, per-item availability hours | Done | crew "Menu: item photos…" |
 | Scheduled orders (30 min–7 days) | Done | features "Scheduled orders" |
 | Self-pickup ordering and kiosk mode | Done | features "Mobile Chrome pickup kiosk" |
 | Chat with the courier per order | Done | features "Order chat" |
@@ -67,7 +67,7 @@ Test files: `tests/parity.cjs` (parity functions, controlled clock), `tests/ui-c
 | Proof of delivery: photo (required by company rule) | Done | features "Contractor rules" |
 | Delivery only within the drop-off radius | Done | features "Contractor rules" |
 | Earnings, history, settlements | Done | screens "settlements" |
-| Signature capture | Missing | PIN + photo are used instead |
+| Signature capture (finger, optional or required by company rule) | Done | crew + crew-ui (pointer drawing on a phone-size screen) |
 
 ## 4. Customers
 
@@ -120,3 +120,17 @@ Test files: `tests/parity.cjs` (parity functions, controlled clock), `tests/ui-c
 | Official email (ImprovMX) | External | MX visible; mailbox delivery not proven |
 | Legal pages (10, Hebrew/English) | Partial | drafts; lawyer review in LEGAL-REVIEW.md |
 | Device, security and load tests | Partial | load and security done; real-phone tests pending |
+
+## Added 16/12/2026 (evening)
+
+| Function | Status | Evidence / note |
+|---|---|---|
+| Time-of-day pricing (hours/days, across midnight, Israel time at pickup) | Done | crew + crew-ui |
+| Courier bonuses and deductions | Done | crew + crew-ui |
+| Cash held by couriers until settlement | Done | crew |
+| Attendance hours per courier (today / 7 days / month) | Done | crew-ui |
+| Courier performance (deliveries, avg time, on-time %, rating) | Done | screens (renders from real orders) |
+| Contractor reorders a courier's stops | Done | crew |
+| Shifts only as scheduled by the contractor (rule) | Done | crew |
+| Per-restaurant price cap and km included in base price | Done | crew |
+| Load test: 3000 synthetic orders, 0 duplicates, 0 double-accepts | Done | LOADTEST.md |

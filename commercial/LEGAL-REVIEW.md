@@ -1,6 +1,8 @@
 # Legal review checklist (for an Israeli lawyer, before commercial launch)
 
-## Review changes for draft 2
+## Review changes for draft 3
+
+Review menu photos and complaints, hiding and restoration, signature and photo access by staff, one-time buyer GPS, courier tracking, direct cash tips, merchant cash reconciliation and the lead inbox. Specify retention for rejected invitations, contact requests, consents, evidence and backups. Confirm contractor identity checks and replacement or appeal procedures. Review the on-screen wording and the mobile privacy disclosures together. This document does not certify compliance.
 
 * Review both language versions of all ten pages together. The operator, fees, SLA, dispute venue, cancellation rights, response commitments and insurance terms still require approval. Check applicability to independent merchants and fleet-managed accounts separately.
 * Pickup and kiosks now have counter payment, coupons, merchant confirmation, kitchen stations and a session receipt. Review seller contact, allergen disclosures, pricing including tax, cancellation before and after preparation, and shared-device privacy. Disable publication for public use until reviewed.
@@ -8,7 +10,7 @@
 * Compare server rotation (14 days) with local rotation (30 copies). Confirm actual processor locations and access permissions. Record the approved document versions, rules for re-consent and evidence for invitees, staff and pickup guests. Verify the accuracy of all map, location, chat, payment and notification disclosures on devices.
 
 All public legal pages are **drafts** and say so on the page. Source: `local/build-legal.cjs` (edit there, then run `node local/build-legal.cjs`). Pages: terms, privacy, business-terms, courier-terms, fleet-terms, location, cookies, cancellation, account-deletion (plus help, which is not a legal document).
-Every acceptance is recorded in the `consents` table (uid, time, version `2026-12-16-draft`, documents). **Change `LEGAL_VERSION` in `local/server.cjs` when the final texts are approved**, so existing users can be asked to accept the new version.
+The consents table records signup and background location requests. Pickup tickets record their own draft identifier. Review the actual document set per role, including invitees. Update the version in the server, order logic and page generator together. Require a separate decision about renewed acceptance for existing accounts.
 
 ## Placeholders to fill (marked with [brackets] on the pages)
 1. Operating entity: company/business name, ח.פ./ע.מ., registered address.

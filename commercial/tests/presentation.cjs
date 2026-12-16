@@ -1,4 +1,5 @@
 'use strict'
+require('node:fs').mkdirSync('evidence',{recursive:true})
 const {chromium}=require('playwright-core')
 const {spawn}=require('node:child_process')
 const {once}=require('node:events')

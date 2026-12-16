@@ -3,10 +3,10 @@
 // no Apple/APNs/FCM keys, loopback only). Never point it at production or staging data.
 // Usage on the server:  node deploy/loadtest.cjs <release dir> [orders=3000]
 // It starts the instance itself, seeds 1 company + 5 restaurants + 20 couriers, runs the phases, prints a report,
-// then stops the instance and deletes the temporary folder. Passwords stay inside this process and are never printed.
+// then stops the instance. Synthetic files remain in the temporary folder. No production probes.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),crypto=require('node:crypto')
 const {spawn,execFileSync}=require('node:child_process')
-const release=path.resolve(process.argv[2]||'.'),ORDERS=Number(process.argv[3]||3000),PORT=4191,ORIGIN='http://127.0.0.1:'+PORT
+const release=path.resolve(process.argv[2]||'.'),ORDERS=Number(process.argv[3]||3000),PORT=4397,ORIGIN='http://127.0.0.1:'+PORT
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'dakka-load-')),secrets=fs.mkdtempSync(path.join(os.tmpdir(),'dakka-load-keys-'))
 const env={PATH:process.env.PATH,PORT:String(PORT),DAKKA_PUBLIC_ORIGIN:ORIGIN,DAKKA_DATA_DIR:dir,DAKKA_SECRETS_DIR:secrets}
 const agent=new http.Agent({keepAlive:true,maxSockets:64})
@@ -15,7 +15,7 @@ function call(action,data={},token='',localAddress){
  const body=JSON.stringify({...data,action})
  return new Promise((resolve,reject)=>{
   const t0=performance.now()
-  const req=http.request(ORIGIN+'/api',{method:'POST',agent:localAddress?undefined:agent,localAddress,headers:{'Content-Type':'application/json',Origin:ORIGIN,Authorization:token,'Content-Length':Buffer.byteLength(body)}},res=>{
+  const req=http.request(ORIGIN+'/api',{method:'POST',agent,headers:{'Content-Type':'application/json',Origin:ORIGIN,Authorization:token,'X-Forwarded-For':localAddress||'127.0.0.1','Content-Length':Buffer.byteLength(body)}},res=>{
    let s='';res.setEncoding('utf8');res.on('data',c=>s+=c)
    res.on('end',()=>{const ms=performance.now()-t0;let j={};try{j=JSON.parse(s)}catch{}
     if(res.statusCode>=400){const e=Error(action+' '+res.statusCode+' '+(j.error||''));e.ms=ms;e.status=res.statusCode;reject(e)}else resolve({...j,_ms:ms})})
@@ -32,11 +32,15 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms))
 const pw=()=>'Lt'+crypto.randomBytes(9).toString('base64url')+'7'
 
 ;(async()=>{
- const server=spawn(process.execPath,['local/server.cjs','--pilot'],{cwd:release,env,stdio:['ignore','ignore','pipe']})
+ const server=spawn(process.execPath,['local/server.cjs','--pilot'],{cwd:release,env,stdio:['ignore','pipe','pipe']})
  let serverErr='';server.stderr.on('data',c=>{serverErr=(serverErr+c).slice(-4000)})
- const stop=()=>{try{server.kill()}catch{};fs.rmSync(dir,{recursive:true,force:true});fs.rmSync(secrets,{recursive:true,force:true})}
+ const stop=()=>{try{server.kill()}catch{}}
  try{
-  for(let i=0;i<50;i++){try{await new Promise((ok,no)=>http.get(ORIGIN+'/healthz',r=>{r.resume();r.statusCode===200?ok():no()}).on('error',no));break}catch{await sleep(200)}}
+  await new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>reject(Error('No isolated server')),10000)
+   server.stdout.on('data',s=>{if(String(s).includes(ORIGIN)){clearTimeout(timer);resolve()}})
+   server.once('exit',()=>{clearTimeout(timer);reject(Error('Isolated server exited'))})
+  })
   // Seed: company manager through the admin tool (same as a real pilot), then invite links for restaurants and couriers.
   const out=execFileSync(process.execPath,['local/pilot-admin.cjs','add-manager','Load Test Fleet','load-manager@example.test'],{cwd:release,env}).toString()
   const mpw=out.match(/load-manager@example\.test\s+(\S+)/)[1]
@@ -59,9 +63,9 @@ const pw=()=>'Lt'+crypto.randomBytes(9).toString('base64url')+'7'
   await pool(C,10,c=>call('start',{zone:'sharon',vehicle:'scooter',location:[rnd(32.16,32.2),rnd(34.85,34.9)],radius:20},c.token))
   console.log('seeded: 1 company, 5 restaurants, 20 couriers on shift')
 
-  // Production health probe during the whole test (read-only /healthz on the public port).
+  // Probe the dedicated test instance only.
   const prodLat=[];let probing=true
-  const probe=(async()=>{while(probing){const t0=performance.now();await new Promise(ok=>http.get('http://127.0.0.1:4188/healthz',r=>{r.resume();r.on('end',ok)}).on('error',ok));prodLat.push(performance.now()-t0);await sleep(500)}})()
+  const probe=(async()=>{while(probing&&server.exitCode===null&&!server.killed){const t0=performance.now();await new Promise(ok=>http.get(ORIGIN+'/healthz',r=>{r.resume();r.on('end',ok)}).on('error',()=>{errors.health=(errors.health||0)+1;ok()}));prodLat.push(performance.now()-t0);await sleep(500)}})()
 
   // Phase 1: order creation (quote + confirm) by 5 restaurants in parallel.
   const created=[],t1=performance.now()
@@ -129,10 +133,11 @@ const pw=()=>'Lt'+crypto.randomBytes(9).toString('base64url')+'7'
   probing=false;await probe
   console.log('\nlatency (ms)        n      p50    p95    p99    max')
   for(const [k,v] of Object.entries(stats))console.log(k.padEnd(18),String(v.length).padStart(6),...[50,95,99].map(p=>pct(v,p).toFixed(0).padStart(6)),Math.max(...v).toFixed(0).padStart(6))
-  console.log('production /healthz during test: n='+prodLat.length+' p50='+pct(prodLat,50).toFixed(0)+' p95='+pct(prodLat,95).toFixed(0)+' max='+Math.max(...prodLat).toFixed(0)+' ms')
+  console.log('isolated /healthz during test: n='+prodLat.length+' p50='+pct(prodLat,50).toFixed(0)+' p95='+pct(prodLat,95).toFixed(0)+' max='+Math.max(...prodLat).toFixed(0)+' ms')
   const dbBytes=fs.readdirSync(dir).filter(f=>f.endsWith('.sqlite')).reduce((n,f)=>n+fs.statSync(path.join(dir,f)).size,0)
   console.log('database size: '+(dbBytes/1048576).toFixed(1)+' MB; memory of this process: '+(process.memoryUsage().rss/1048576).toFixed(0)+' MB')
   console.log('errors:',Object.keys(errors).length?errors:'none')
+  if(Object.keys(errors).length||doubleAssign||dupNew||ids.size!==ORDERS||all.length!==ORDERS||delivered!==deliverN||deliveredOrders!==delivered)throw Error('Integrity check failed')
   if(serverErr.trim())console.log('server stderr (tail):',serverErr.slice(-600))
  }finally{stop()}
 })().catch(e=>{console.error('FAIL',e.message);process.exitCode=1})

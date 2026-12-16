@@ -25,7 +25,7 @@ public class ShiftLocationPlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManager
     public override func load() {
         manager.delegate = self
         manager.desiredAccuracy = kCLLocationAccuracyNearestTenMeters
-        manager.distanceFilter = 25
+        manager.distanceFilter = kCLDistanceFilterNone
         manager.activityType = .automotiveNavigation
         manager.pausesLocationUpdatesAutomatically = false
     }
@@ -89,13 +89,14 @@ public class ShiftLocationPlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManager
 
     public func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard let loc = locations.last, let url = endpoint, Date().timeIntervalSince(lastSent) >= 15,
-              loc.horizontalAccuracy >= 0, loc.horizontalAccuracy < 200 else { return }
+              loc.timestamp.timeIntervalSinceNow >= -60, loc.timestamp.timeIntervalSinceNow <= 10,
+              loc.horizontalAccuracy >= 0, loc.horizontalAccuracy <= 200 else { return }
         lastSent = Date()
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue(token, forHTTPHeaderField: "Authorization")
-        let body: [String: Any] = ["action": "gps", "shift": shift, "at": Int(Date().timeIntervalSince1970 * 1000),
+        let body: [String: Any] = ["action": "gps", "shift": shift, "at": Int(loc.timestamp.timeIntervalSince1970 * 1000),
                                    "location": [loc.coordinate.latitude, loc.coordinate.longitude]]
         req.httpBody = try? JSONSerialization.data(withJSONObject: body)
         let sentToken = token

@@ -294,6 +294,11 @@ Invalid signature|Invalid signature|חתימה לא תקינה|Invalid signature
 Invalid amount|Invalid amount|סכום לא תקין|Invalid amount
 Invalid rule|Invalid rule|כלל לא תקין: צריך שעות שונות ותוספת|Invalid rule: different hours and a surcharge are needed
 signatureProof|Signature proof|חתימת מקבל חובה|Recipient signature required
+freeKm|Km included in base price|ק״מ כלולים במחיר הבסיס|Km included in base price
+maxPrice|Max price per delivery ₪ (0 = none)|מחיר מקסימלי למשלוח ₪ (0 = ללא)|Max price per delivery ₪ (0 = none)
+managerShifts|Shifts only as scheduled by the contractor|משמרות רק לפי שיבוץ הקבלן|Shifts only as scheduled by the contractor
+Scheduled shift required|A scheduled shift is required|אפשר לפתוח משמרת רק בזמן משמרת ששובצה ע״י הקבלן|You can start a shift only during a shift scheduled by the contractor
+Invalid stop order|Invalid stop order|סדר עצירות לא תקין: איסוף חייב לבוא לפני המסירה|Invalid stop order: pickup must come before drop-off
 Zone in use|A courier is on shift in this zone|יש שליח במשמרת באזור הזה. סיימו את המשמרת לפני המחיקה|A courier is on shift in this zone. End the shift before deleting
 Zone not assigned|This zone is not assigned to you|האזור הזה לא משויך אליך. בחרו אחד מהאזורים שלך|This zone is not assigned to you. Choose one of your zones
 outsideZone|Outside the delivery zones|⚠ מחוץ לאזורי החלוקה|⚠ Outside the delivery zones
@@ -310,6 +315,8 @@ Use scheduled zone|اختر منطقة الوردية|בחרו את אזור ה�
 appName|دقيقة|דקה|Dakka
 tagline|توصيل ذكي|משלוחים חכמים|SMART DELIVERY
 instant|مزامنة مباشرة أثناء فتح الصفحة · الموقع أثناء الوردية|סנכרון חי כשהדף פתוח · מיקום במשמרת|Live updates while open · Location during shifts
+merchantCash|نقد للمطعم|מזומן עבור העסק|Cash for merchant
+cashTip|إكرامية نقدية مباشرة|טיפ במזומן לשליח|Cash tip paid directly to courier
 available|متاح|זמין|Available
 live|تحديث تلقائي كل 5 ثوانٍ عند فتح الصفحة · GPS أثناء الوردية|רענון כל 5 שניות בדף פתוח · GPS במשמרת|Refresh every 5s while open · GPS during shifts`
 export const labels=Object.fromEntries(rows.split('\n').map(line=>{const [k,...v]=line.split('|');return [k,v]}))

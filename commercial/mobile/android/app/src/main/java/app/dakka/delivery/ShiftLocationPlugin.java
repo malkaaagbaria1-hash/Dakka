@@ -51,7 +51,13 @@ public class ShiftLocationPlugin extends Plugin {
             .putString("lang", call.getString("lang", "he"))
             .apply();
         Intent intent = new Intent(ctx, ShiftLocationService.class);
-        ContextCompat.startForegroundService(ctx, intent);
+        try {
+            ContextCompat.startForegroundService(ctx, intent);
+        } catch (SecurityException | IllegalStateException e) {
+            ShiftLocationService.clear(ctx);
+            call.reject("locationPermission");
+            return;
+        }
         JSObject r = new JSObject(); r.put("active", true); call.resolve(r);
     }
 

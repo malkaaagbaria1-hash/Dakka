@@ -41,7 +41,7 @@ function mapPayload(m,b){
  for(const k of ['externalId','total','totalAgorot'])if(out[k]!=null&&typeof out[k]!=='object')out[k]=k==='externalId'?String(out[k]):out[k]
  return out
 }
-function pos({store,geocode=null,fetchImpl=fetch,log=console.warn}){
+function pos({store,geocode=null,fetchImpl=fetch,log=console.warn,callbackOrigins=[],testCallback=false}){
  const {db,run}=store
  db.exec(`CREATE TABLE IF NOT EXISTS pos_connections(id TEXT PRIMARY KEY,owner TEXT NOT NULL,provider TEXT NOT NULL,name TEXT NOT NULL,
    branch TEXT,zone TEXT,callback TEXT,secret TEXT NOT NULL,active INTEGER NOT NULL DEFAULT 1,created INTEGER,lastSeen INTEGER);
@@ -83,7 +83,15 @@ function pos({store,geocode=null,fetchImpl=fetch,log=console.warn}){
  }
  const profile=uid=>JSON.parse(q.profile.get(uid)?.v||'null')
  const text=(x,n)=>typeof x==='string'&&x.trim()?x.trim().slice(0,n):''
- const isCallback=u=>!u||/^https:\/\/[^\s]{4,300}$/.test(u)||/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(u)
+ const origins=new Set(callbackOrigins.map(s=>s.trim()).filter(Boolean))
+ function isCallback(value){
+  if(!value)return true
+  if(testCallback&&value==='http://127.0.0.1:4312/cb')return true
+  try{
+   const u=new URL(value)
+   return u.protocol==='https:'&&!u.username&&!u.password&&!u.hash&&origins.has(u.origin)
+  }catch{return false}
+ }
 
  // ---- Management (called for an authenticated restaurant user) ----
  function owned(user,id){const c=q.conn.get(String(id||''));if(!c||c.owner!==user.uid)throw Error('Denied');return c}
@@ -99,7 +107,7 @@ function pos({store,geocode=null,fetchImpl=fetch,log=console.warn}){
   const maxPrice=p.org?null:Number.isSafeInteger(Number(d.maxPrice))&&d.maxPrice>=500&&d.maxPrice<=50000?Number(d.maxPrice):5000
   const mapping=d.provider==='mapped'||d.mapping?cleanMapping(d.mapping):null
   const name=text(d.name,60)||'POS',zone=text(d.zone,45).toLowerCase(),callback=text(d.callback,300)
-  if(!isCallback(callback))throw Error('Callback must be https://')
+  if(!isCallback(callback))throw Error('Use an approved HTTPS callback origin')
   const branch=text(d.branch,128)||null
   if(!branch)throw Error('Choose a branch')
   if(JSON.parse(q.branch.get(branch)?.v||'null')?.owner!==user.uid)throw Error('Denied')
@@ -199,7 +207,8 @@ function pos({store,geocode=null,fetchImpl=fetch,log=console.warn}){
   if(!c.callback){event(c,'test',true,null,'inbound ready · no callback URL');return {ok:true,inboundOnly:true}}
   const body=JSON.stringify({type:'ping',connection:c.id,at:Date.now()})
   try{
-   const r=await fetchImpl(c.callback,{method:'POST',headers:{'Content-Type':'application/json','X-Dakka-Signature':signature(c.secret,body)},body,signal:AbortSignal.timeout(8000)})
+   if(!isCallback(c.callback))throw Error('Unapproved callback origin')
+   const r=await fetchImpl(c.callback,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json','X-Dakka-Signature':signature(c.secret,body)},body,signal:AbortSignal.timeout(8000)})
    event(c,'test',r.ok,null,'callback HTTP '+r.status);return {ok:r.ok,status:r.status}
   }catch(e){event(c,'test',false,null,'callback unreachable: '+e.message);return {ok:false,message:e.message}}
  }
@@ -235,9 +244,14 @@ function pos({store,geocode=null,fetchImpl=fetch,log=console.warn}){
    for(const row of q.due.all(Date.now())){
     const c=q.conn.get(row.connection)
     if(!c?.callback){q.retry.run(row.attempts,0,1,row.id);continue}
+    if(!isCallback(c.callback)){
+     q.retry.run(row.attempts,Date.now()+3600000,0,row.id)
+     event(c,'status',false,null,'Waiting for callback origin approval')
+     continue
+    }
     const status=JSON.parse(row.body).status
     try{
-     const r=await fetchImpl(c.callback,{method:'POST',headers:{'Content-Type':'application/json','X-Dakka-Signature':signature(c.secret,row.body)},body:row.body,signal:AbortSignal.timeout(8000)})
+     const r=await fetchImpl(c.callback,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json','X-Dakka-Signature':signature(c.secret,row.body)},body:row.body,signal:AbortSignal.timeout(8000)})
      if(!r.ok)throw Error('HTTP '+r.status)
      q.retry.run(row.attempts+1,0,1,row.id);event(c,'status',true,null,'→ '+status)
     }catch(e){

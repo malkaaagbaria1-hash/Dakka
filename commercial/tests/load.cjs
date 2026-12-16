@@ -2,13 +2,13 @@
 // Creates its own restaurant + courier via invites from the "fleet-a" contractor, then measures under load.
 const assert=require('node:assert/strict'),fs=require('node:fs')
 const [base,file]=process.argv.slice(2)
-if(!/^https:\/\/staging-/.test(base||''))throw Error('Staging URL only')
+if(base!=='https://staging-188-191-147-129.sslip.io')throw Error('Staging URL only')
 const accounts=fs.readFileSync(file,'utf8'),run=Date.now().toString(36)
 const pct=(a,p)=>{const s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(s.length*p))]}
 function client(){
  let token=''
  const call=async(action,data={})=>{
-  const r=await fetch(base+'/api',{method:'POST',headers:{Origin:base,'Content-Type':'application/json',Authorization:token},body:JSON.stringify({...data,action})})
+  const r=await fetch(base+'/api',{method:'POST',redirect:'error',headers:{Origin:base,'Content-Type':'application/json',Authorization:token},body:JSON.stringify({...data,action})})
   const j=await r.json().catch(()=>({}));if(j.token)token=j.token
   if(!r.ok)throw Object.assign(Error(action+' '+r.status+' '+j.error),{status:r.status})
   return j
