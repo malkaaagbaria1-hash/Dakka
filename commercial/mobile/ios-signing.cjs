@@ -39,7 +39,7 @@ async function setup(csrPath,out){
   relationships:{bundleId:{data:{type:'bundleIds',id:ids[0].id}},certificates:{data:[{type:'certificates',id:cert.id}]}}}})).data
  fs.writeFileSync(path.join(out,'ids.json'),JSON.stringify({certificate:cert.id,profile:prof.id}))
  fs.writeFileSync(path.join(out,'app.mobileprovision'),Buffer.from(prof.attributes.profileContent,'base64'))
- fs.writeFileSync(path.join(out,'profile.env'),`PROFILE_NAME=${name}\nPROFILE_UUID=${prof.attributes.uuid}\n`)
+ fs.writeFileSync(path.join(out,'profile.env'),`PROFILE_NAME='${name}'\nPROFILE_UUID='${prof.attributes.uuid}'\n`)
  console.log('App Store provisioning profile created:',name)
 }
 async function cleanup(out){

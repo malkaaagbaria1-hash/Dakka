@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSCameraUsageDescription</key>
+	<string>דקה משתמשת במצלמה רק כשהשליח מצלם הוכחת מסירה. Dakka uses the camera only when a courier takes a proof-of-delivery photo.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>אפשר לבחור תמונה קיימת כהוכחת מסירה. You can choose an existing photo as proof of delivery.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>דקה משתמשת במיקום שלך כדי לשבץ משלוחים קרובים ולהציג ללקוח את מיקום השליח במהלך משמרת בלבד. / Dakka uses your location to assign nearby deliveries and show customers the courier position, during shifts only.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
