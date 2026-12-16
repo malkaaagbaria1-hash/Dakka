@@ -95,21 +95,12 @@ The app is iPhone-only (`TARGETED_DEVICE_FAMILY=1`), so no iPad screenshots are 
 
 ## 4. App Review information (App Store Connect → App Information → App Review)
 
-- **Sign-in required: Yes.** Paste the three demo accounts from `local\secrets\app-review-accounts.txt` (manager, restaurant, courier). They belong to an isolated demo company ("Dakka Review (demo)") with no access to real customers. Do not paste them anywhere else.
-- **Contact**: owner's name, phone and support@dakka.co.il.
-- **Notes for the reviewer** (paste as is):
-
-```
-Dakka is a B2B delivery-dispatch app for restaurants, delivery companies and couriers in Israel.
-Demo accounts (isolated demo company, no real customers):
-1) Restaurant: open "Delivery order", choose the branch, enter any destination address, tap "Quote", then "Confirm".
-2) Delivery company (manager): the new order appears in the dispatch list; assign it to "Review Courier (demo)".
-3) Courier: start a shift ("Start shift"), allow location, then Acknowledge → Arrived → Picked up → enter the 6-digit delivery code shown to the restaurant → Deliver. A delivery photo is optional for this demo company.
-Native features: background location is used only while a courier shift is active, to show the courier on the live tracking page and dispatch nearby jobs (UIBackgroundModes: location); push notifications for new jobs; camera for proof-of-delivery photos.
-Account deletion: Menu → "Account deletion" (requires the password).
-There are no in-app purchases: Dakka sells physical delivery services between businesses (Guideline 3.1.3(e)/3.1.5). Card payments, when enabled, use an Israeli payment provider on its own page.
-```
-
+- **Ready-to-paste text in English, with the demo logins:** `local\secrets\APP-REVIEW-NOTES.txt` (private, not in Git).
+  - "Sign-in information": the restaurant account.
+  - "Notes": the full block, including the company and courier accounts.
+- The three accounts belong to an isolated demo company ("Dakka Review (demo)") that already has delivered demo orders and a published menu.
+- Login is email + password only (no OTP); this was checked live on production on 16/12/2026.
+- **Contact**: the owner's name, phone and support@dakka.co.il.
 - Export compliance: `ITSAppUsesNonExemptEncryption = false` is already in the build (standard HTTPS only).
 - Sign in with Apple is **not required**: the app has no third-party or social login.
 

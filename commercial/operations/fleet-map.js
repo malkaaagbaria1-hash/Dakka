@@ -1,5 +1,6 @@
 // Offline schematic, with a local north-up projection. No provider data or network calls.
-export function fleetMap(parent,couriers,orders,lang){
+// live: optional inline Apple map from apple.js liveMap(); without it (no Apple key, or MapKit failed) the offline schematic is drawn.
+export function fleetMap(parent,couriers,orders,lang,live=null){
  const words={
   ar:['خريطة التوزيع','محاكاة توضيحية · ليست خريطة طرق','الشليحيم','الاستلام','التسليم','الطلبات النشطة','بلا شليح','متاح','غير متاح','كم','دقيقة','الاتجاهات في خرائط Apple','لا توجد طلبات نشطة','بانتظار التعيين','بانتظار الاستلام','في الطريق','الموقع غير متاح','طلب','الوجهة','المطعم'],
   he:['מפת שיבוץ','הדמיה בלבד · ללא מסלולי כביש','שליחים','איסוף','מסירה','משלוחים פעילים','ללא שליח','זמין','לא זמין','ק״מ','דק׳','ניווט במפות Apple','אין משלוחים פעילים','ממתין לשיבוץ','ממתין לאיסוף','בדרך','מיקום לא זמין','משלוח','יעד','מסעדה'],
@@ -20,7 +21,8 @@ export function fleetMap(parent,couriers,orders,lang){
  panel.dir=lang==='en'?'ltr':'rtl'
  const header=add(panel,'div','fmHeader')
  add(header,'h2','',words[0])
- add(header,'span','fmDemo',words[1])
+ const badge=add(header,'span','fmDemo',words[1])
+ const liveText={ar:'Apple Maps · مواقع حية',he:'Apple Maps · מיקומים חיים',en:'Apple Maps · live positions'}[lang]||'Apple Maps'
  const layout=add(panel,'div','fmLayout')
  const view=add(layout,'div','fmView')
  const canvas=document.createElementNS('http://www.w3.org/2000/svg','svg')
@@ -89,6 +91,17 @@ export function fleetMap(parent,couriers,orders,lang){
     link.href='https://maps.apple.com/?dirflg=d&daddr='+encodeURIComponent(target.join(','))
    }else add(detail,'small','',words[16])
   }else detail.hidden=true
+  if(live&&!live.failed){
+   badge.textContent=liveText;badge.classList.add('fmLive')
+   if(canvas.isConnected)canvas.replaceWith(live.box)
+   else if(!live.box.isConnected)view.prepend(live.box)
+   const points=[]
+   team.forEach((c,k)=>points.push({key:'c'+c.id,at:c.location,kind:'courier',glyph:String.fromCharCode(65+k%26),title:c.name}))
+   jobs.forEach((o,i)=>{points.push({key:'p'+o.id,at:o.from,kind:'pickup',glyph:code(i),title:words[3]+' '+code(i)});points.push({key:'d'+o.id,at:o.to,kind:'drop',glyph:code(i),title:words[4]+' '+code(i)})})
+   live.update({points,route:job?{from:job.from,to:job.to}:null})
+   live.onfail=()=>{live=null;badge.textContent=words[1];badge.classList.remove('fmLive');if(panel.isConnected){view.querySelector('.liveMap')?.replaceWith(canvas);draw()}}
+   return
+  }
   const narrow=matchMedia('(max-width:600px)').matches
   const w=narrow?360:760,h=Math.max(narrow?322:350,Math.ceil((jobs.length*2+team.length)*2200/w))
   canvas.setAttribute('viewBox','0 0 '+w+' '+h)

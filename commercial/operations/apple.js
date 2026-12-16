@@ -205,3 +205,60 @@ export async function searchAddress(query,lang){
   })
  })
 }
+
+// Inline live Apple map (MapKit JS) for the dispatch screen and order cards.
+// One map per id, kept across re-renders, created only when it scrolls into view (each new map counts as a MapKit map view).
+// Road routes come from MapKit Directions and are cached per pickup→drop-off pair.
+const liveViews=new Map(),roadCache=new Map()
+export function liveMap(id,lang){
+ const token=window.dakkaAppleToken
+ if(typeof token!=='string'||!token.trim()||/PRIVATE KEY/.test(token))return null
+ const old=liveViews.get(id)
+ if(old)return old.failed?null:old
+ const locale=['he','en'].includes(lang)?lang:'he'
+ const box=document.createElement('div')
+ box.className='liveMap'
+ box.setAttribute('role','region')
+ box.setAttribute('aria-label','Apple Maps')
+ const colors={courier:'#71c400',pickup:'#7446ce',drop:'#171721'}
+ let kit=null,map=null,data=null,marks=new Map(),line=null,lineKey='',framed='',started=false
+ const view={box,failed:false,update(next){data=next;if(map)paint()},destroy(){io.disconnect();map?.destroy();liveViews.delete(id)}}
+ liveViews.set(id,view)
+ const io=new IntersectionObserver(entries=>{
+  if(started||!entries.some(e=>e.isIntersecting))return
+  started=true;io.disconnect()
+  loadAppleKit(token.trim(),locale).then(k=>{
+   kit=k
+   map=new k.Map(box,{showsUserLocationControl:false,showsMapTypeControl:false,isRotationEnabled:false,colorScheme:k.Map.ColorSchemes?.Dark})
+   if(data)paint()
+  }).catch(()=>{view.failed=true;view.onfail?.()})
+ },{rootMargin:'200px'})
+ io.observe(box)
+ function paint(){
+  const valid=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)
+  const wanted=new Map()
+  for(const m of data.points||[])if(valid(m.at))wanted.set(m.key,m)
+  for(const [key,a] of marks)if(!wanted.has(key)){map.removeAnnotation(a);marks.delete(key)}
+  for(const [key,m] of wanted){
+   const c=new kit.Coordinate(m.at[0],m.at[1]),a=marks.get(key)
+   if(a){a.coordinate=c;a.title=m.title||'';a.glyphText=m.glyph||''}
+   else{const n=new kit.MarkerAnnotation(c,{title:m.title||'',color:colors[m.kind]||'#171721',glyphText:m.glyph||''});marks.set(key,n);map.addAnnotation(n)}
+  }
+  const ids=[...wanted.keys()].sort().join('|')
+  // Re-frame only when the set of points changes, so a manager who pans the map is not pulled back on every GPS update.
+  if(ids!==framed&&marks.size){framed=ids;map.showItems([...marks.values(),...(line?[line]:[])],{animate:true,padding:new kit.Padding(48,48,48,48)})}
+  const r=data.route,key=r&&valid(r.from)&&valid(r.to)?r.from.join()+'>'+r.to.join():''
+  if(key===lineKey)return
+  lineKey=key
+  if(line){map.removeOverlay(line);line=null}
+  if(!key)return
+  const draw=poly=>{if(lineKey!==key||!poly)return;line=new kit.PolylineOverlay(poly.points,{style:new kit.Style({lineWidth:5,strokeColor:'#a6ff1a',strokeOpacity:.9,lineCap:'round'})});map.addOverlay(line);map.showItems([...marks.values(),line],{animate:true,padding:new kit.Padding(48,48,48,48)})}
+  if(roadCache.has(key))return draw(roadCache.get(key))
+  new kit.Directions().route({origin:new kit.Coordinate(...r.from),destination:new kit.Coordinate(...r.to),transportType:kit.Directions.Transport.Automobile},(err,res)=>{
+   const poly=!err&&res?.routes?.[0]?.polyline
+   if(poly){roadCache.set(key,poly);draw(poly)}
+  })
+ }
+ return view
+}
+export function pruneLiveMaps(){for(const [,v] of liveViews)if(!v.box.isConnected)v.destroy()}

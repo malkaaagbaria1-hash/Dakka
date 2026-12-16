@@ -41,3 +41,5 @@
  .fmHeader{gap:4px}
  .fmDetail a{padding:4px 0}
 }
+.liveMap{width:100%;height:min(60vh,460px);min-height:280px;background:#161a25;display:block}
+.fmDemo.fmLive{color:#a6ff1a}

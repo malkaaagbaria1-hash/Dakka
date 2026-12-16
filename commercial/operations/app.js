@@ -3,7 +3,7 @@ import {labels} from './lang.js'
 import {wageReport} from './finance.js'
 import {tracking} from './tracking.js'
 import './apple-config.js'
-import {appleMap,searchAddress,editBoundary} from './apple.js'
+import {appleMap,searchAddress,editBoundary,liveMap,pruneLiveMaps} from './apple.js'
 import {posPanel} from './pos.js'
 import {fleetMap} from './fleet-map.js'
 import {shop} from './shop.js'
@@ -94,13 +94,20 @@ function mapProvider(parent,id,couriers,orders){
  appleMap(host,points,id==='team'?null:orders[0],lang)
 }
 function closeUnusedMaps(){
+ pruneLiveMaps()
  for(const [id,host] of mapHosts)if(!host.isConnected){
   appleMap(host,[],null,lang)
   mapHosts.delete(id)
  }
 }
 function showRoute(parent,o){
- tracking(parent,o,lang)
+ const live=liveMap('job-'+o.id,lang)
+ if(live){
+  parent.append(live.box)
+  live.update({points:[{key:'p',at:o.from,kind:'pickup',glyph:'A',title:t('pickup')},{key:'d',at:o.to,kind:'drop',glyph:'B',title:t('dropoff')},
+   ...(o.gps?.location?[{key:'c',at:o.gps.location,kind:'courier',glyph:'🛵',title:t('courier')}]:[])],route:{from:o.from,to:o.to}})
+  live.onfail=()=>{if(live.box.isConnected){const slot=document.createElement('div');live.box.replaceWith(slot);tracking(slot,o,lang)}}
+ }else tracking(parent,o,lang)
  const couriers=o.gps?[{name:t('courier'),location:o.gps.location}]:[]
  mapProvider(parent,'job-'+o.id,couriers,[o])
  const link=el(parent,'a',t('nav')+' · Apple Maps ↗')
@@ -123,7 +130,7 @@ function drawAudience(b){
  const step=last?.settled?'paidDemo':last?.status==='assigned'&&last.accepted?'accepted':last?.status||'awaitingOrder'
  const status=el(box,'h2',(last?'#'+last.id.slice(0,6)+' · ':'')+t(step))
  status.setAttribute('aria-live','polite')
- fleetMap(box,b.team.filter(c=>c.role==='courier'),active,lang)
+ fleetMap(box,b.team.filter(c=>c.role==='courier'),active,lang,liveMap('projector',lang))
 }
 const roleNames=[['manager',t('manager')],['business',t('business')],['driver',t('courier')+' · '+t('fleet')+' 01'],['driver2',t('courier')+' · '+t('fleet')+' 02'],['customer',t('customer')],['independent',t('courier')+' · '+t('market')],['admin',t('admin')]]
 const stage=div($('#mode'),'stage')
@@ -1059,7 +1066,7 @@ function render(b){
    audience.addEventListener('close',()=>{audience=null},{once:true})
    drawAudience(state)
   })
-  fleetMap(root,couriers,active,lang)
+  fleetMap(root,couriers,active,lang,liveMap('fleet',lang))
   mapProvider(root,'team',couriers,active)
   drawAudience(b)
  }
