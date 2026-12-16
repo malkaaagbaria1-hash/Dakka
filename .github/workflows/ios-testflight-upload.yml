@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       server_url:
-        description: Server the app loads (must be listed in WKAppBoundDomains)
+        description: Server the app loads (must be dakka.co.il or listed in server.allowNavigation)
         default: https://dakka.co.il
         required: true
 permissions:
@@ -47,9 +47,9 @@ jobs:
           node -e '
             const fs=require("fs"),u=new URL(process.env.SERVER_URL);
             if(!["https://dakka.co.il","https://188-191-147-129.sslip.io"].includes(process.env.SERVER_URL))throw Error("Invalid server");
-            const plist=fs.readFileSync("ios/App/App/Info.plist","utf8");
-            if(!plist.includes("<string>"+u.host+"</string>"))throw Error(u.host+" is not in WKAppBoundDomains");
-            const c=JSON.parse(fs.readFileSync("capacitor.config.json"));c.server.url=u.origin;
+            const allow=JSON.parse(fs.readFileSync("capacitor.config.json")).server.allowNavigation||[];
+            if(!allow.includes(u.host))throw Error(u.host+" is not in server.allowNavigation");
+            const c=JSON.parse(fs.readFileSync("capacitor.config.json"));c.server.url=u.origin;c.server.errorPath="index.html";
             fs.writeFileSync("capacitor.config.json",JSON.stringify(c,null,2));console.log("server",u.origin)'
           curl --max-time 15 -fsS "$SERVER_URL/healthz"
         # healthz must answer before we ship a build that loads it
