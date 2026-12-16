@@ -4,7 +4,8 @@ name: iOS TestFlight (internal testers only)
 # Needs three repository secrets (Settings → Secrets and variables → Actions):
 #   ASC_KEY_ID      – App Store Connect API key ID (10 characters)
 #   ASC_ISSUER_ID   – Issuer ID (UUID) from App Store Connect → Users and Access → Integrations
-#   ASC_KEY_P8      – full text of the AuthKey_XXXXXXXXXX.p8 file (Admin role, needed for cloud signing)
+#   ASC_KEY_P8      – full text of the AuthKey_XXXXXXXXXX.p8 file. Role: Admin (Apple only lets Admin keys create
+#                     Apple Distribution certificates; App Manager keys can upload but not sign).
 on:
   workflow_dispatch:
     inputs:
@@ -59,34 +60,90 @@ jobs:
           umask 077
           printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc.p8"
           grep -q "BEGIN PRIVATE KEY" "$RUNNER_TEMP/asc.p8" || { echo "ASC_KEY_P8 secret is not a .p8 key"; exit 1; }
-      - name: Archive (automatic signing with the API key)
+      - name: Create App Store signing (Apple Distribution + App Store profile) via the API
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_PATH: ${{ runner.temp }}/asc.p8
         run: |
+          S="$RUNNER_TEMP/signing"; mkdir -p "$S"; umask 077
+          openssl genrsa -out "$S/dist.key" 2048 2>/dev/null
+          openssl req -new -key "$S/dist.key" -subj "/CN=Dakka CI/O=Dakka/C=IL" -out "$S/dist.csr"
+          node ios-signing.cjs setup "$S/dist.csr" "$S"
+          # Temporary keychain with the distribution identity
+          KC="$RUNNER_TEMP/dakka.keychain-db"; KP=$(openssl rand -hex 24)
+          security create-keychain -p "$KP" "$KC"; security set-keychain-settings -lut 3600 "$KC"; security unlock-keychain -p "$KP" "$KC"
+          security import "$S/dist.key" -k "$KC" -f openssl -t priv -T /usr/bin/codesign -T /usr/bin/security
+          security import "$S/dist.cer" -k "$KC" -f x509 -t cert
+          curl -fsSL https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer -o "$S/wwdr.cer" && security import "$S/wwdr.cer" -k "$KC" -f x509 -t cert || true
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KP" "$KC" >/dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          security find-identity -v -p codesigning "$KC" | grep -q "Apple Distribution" || { echo "Distribution identity not usable"; exit 1; }
+          # Install the profile
+          source "$S/profile.env"
+          for d in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do mkdir -p "$d"; cp "$S/app.mobileprovision" "$d/$PROFILE_UUID.mobileprovision"; done
+          echo "PROFILE_NAME=$PROFILE_NAME" >> "$GITHUB_ENV"
+          # App target only: manual App Store signing; push entitlement for production
+          node -e '
+            const fs=require("fs"),f="ios/App/App.xcodeproj/project.pbxproj";let s=fs.readFileSync(f,"utf8");let n=0
+            s=s.replace(/(buildSettings = \{[^}]*?CODE_SIGN_ENTITLEMENTS = App\/App\.entitlements;[^}]*?)(\n\t+\};)/g,(m,body,end)=>{n++
+              body=body.replace(/\n\t+(CODE_SIGN_STYLE|CODE_SIGN_IDENTITY|"CODE_SIGN_IDENTITY\[sdk=iphoneos\*\]"|PROVISIONING_PROFILE_SPECIFIER|DEVELOPMENT_TEAM) = [^;]*;/g,"")
+              return body+"\n\t\t\t\tCODE_SIGN_STYLE = Manual;\n\t\t\t\tCODE_SIGN_IDENTITY = \"Apple Distribution\";\n\t\t\t\tDEVELOPMENT_TEAM = T7FDJT5J7H;\n\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = \""+process.env.PROFILE_NAME+"\";"+end})
+            if(n!==2)throw Error("expected 2 App build configurations, found "+n)
+            fs.writeFileSync(f,s)
+            const e="ios/App/App/App.entitlements";fs.writeFileSync(e,fs.readFileSync(e,"utf8").replace("<string>development</string>","<string>production</string>"))
+            console.log("App target set to manual App Store signing")'
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+          <key>method</key><string>app-store-connect</string>
+          <key>destination</key><string>upload</string>
+          <key>teamID</key><string>T7FDJT5J7H</string>
+          <key>signingStyle</key><string>manual</string>
+          <key>signingCertificate</key><string>Apple Distribution</string>
+          <key>provisioningProfiles</key><dict><key>app.dakka.delivery</key><string>$PROFILE_NAME</string></dict>
+          <key>uploadSymbols</key><true/>
+          <key>manageAppVersionAndBuildNumber</key><false/>
+          <key>testFlightInternalTestingOnly</key><true/>
+          </dict></plist>
+          PLIST
+          sed -i '' 's/^          //' "$RUNNER_TEMP/ExportOptions.plist"; plutil -lint "$RUNNER_TEMP/ExportOptions.plist"
+      - name: Archive (Apple Distribution, App Store profile)
+        run: |
+          set -o pipefail
           xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Dakka.xcarchive" archive \
-            -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/asc.p8" \
-            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            DEVELOPMENT_TEAM=T7FDJT5J7H CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION="$BUILD_NUMBER" | tail -60
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" | tail -80
       - name: Verify the signed app
         run: |
           app="$RUNNER_TEMP/Dakka.xcarchive/Products/Applications/App.app"
           codesign --verify --strict "$app"
+          codesign -dvv "$app" 2>&1 | grep -E "Authority=Apple Distribution|TeamIdentifier=T7FDJT5J7H"
           codesign -d --entitlements :- "$app" > "$RUNNER_TEMP/ent.plist"
-          plutil -extract aps-environment raw "$RUNNER_TEMP/ent.plist"   # push entitlement present (export re-signs it for production)
+          test "$(plutil -extract aps-environment raw "$RUNNER_TEMP/ent.plist")" = production
           test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = app.dakka.delivery
           test -f "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract testFlightInternalTestingOnly raw ios/ExportOptions.plist)" = true
       - name: Upload to TestFlight (internal only)
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
-          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Dakka.xcarchive" -exportOptionsPlist ios/ExportOptions.plist \
-            -exportPath "$RUNNER_TEMP/export" -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/asc.p8" \
+          set -o pipefail
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Dakka.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" -authenticationKeyPath "$RUNNER_TEMP/asc.p8" \
             -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" | tail -40
           echo "Uploaded build $BUILD_NUMBER. It appears in App Store Connect → TestFlight after processing (10–30 min)."
+      - name: Revoke the temporary certificate and profile
+        if: always()
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_PATH: ${{ runner.temp }}/asc.p8
+        run: |
+          [ -f "$ASC_KEY_PATH" ] && node ios-signing.cjs cleanup "$RUNNER_TEMP/signing" || true
+          security delete-keychain "$RUNNER_TEMP/dakka.keychain-db" 2>/dev/null || true
+          rm -rf "$RUNNER_TEMP/signing"
       - name: Remove the key
         if: always()
         run: rm -f "$RUNNER_TEMP/asc.p8"
