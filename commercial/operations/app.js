@@ -34,7 +34,7 @@ const div=(p,c='')=>el(p,'div','',c),heading=(p,k)=>el(p,'h2',t(k)),line=(p,x)=>
 function panel(p,title,fold=false){
  const x=el(p,fold?'details':'section');el(x,fold?'summary':'h2',t(title));return x
 }
-function error(e){const key=e.message==='Verify email'?'verify':e.message;notice.textContent=t(labels[key]?key:'requestError')}
+function error(e){const key=e.message==='Verify email'?'verify':typeof GeolocationPositionError!=='undefined'&&e instanceof GeolocationPositionError||/location/i.test(e?.message||'')&&!labels[e.message]?'locationPermission':e.message;notice.textContent=t(labels[key]?key:'requestError')}
 function button(p,k,fn){
  const b=el(p,'button',t(k));b.dataset.action=k
  b.onclick=async()=>{b.disabled=true;notice.textContent='';try{await fn()}catch(e){error(e)}finally{b.disabled=false}}

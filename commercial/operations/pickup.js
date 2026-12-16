@@ -58,7 +58,7 @@ async function start(){
  }
  const data=await call('viewMenu'),receipt=previous||crypto.randomUUID()
  el(root,'h1',data.name)
- el(root,'p',L('איסוף עצמי · תשלום בדלפק · ','Pickup · Pay at the counter · ')+data.address)
+ el(root,'p',(data.delivery?L('איסוף עצמי או משלוח · ','Pickup or delivery · '):L('איסוף עצמי · תשלום בדלפק · ','Pickup · Pay at the counter · '))+data.address)
  if(data.closed){el(root,'p',L('העסק אינו מקבל הזמנות כרגע','This business is not taking orders right now'));return}
  const form=el(root,'section')
  const rows=data.items.map(i=>{
@@ -76,7 +76,7 @@ async function start(){
   phone=el(el(form,'label',L('טלפון','Phone')),'input');phone.type='tel'
   const loc=el(form,'button',L('שימוש במיקום שלי','Use my location'));loc.type='button'
   loc.onclick=()=>navigator.geolocation?.getCurrentPosition(r=>{here=[r.coords.latitude,r.coords.longitude];notice.textContent=L('המיקום נשמר','Location saved')},()=>{notice.textContent=L('המיקום לא זמין','Location unavailable')},{timeout:12000,enableHighAccuracy:true})
-  const show=()=>{for(const x of [address,phone])x.parentElement.hidden=mode.value!=='delivery';loc.hidden=mode.value!=='delivery'}
+  const show=()=>{const off=mode.value!=='delivery'?'none':'';for(const x of [address.parentElement,phone.parentElement,loc])x.style.display=off}
   mode.onchange=show;show()
  }
  const coupon=el(el(form,'label',L('קופון','Coupon')),'input')
@@ -88,7 +88,7 @@ async function start(){
  const consent=el(el(form,'label',L('קראתי ואני מסכים לתנאים ולמדיניות הפרטיות','I agree to the terms and privacy policy')),'input')
  consent.type='checkbox'
  for(const [id,title] of [['terms',L('תנאים','Terms')],['privacy',L('פרטיות','Privacy')],['cookies',L('אחסון במכשיר','Device storage')]]){
-  const link=el(form,'a',title+' ');link.href='/'+id+'.html';link.target='_blank';link.rel='noopener'
+  const link=el(form,'a',title);link.style.marginInlineEnd='14px';link.href='/'+id+'.html';link.target='_blank';link.rel='noopener'
  }
  const sum=el(form,'h2'),review=el(form,'button',L('בדיקת מחיר','Review price')),send=el(form,'button',L('אישור ההזמנה','Place order'))
  let draft
