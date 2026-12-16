@@ -1,4 +1,6 @@
-# App Store / Google Play: privacy declarations (ready to copy)
+# App Store / Google Play privacy declarations for review
+
+Do not submit these proposed answers until checked against production settings and real devices. Review pickup order history, optional loyalty identifiers stored in the browser, kitchen staff access, third-party processors, actual retention, log content, contact availability and account deletion. Check whether the public menu requires additional user-content controls. The statements below are provisional.
 
 Public URLs (live once dakka.co.il is active; until then use the same paths on https://188-191-147-129.sslip.io):
 

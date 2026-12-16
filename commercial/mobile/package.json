@@ -2,21 +2,24 @@
   "name": "dakka-mobile",
   "private": true,
   "version": "1.0.0",
-  "description": "Dakka native shells (iOS/Android). Loads the production server set in capacitor.config.ts (DAKKA_SERVER_URL).",
+  "description": "Dakka native shells for the HTTPS origin in capacitor.config.json.",
+  "overrides": {
+    "@capacitor/cli": { "tar": "8.1.9" }
+  },
   "scripts": {
     "sync": "cap sync",
     "open:ios": "cap open ios",
     "open:android": "cap open android"
   },
   "dependencies": {
-    "@capacitor/android": "7.4.3",
-    "@capacitor/core": "7.4.3",
+    "@capacitor/android": "7.6.11",
+    "@capacitor/core": "7.6.11",
     "@capacitor/geolocation": "7.1.8",
-    "@capacitor/ios": "7.4.3",
+    "@capacitor/ios": "7.6.11",
     "@capacitor/push-notifications": "7.0.3"
   },
   "devDependencies": {
-    "@capacitor/cli": "7.4.3",
+    "@capacitor/cli": "7.6.11",
     "plist": "3.1.1"
   }
 }

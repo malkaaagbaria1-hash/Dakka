@@ -16,6 +16,10 @@ Use Node 24 or later and local Chrome. Run `npm ci`, `npm test`, `npm run test:l
 
 ## Release gates
 
+The domain and www redirect activated on 16 December 2026. DNS propagation remains resolver-dependent. The signed Android 1.0.8 shell loads the live origin, which still serves the previous server release. Verify that the new server is present before testing the new pickup pages. MX and SPF were observed. Mailbox delivery has not been tested.
+
+Capacitor core, CLI and both native packages are pinned to 7.6.11. The CLI-only tar dependency is overridden to 8.1.9 to address audit findings. Recheck this override when upgrading Capacitor. Use Node 24 or newer and run npm audit in both package directories before release.
+
 No live payments, provider-specific POS certification, external courier provider, SMS, tax invoice service or store distribution were verified for this candidate. Test checkout, receipts, device permissions, real notification delivery, offline recovery, online order abuse controls and backup restoration before go-live. Validate isolated staging before moving production. The existing staging and production processes share a release directory.
 
 Use a separate Firebase project for Android. Keep google-services.json local to the Android build. Never add server credentials to a client or a repository. Use a dedicated messaging identity with the Firebase Cloud Messaging API Admin role instead of project-wide permissions. Run mobile/preflight.cjs with DAKKA_REQUIRE_FCM=1 to fail closed on absent or inconsistent settings. Confirm actual delivery with a real device. Do not deploy the legacy project's rules or hosting.
