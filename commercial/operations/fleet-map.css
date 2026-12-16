@@ -1,0 +1,43 @@
+.fmPanel{margin:18px 0;padding:0;border:1px solid #39384a;overflow:hidden;background:#14141f;color:#f6f6fc;min-width:0}
+.fmHeader,.fmDetail,.fmKey{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:14px 18px}
+.fmHeader,.fmDetail{justify-content:space-between}
+.fmHeader{border-bottom:1px solid #343345}
+.fmHeader h2,.fmSide h3{margin:0;color:#fff}
+.fmDemo{font-size:14px;color:#dac8ff}
+.fmLayout{display:grid;grid-template-columns:minmax(0,1fr) minmax(235px,27%);align-items:start}
+.fmView,.fmSide,.fmJob,.fmLabel,.fmDetail>*{min-width:0;overflow-wrap:anywhere}
+.fmView{background:#11131c}
+.fmView>svg{width:100%;background:#161a25;display:block;direction:ltr;max-height:65vh}
+.fmPin[role=button]{cursor:pointer;outline:none}
+.fmPin:is(:hover,:focus-visible){filter:drop-shadow(0 0 6px #fff)}
+.fmKey{font-size:14px;color:#f4f4fc;border-block:1px solid #343345}
+.fmKey span{display:inline-flex;align-items:center;gap:7px}
+.fmKey span::before{content:"";width:11px;height:11px;border-radius:50%;background:#fff}
+.fmKey .pickup::before{border-radius:3px;background:#ceafff}
+.fmKey .courier::before{background:#a3ff12}
+.fmCrew{display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px;border-top:1px solid #343345}
+.fmCrew .fmMember{display:inline-flex;align-items:center;gap:8px;max-width:100%;min-width:0;overflow-wrap:anywhere;margin:0;border:1px solid #39443d;border-radius:10px;padding:7px 10px;min-height:40px;background:#18241e;color:#e9f4e8;font-size:14px;text-align:start}
+.fmCrew .fmMember b{display:grid;place-items:center;border-radius:50%;color:#11131c;background:#a3ff12;width:21px;height:21px;flex:none}
+.fmCrew button.fmMember:hover{border-color:#a3ff12}
+.fmDetail a{font-size:14px;color:#bcff64;text-underline-offset:4px}
+.fmDetail small,.fmLabel small{color:#c8c7d8;font-size:14px;display:block}
+.fmSide{padding:14px;border-inline-start:1px solid #343345}
+.fmSide h3{font-size:16px;padding:0 4px 10px}
+.fmList{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;max-height:min(440px,55vh);overflow:auto;position:relative;scrollbar-color:#665185 #161621}
+.fmList p{margin:0}
+.fmList .fmJob{display:flex;align-items:center;gap:12px;margin:0;width:100%;max-width:100%;border-radius:12px;padding:12px;text-align:start;color:#fff;background:#21212d;border:1px solid #3b3b50;font-weight:400}
+.fmList .fmJob[aria-pressed=true]{background:#302542;border-color:#b698f4}
+.fmList .fmJob:hover{border-color:#d6c6fc}
+.fmList .fmJob:focus-visible{outline-offset:-3px}
+.fmIndex{direction:ltr;flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:9px;color:#e5dcff;background:#393449;font-size:14px;font-weight:800}
+.fmJob[aria-pressed=true] .fmIndex{background:#a3ff12;color:#0d1213}
+.fmLabel{display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
+@media(max-width:800px){
+ .fmLayout{grid-template-columns:minmax(0,1fr)}
+ .fmSide{border-inline-start:none;border-top:1px solid #343345}
+ .fmList{grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));max-height:245px}
+ .fmHeader,.fmKey,.fmDetail,.fmSide{padding:12px}
+ .fmKey{gap:8px 14px;font-size:13px}
+ .fmHeader{gap:4px}
+ .fmDetail a{padding:4px 0}
+}

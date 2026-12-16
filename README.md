@@ -1,5 +1,9 @@
 # Dakka – פלטפורמת משלוחים
 
+**הגרסה המסחרית** נמצאת בתיקייה [commercial](commercial/RELEASE.md). הפיתוח החדש, השרת ויישומי הטלפון נמצאים שם. תיעוד הגרסה הקודמת נשמר להלן.
+
+The [commercial release candidate](commercial/RELEASE.md) contains the current server, web app and native projects. The original Firebase project remains below.
+
 > **Dakka (דקה) – Every Minute Counts**
 >
 > כותבים את המשלוח פעם אחת, ותוך דקות יש שליח.

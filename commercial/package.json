@@ -1,0 +1,16 @@
+{
+  "name": "dakka-presentation",
+  "private": true,
+  "version": "1.0.0",
+  "engines": {"node": ">=24"},
+  "scripts": {
+    "start": "node local/server.cjs --lan",
+    "desktop": "node local/server.cjs",
+    "offline": "node local/build-show.cjs",
+    "test": "node --test tests/dispatch-distance.cjs tests/cart.test.cjs && node tests/morning-browser.cjs && node tests/presentation.cjs && node tests/controls.cjs && node tests/screens.cjs && node tests/fleet-map.cjs && node tests/commercial.cjs && node tests/notify.cjs && node tests/features.cjs",
+    "pilot": "node local/server.cjs --pilot",
+    "pilot:admin": "node local/pilot-admin.cjs",
+    "test:lan": "node tests/lan.cjs"
+  },
+  "devDependencies": {"playwright-core": "1.66.0"}
+}

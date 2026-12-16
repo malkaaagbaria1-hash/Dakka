@@ -1,0 +1,75 @@
+apply plugin: 'com.android.application'
+
+// Upload-key signing: reads keystore.properties from DAKKA_ANDROID_SIGNING (a folder) or ../../local/secrets/android.
+// The key and password never live in this project folder or in Git.
+def dakkaSigning = new File(System.getenv('DAKKA_ANDROID_SIGNING') ?: "${rootDir}/../../local/secrets/android")
+def dakkaProps = new Properties()
+def dakkaPropsFile = new File(dakkaSigning, 'keystore.properties')
+if (dakkaPropsFile.exists()) dakkaPropsFile.withInputStream { dakkaProps.load(it) }
+
+android {
+    namespace "app.dakka.delivery"
+    compileSdk rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "app.dakka.delivery"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode((System.getenv('DAKKA_VERSION_CODE') ?: '1') as int)
+        versionName(System.getenv('DAKKA_VERSION_NAME') ?: '1.0')
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        release {
+            if (dakkaPropsFile.exists()) {
+                storeFile new File(dakkaSigning, dakkaProps['storeFile'])
+                storePassword dakkaProps['storePassword']
+                keyAlias dakkaProps['keyAlias']
+                keyPassword dakkaProps['keyPassword']
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (dakkaPropsFile.exists()) signingConfig signingConfigs.release
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+
+def servicesJSON = file('google-services.json')
+if (servicesJSON.exists()) {
+    def config = new groovy.json.JsonSlurper().parse(servicesJSON)
+    if (!config.project_info?.project_id || config.project_info.project_id == 'rido-d38ec' ||
+        !config.client?.any { it.client_info?.android_client_info?.package_name == 'app.dakka.delivery' }) {
+        throw new GradleException('Use an isolated Firebase project registered for app.dakka.delivery')
+    }
+    apply plugin: 'com.google.gms.google-services'
+} else if (System.getenv('DAKKA_REQUIRE_FCM') == '1') {
+    throw new GradleException('Missing Android Firebase configuration')
+}

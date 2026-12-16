@@ -1,0 +1,61 @@
+const {test}=require('node:test'),assert=require('node:assert/strict')
+const store=require('../local/store.cjs')
+const {provision}=require('../local/accounts.cjs')
+test('pickup loyalty credits only collected orders, reserves once and refunds a rejection',async t=>{
+ const s=store();t.after(()=>s.db.close())
+ const owner=(action,d={})=>s.run({uid:'shop',verified:true},{action,...d})
+ const guest=(action,d={})=>s.run({uid:'guest',guest:true},{action,...d})
+ await owner('register',{role:'business',name:'Shop'})
+ const {id}=await owner('branch',{name:'Shop',address:'Street 1',zone:'test',from:[32,35]})
+ const {slug:menu}=await owner('saveMenu',{branch:id,loyalty:true,published:true,items:[{he:'תה',en:'Tea',price:1200,station:'Bar'}]})
+ const {revision,items}=await guest('viewMenu',{menu})
+ const request=()=>({menu,revision,receipt:crypto.randomUUID(),card,terms:true,lines:[{id:items[0].id,qty:1}]})
+ const card=crypto.randomUUID()
+ for(let i=0;i<6;i++){
+  const req=request(),q=await guest('pickupQuote',req)
+  assert.equal(q.stamps,i);assert.equal(q.total,i===5?1080:1200)
+  await guest('pickupOrder',{...req,...q})
+  const ticket=(await owner('board')).kitchen[0]
+  assert(!ticket.wallet&&!ticket.fingerprint)
+  if(i===5)assert.equal((await guest('pickupQuote',request())).stamps,0)
+  for(const state of i===5?['rejected']:['preparing','ready','collected'])await owner('kitchenStep',{id:ticket.id,state})
+  await assert.rejects(owner('kitchenStep',{id:ticket.id,state:'collected'}))
+ }
+ assert.equal((await guest('pickupQuote',request())).stamps,5)
+ assert.equal((await guest('pickupQuote',{...request(),card:crypto.randomUUID()})).stamps,0)
+})
+test('customer, restaurant, dispatcher, courier and receiving customer share one priced request',async t=>{
+ const s=store();t.after(()=>s.db.close())
+ await provision(s,'sample')
+ const id=name=>s.db.prepare('SELECT uid FROM accounts WHERE email=?').get(name+'@example.test').uid
+ const call=(name,action,data={})=>s.run({uid:id(name),verified:true,demoMerchant:id('business'),demoRecipient:id('customer')},{action,...data})
+ const cart={address:'Demo 18',lines:[{id:'pita',qty:2,extra:true},{id:'drink',qty:1,extra:false}],total:1}
+ await assert.rejects(call('manager','sendCart',cart))
+ await assert.rejects(call('customer','sendCart',{...cart,lines:[{id:'pita',qty:-1,extra:true}]}))
+ const sent=await call('customer','sendCart',cart)
+ assert.equal(sent.total,6200)
+ await assert.rejects(call('customer','acceptCart',sent))
+ const r=await Promise.all([call('business','acceptCart',sent),call('business','acceptCart',sent)])
+ assert.equal(r[0].order,r[1].order)
+ await assert.rejects(call('business','rejectCart',sent))
+ const b=await call('manager','board')
+ assert.equal(b.orders.length,1)
+ const order=b.orders[0]
+ assert.equal(order.price,2347)
+ assert.equal(order.courier,id('driver'))
+ assert(!order.pin)
+ const data={id:order.id}
+ await call('driver','ack',data);await call('driver','pick',data)
+ const received=(await call('customer','board')).receiving[0]
+ assert.equal(received.status,'picked');assert(received.gps&&received.pin)
+ await call('driver','deliver',{...data,pin:received.pin,collected:true})
+ await call('manager','settle',{...data,reference:'DEMO-01'})
+ const delivered=(await call('manager','board')).orders[0]
+ assert.equal(delivered.cash,order.price)
+ assert.equal(delivered.settled.net,delivered.pay-order.price)
+ assert.equal((await call('customer','board')).receiving[0].pin,undefined)
+ const next=await call('customer','sendCart',cart)
+ await call('business','rejectCart',next)
+ await assert.rejects(call('business','acceptCart',next))
+ assert.equal((await call('manager','board')).orders.length,1)
+})

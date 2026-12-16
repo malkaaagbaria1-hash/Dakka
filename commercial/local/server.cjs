@@ -1,0 +1,461 @@
+'use strict'
+// Presentation (default, in-memory sample data) or pilot (--pilot: persistent data, real accounts, real GPS).
+const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),os=require('node:os')
+const crypto=require('node:crypto')
+const {Invalid}=require('../functions/operations')
+const pilot=process.argv.includes('--pilot')
+const dataDir=path.resolve(process.env.DAKKA_DATA_DIR||path.resolve(__dirname,'../data'))
+if(pilot)fs.mkdirSync(dataDir,{recursive:true})
+const apple=require('./apple.cjs')
+let appleConfig=null
+try{appleConfig=apple.loadConfig()}catch(e){console.warn('Apple Maps config:',e.message)}
+const appleServer=appleConfig?apple.server(appleConfig):null
+// Real road distance/ETA from Apple when keys are configured; straight-line fallback if Apple is unreachable.
+const router=appleServer?async r=>{try{return await appleServer.directions(r.from,r.to,r.vehicle)}catch{console.warn('Apple directions unavailable, using direct distance');return null}}:null
+const store=require('./store.cjs')(pilot?path.join(dataDir,'dakka.sqlite'):':memory:',router)
+const {db,run}=store
+if(pilot)db.exec('PRAGMA journal_mode=WAL')
+const hub=require('./changes.cjs')(store)
+const port=Number(process.env.PORT||4188)
+const room=crypto.randomBytes(18).toString('base64url')
+const loopback='127.0.0.1'
+const localDir=path.resolve(__dirname,'../operations')
+// Public HTTPS address (e.g. https://pilot.example.co.il behind a tunnel/reverse proxy). Needed for phone GPS, PWA install and POS webhooks.
+// One or more HTTPS addresses (comma separated). The first is the primary one; others (e.g. the temporary sslip.io link) keep working.
+const publicOrigins=String(process.env.DAKKA_PUBLIC_ORIGIN||'').split(',').map(x=>x.trim().replace(/\/$/,'')).filter(Boolean)
+const publicOrigin=publicOrigins[0]||''
+const publicHosts=new Map(publicOrigins.map(o=>[new URL(o).host,o]))
+const notifier=require('./notify.cjs').notify({store,dataDir:pilot?dataDir:null,allowLocal:!pilot,subject:process.env.DAKKA_PUSH_CONTACT||'mailto:support@dakka.co.il'})
+// Grow card payments (optional; enabled when secrets/grow.json exists)
+const growLib=require('./grow.cjs')
+let growPay=null
+try{const c=growLib.loadConfig();if(c)growPay=growLib.grow(c)}catch(e){console.warn('Grow config:',e.message)}
+db.exec('CREATE TABLE IF NOT EXISTS grow_payments(key TEXT PRIMARY KEY, orderId TEXT, processId TEXT, processToken TEXT, amount INTEGER, state TEXT, at INTEGER, reference TEXT)')
+async function growNotify(raw,type){
+ const n=growLib.parseNotify(raw,type)
+ const row=db.prepare('SELECT * FROM grow_payments WHERE processId=?').get(String(n.processId||''))
+ if(!row||n.cField1&&n.cField1!==row.key)return {status:200,body:{ok:false}}
+ if(row.state==='captured')return {status:200,body:{ok:true,duplicate:true}}
+ const v=await growPay.verify(row.processId,row.processToken) // ask Grow directly; the notification itself is not trusted
+ if(!v.paid||v.sum!==row.amount){db.prepare('UPDATE grow_payments SET state=? WHERE key=?').run(v.paid?'sum-mismatch':'unpaid',row.key);return {status:200,body:{ok:false}}}
+ await run({uid:'grow',verified:true,provider:true},{action:'captured',id:row.orderId,key:row.key,method:'card',amount:row.amount,reference:'grow:'+v.transactionId})
+ db.prepare('UPDATE grow_payments SET state=?,reference=? WHERE key=?').run('captured',v.transactionId,row.key)
+ growPay.approve({...n,...v.raw,processId:row.processId,processToken:row.processToken}).catch(e=>console.warn('Grow approve',e.message))
+ return {status:200,body:{ok:true}}
+}
+// Staff accounts: a contractor's dispatchers and a restaurant's cashiers act on behalf of the owner (principal),
+// limited to an explicit list of actions. Every change they make is logged in staff_log.
+db.exec(`CREATE TABLE IF NOT EXISTS staff(uid TEXT PRIMARY KEY, principal TEXT NOT NULL, role TEXT NOT NULL, name TEXT, at INTEGER);
+CREATE INDEX IF NOT EXISTS staff_principal ON staff(principal);
+CREATE TABLE IF NOT EXISTS staff_invites(code TEXT PRIMARY KEY, principal TEXT NOT NULL, role TEXT NOT NULL, expires INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS staff_log(at INTEGER, staff TEXT, principal TEXT, action TEXT, target TEXT);
+CREATE TABLE IF NOT EXISTS signups(uid TEXT PRIMARY KEY, at INTEGER, data TEXT);
+CREATE TABLE IF NOT EXISTS consents(uid TEXT, at INTEGER, version TEXT, documents TEXT)`)
+const LEGAL_VERSION='2026-12-16-draft-2'
+const consent=(uid,docs)=>db.prepare('INSERT INTO consents VALUES(?,?,?,?)').run(uid,Date.now(),LEGAL_VERSION,docs)
+const STAFF={
+ dispatcher:{of:'manager',allow:['board','chat','trackLink','mapSnapshot','quote','confirm','cancel','assign','auto','release','resolve','schedule','support']},
+ cashier:{of:'business',allow:['board','chat','trackLink','mapSnapshot','quote','confirm','cancel','rate','support','kitchenStep']}
+}
+const profileOf=uid=>JSON.parse(db.prepare("SELECT v FROM docs WHERE c='fleetProfiles' AND k=?").get(uid)?.v||'null')
+const posHub=require('./pos.cjs')({store,geocode:appleServer?q=>appleServer.geocode(q):null})
+// Tracking links are signed; the secret persists in pilot mode so links survive restarts.
+const secretFile=path.join(dataDir,'link-secret')
+const linkSecret=pilot?(fs.existsSync(secretFile)?fs.readFileSync(secretFile,'utf8'):(fs.writeFileSync(secretFile,crypto.randomBytes(32).toString('hex')),fs.readFileSync(secretFile,'utf8'))):crypto.randomBytes(32).toString('hex')
+const trackSig=id=>crypto.createHmac('sha256',linkSecret).update('track:'+id).digest('base64url').slice(0,22)
+// Login throttling: 8 attempts / 10 minutes per address+email.
+const attempts=new Map()
+function throttled(key){
+ const now=Date.now(),list=(attempts.get(key)||[]).filter(t=>now-t<600000)
+ attempts.set(key,list)
+ return list.length>=8
+}
+function hashPassword(password,salt){return crypto.scryptSync(password,salt,32).toString('hex')}
+function passwordOK(p){return typeof p==='string'&&p.length>=10&&p.length<=128&&/[a-zA-Z]/.test(p)&&/\d/.test(p)}
+
+const types={html:'text/html',js:'text/javascript',css:'text/css',png:'image/png',json:'application/json',svg:'image/svg+xml'}
+let phoneURL='',sessions
+const accounts=new Map()
+function qr(text){
+ const QR=require('./QRCode'),code=new QR(-1,require('./QRCode/QRErrorCorrectLevel').M)
+ code.addData(text);code.make()
+ const width=code.moduleCount+8
+ let d=''
+ code.modules.forEach((row,y)=>row.forEach((on,x)=>{if(on)d+='M'+(x+4)+' '+(y+4)+'h1v1h-1z'}))
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+width+' '+width+'" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="white"/><path d="'+d+'"/></svg>'
+}
+async function handler(req,res){
+ const viaPublic=publicHosts.has(req.headers.host)
+ const host=req.socket.localAddress+':'+port,desktop=req.socket.localAddress===loopback&&!viaPublic
+ const origin=viaPublic?publicHosts.get(req.headers.host):'http://'+host
+ // Behind the HTTPS proxy (Caddy) the client address comes from X-Forwarded-For; it is set by the proxy, which listens on loopback only.
+ const client=viaPublic&&req.socket.remoteAddress===loopback?String(req.headers['x-forwarded-for']||'').split(',').pop().trim()||loopback:req.socket.remoteAddress
+ function send(value,status=200,type='application/json'){
+  if(res.destroyed)return
+  res.writeHead(status,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store',
+   'Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin',
+   ...(viaPublic?{'Strict-Transport-Security':'max-age=31536000'}:{}),
+   'Permissions-Policy':'geolocation=(self), camera=(), microphone=()',
+   'Content-Security-Policy':"default-src 'self'; script-src 'self' https://*.apple-mapkit.com 'wasm-unsafe-eval'; img-src 'self' data: blob: https://*.apple-mapkit.com; style-src 'self' 'unsafe-inline'; connect-src 'self' https://*.apple-mapkit.com blob:; worker-src 'self' https://*.apple-mapkit.com blob:; frame-src https://*.apple-mapkit.com; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"})
+  res.end(type==='application/json'?JSON.stringify(value):value)
+ }
+ async function readBody(limit=16000){
+  let body='';req.setEncoding('utf8')
+  for await(const part of req){body+=part;if(body.length>limit)throw Object.assign(Error('Too large'),{status:413})}
+  return body
+ }
+ try{
+  if(req.headers.host!==host&&!viaPublic)return send({},403)
+  if(req.method==='GET'){
+   const [route,query='']=req.url.split('?'),name=route.slice(1)||'index.html'
+   if(desktop&&name==='join.json')return send({phoneURL})
+   if(desktop&&phoneURL&&name==='join.svg')return send(qr(phoneURL),200,'image/svg+xml')
+   if(name==='mode.js')return send("window.dakkaMode='"+(pilot?'pilot':'sample')+"'",200,'text/javascript')
+   if(name==='healthz')return send({ok:true,mode:pilot?'pilot':'sample',apple:!!appleConfig,apns:notifier.channels.apns,fcm:notifier.channels.fcm})
+   if(name==='push-key')return send({publicKey:notifier.publicKey})
+   if(name==='mapkit-token'){
+    if(!appleConfig)return send({configured:false})
+    return send({token:apple.mapkitToken(appleConfig,origin)})
+   }
+   if(name==='track-data'){
+    const [id,sig]=String(new URLSearchParams(query).get('t')||'').split('.')
+    if(!/^[\w-]{8,64}$/.test(id||'')||typeof sig!=='string'||sig.length!==22||!crypto.timingSafeEqual(Buffer.from(sig),Buffer.from(trackSig(id))))return send({},404)
+    const o=JSON.parse(db.prepare("SELECT v FROM docs WHERE c='dispatchOrders' AND k=?").get(id)?.v||'null')
+    if(!o)return send({},404)
+    // Only what a recipient needs: no names, phone numbers, PIN, prices or courier identity.
+    const live=o.status==='picked'&&o.courier?JSON.parse(db.prepare("SELECT v FROM docs WHERE c='fleetProfiles' AND k=?").get(o.courier)?.v||'null'):null
+    return send({status:o.status,created:o.created,picked:o.picked||null,delivered:o.delivered||null,eta:o.eta,
+     scheduledFor:o.scheduledFor||null,courier:live?.location&&Date.now()-live.seen<300000?live.location:null})
+   }
+   if(!/^[a-zA-Z0-9_.-]+$/.test(name)||!fs.existsSync(path.join(localDir,name))||!fs.statSync(path.join(localDir,name)).isFile())return send({},404)
+   return send(fs.readFileSync(path.join(localDir,name)),200,types[name.split('.').pop()])
+  }
+  // POS / ordering-channel webhooks: authenticated by per-connection HMAC signature, not by session.
+  const posRoute=/^\/pos\/(pos_[0-9a-f]{24})$/.exec(req.url)
+  if(req.method==='POST'&&posRoute){
+   const r=await posHub.inbound(posRoute[1],await readBody(64000),req.headers)
+   return send(r.body,r.status)
+  }
+  if(req.method==='POST'&&req.url==='/pay/grow/notify'){
+   if(!growPay)return send({},404)
+   try{const r=await growNotify(await readBody(64000),req.headers['content-type']||'');return send(r.body,r.status)}
+   catch(e){console.warn('Grow notify',e.message);return send({ok:false},200)}
+  }
+  const nativeGPS=pilot&&/^gps_[\w-]{43}$/.test(String(req.headers.authorization||''))&&!req.headers.origin
+  if(req.method!=='POST'||req.url!=='/api'||req.headers.origin!==origin&&!nativeGPS)return send({},403)
+  if(!pilot&&!desktop&&req.headers['x-room']!==room)return send({error:'scanAgain'},403)
+  const d=JSON.parse(await readBody()),a=d.action
+  if(pilot&&['viewMenu','pickupQuote','pickupOrder','pickupStatus'].includes(a)){
+   if(a==='pickupOrder'||a==='pickupQuote'&&d.coupon){
+    const limit=client+'|pickup'
+    if(throttled(limit))return send({error:'Too many attempts'},429)
+    attempts.get(limit).push(Date.now())
+   }
+   return send(await run({uid:'guest',guest:true},d))
+  }
+  if(a==='mapSnapshot'){
+   if(pilot||req.headers['x-room']!==room)return send({},403)
+   const manager=accounts.get('manager@example.test')
+   const board=await run({uid:manager.uid,verified:true},{action:'board'})
+   const couriers=board.team.filter(c=>c.role==='courier'&&c.location).map(({id,name,location,available})=>({id,name,location,available}))
+   const orders=board.orders.filter(o=>o.channel==='fleet'&&['open','assigned','picked'].includes(o.status))
+    .map(({id,from,to,status,courier,meters,eta})=>({id,from,to,status,courier:courier||null,meters,eta}))
+   return send({couriers,orders})
+  }
+  if(a==='login'){
+   const email=String(d.email||'').trim().toLowerCase(),limit=client+'|'+email
+   if(throttled(limit))return send({error:'Too many attempts'},429)
+   const account=pilot?db.prepare('SELECT email,uid,salt,password FROM accounts WHERE email=?').get(email):accounts.get(email)
+   const ok=pilot?!!account&&typeof d.password==='string'&&crypto.timingSafeEqual(Buffer.from(hashPassword(d.password,account.salt),'hex'),Buffer.from(account.password,'hex'))
+    :!!account&&d.password==='Dakka-Show-24'
+   if(!ok){attempts.get(limit).push(Date.now());return send({error:'Login'},401)}
+   const token=sessions.issue(account)
+   const previous=sessions.find(req.headers.authorization)
+   if(token&&previous){sessions.revoke(previous.id);hub.remove(previous.id)}
+   return token?send({token}):send({error:'Denied'},403)
+  }
+  if(a==='contactRequest'){
+   // Public "contact us" form. Stored only on this server; listed with: node local/pilot-admin.cjs leads
+   const key='lead|'+client
+   if(throttled(key))return send({error:'Too many attempts'},429)
+   const clean=(v,n)=>String(v??'').replace(/[\u0000-\u001f\u007f<>]/g,' ').trim().slice(0,n)
+   const lead={name:clean(d.name,80),phone:clean(d.phone,20),email:clean(d.email,120),company:clean(d.company,80),kind:['fleet','restaurant','courier','other'].includes(d.kind)?d.kind:'other',message:clean(d.message,1000)}
+   if(lead.name.length<2||!/^[+\d][\d\s-]{7,18}$/.test(lead.phone)||lead.email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(lead.email))return send({error:'Invalid'},400)
+   attempts.get(key).push(Date.now())
+   db.exec('CREATE TABLE IF NOT EXISTS leads(id INTEGER PRIMARY KEY, at INTEGER, data TEXT)')
+   db.prepare('INSERT INTO leads(at,data) VALUES(?,?)').run(Date.now(),JSON.stringify(lead))
+   return send({ok:true})
+  }
+  if(a==='signupPublic'){
+   // Self sign-up for independent restaurants/businesses and independent couriers (open market).
+   // The account starts blocked as "pending" until a platform admin approves it in the admin panel.
+   if(!pilot)return send({error:'Denied'},403)
+   if(throttled(client+'|signup'))return send({error:'Too many attempts'},429)
+   attempts.get(client+'|signup').push(Date.now())
+   const email=String(d.email||'').trim().toLowerCase(),name=String(d.name||'').trim(),phone=String(d.phone||'').trim()
+   const role=d.role==='courier'?'courier':d.role==='business'?'business':null
+   if(!role||d.terms!==true||!/^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(email)||!passwordOK(d.password)||name.length<2||name.length>90||!/^[+\d][\d\s-]{7,18}$/.test(phone))return send({error:'Invalid text'},400)
+   if(db.prepare('SELECT 1 FROM accounts WHERE email=?').get(email))return send({error:'Email exists'},409)
+   const salt=crypto.randomUUID(),uid=crypto.randomUUID()
+   db.prepare('INSERT INTO accounts VALUES(?,?,?,?,0)').run(email,uid,salt,hashPassword(d.password,salt))
+   const business=String(d.business||'').trim().slice(0,90)
+   try{await run({uid,verified:true},{action:'register',role,name:role==='business'&&business.length>=2?business:name})}
+   catch(e){db.prepare('DELETE FROM accounts WHERE uid=?').run(uid);throw e}
+   const now=Date.now()
+   db.prepare('INSERT OR REPLACE INTO docs VALUES(?,?,?)').run('pending',uid,JSON.stringify({by:'signup',at:now}))
+   db.exec('CREATE TABLE IF NOT EXISTS signups(uid TEXT PRIMARY KEY, at INTEGER, data TEXT)')
+   db.prepare('INSERT OR REPLACE INTO signups VALUES(?,?,?)').run(uid,now,JSON.stringify({email,phone,role,name,vehicle:role==='courier'?String(d.vehicle||'').slice(0,20):'',zone:String(d.zone||'').slice(0,45),business:role==='business'?String(d.business||'').slice(0,90):''}))
+   const token=sessions.issue({uid,salt})
+   consent(uid,role==='courier'?'terms,privacy,courier-terms,location':'terms,privacy,business-terms')
+   return send({token,pending:true})
+  }
+  if(a==='signupInvite'){
+   // Pilot onboarding: a delivery-company manager shares an invite link; the invitee creates a real account.
+   if(!pilot)return send({error:'Denied'},403)
+   const email=String(d.email||'').trim().toLowerCase(),name=String(d.name||'').trim()
+   if(throttled(client+'|signup'))return send({error:'Too many attempts'},429)
+   attempts.get(client+'|signup').push(Date.now())
+   if(!/^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(email)||!passwordOK(d.password)||!name||name.length>90)return send({error:'Invalid text'},400)
+   if(!/^[0-9a-f]{40}$/.test(String(d.code||'')))return send({error:'Invalid ID'},400)
+   if(d.terms!==true)return send({error:'Accept terms'},400)
+   const staffInvite=db.prepare('SELECT * FROM staff_invites WHERE code=?').get(crypto.createHash('sha256').update(d.code).digest('hex'))
+   if(staffInvite){
+    if(staffInvite.expires<Date.now())return send({error:'Invite expired'},400)
+    if(db.prepare('SELECT 1 FROM accounts WHERE email=?').get(email))return send({error:'Email exists'},409)
+    const salt=crypto.randomUUID(),uid=crypto.randomUUID()
+    db.exec('BEGIN')
+    try{
+     db.prepare('INSERT INTO accounts VALUES(?,?,?,?,0)').run(email,uid,salt,hashPassword(d.password,salt))
+     db.prepare('INSERT INTO staff VALUES(?,?,?,?,?)').run(uid,staffInvite.principal,staffInvite.role,name,Date.now())
+     db.prepare('DELETE FROM staff_invites WHERE code=?').run(staffInvite.code)
+     consent(uid,'terms,privacy')
+     db.exec('COMMIT')
+    }catch(e){db.exec('ROLLBACK');throw e}
+    return send({token:sessions.issue({uid,salt})})
+   }
+   const invite=JSON.parse(db.prepare("SELECT v FROM docs WHERE c='fleetInvites' AND k=?").get(crypto.createHash('sha256').update(d.code).digest('hex'))?.v||'null')
+   if(!invite||invite.expires<Date.now())return send({error:'Invite expired'},400)
+   if(db.prepare('SELECT 1 FROM accounts WHERE email=?').get(email))return send({error:'Email exists'},409)
+   const salt=crypto.randomUUID(),uid=crypto.randomUUID()
+   db.prepare('INSERT INTO accounts VALUES(?,?,?,?,0)').run(email,uid,salt,hashPassword(d.password,salt))
+   const who={uid,verified:true}
+   try{
+    await run(who,{action:'register',role:invite.role,name})
+    await run(who,{action:'join',code:d.code})
+   }catch(e){
+    db.prepare('DELETE FROM accounts WHERE uid=?').run(uid);db.prepare("DELETE FROM docs WHERE c='fleetProfiles' AND k=?").run(uid)
+    throw e
+   }
+   consent(uid,invite.role==='courier'?'terms,privacy,location':'terms,privacy')
+   return send({token:sessions.issue({uid,salt})})
+  }
+  // Native background location: a shift-scoped token that can only post GPS for that shift.
+  if(pilot&&/^gps_/.test(String(req.headers.authorization||''))){
+   const located=sessions.location(req.headers.authorization,String(d.shift||''))
+   if(!located||!['gps','stopGPS'].includes(a))return send({error:'Login'},401)
+   if(a==='stopGPS')sessions.stopLocation(located.uid)
+   return send(await run(located,d))
+  }
+  let user=sessions.find(req.headers.authorization)
+  if(!user)return send({error:'Login'},401)
+  const hold=db.prepare("SELECT 1 FROM docs WHERE c='pending' AND k=?").get(user.uid)
+  if(hold&&!['logout','password','deleteAccount'].includes(a)){
+   if(a!=='board'&&a!=='changes')return send({error:'Pending approval'},403)
+   if(a==='changes')return setTimeout(()=>send({changed:true}),20000).unref() // re-check approval every 20 s, no busy loop
+   const me=JSON.parse(db.prepare("SELECT v FROM docs WHERE c='fleetProfiles' AND k=?").get(user.uid)?.v||'null')
+   return send({pending:true,me:{name:me?.name,role:me?.role}})
+  }
+  const staffRow=db.prepare('SELECT * FROM staff WHERE uid=?').get(user.uid)
+  if(staffRow&&!['logout','password','changes','deleteAccount'].includes(a)){
+   const rule=STAFF[staffRow.role],principal=profileOf(staffRow.principal)
+   const blockedPrincipal=db.prepare("SELECT 1 FROM docs WHERE c='blocked' AND k=?").get(staffRow.principal)
+   if(!rule||principal?.role!==rule.of||blockedPrincipal||!rule.allow.includes(a))return send({error:'Denied'},403)
+   if(!['board','mapSnapshot','trackLink'].includes(a))db.prepare('INSERT INTO staff_log VALUES(?,?,?,?,?)').run(Date.now(),user.uid,staffRow.principal,a,String(d.id||d.courier||'').slice(0,64))
+   user={...user,uid:staffRow.principal,staff:{uid:user.uid,role:staffRow.role,name:staffRow.name}}
+  }
+  if(!staffRow&&(a==='invite'&&['dispatcher','cashier'].includes(d.role)||a==='staffList'||a==='staffRemove')){
+   const me=profileOf(user.uid)
+   if(!me||!['manager','business'].includes(me.role)||me.role==='manager'&&!me.org)return send({error:'Denied'},403)
+   if(a==='invite'){
+    if(STAFF[d.role].of!==me.role)return send({error:'Denied'},403)
+    if(db.prepare('SELECT COUNT(*) n FROM staff WHERE principal=?').get(user.uid).n>=25)return send({error:'Too many'},400)
+    const code=crypto.randomBytes(20).toString('hex')
+    db.prepare('INSERT INTO staff_invites VALUES(?,?,?,?)').run(crypto.createHash('sha256').update(code).digest('hex'),user.uid,d.role,Date.now()+86400000)
+    return send({code})
+   }
+   if(a==='staffList')return send({staff:db.prepare('SELECT s.uid id,s.name,s.role,s.at,a.email,(SELECT MAX(at) FROM staff_log l WHERE l.staff=s.uid) last,(SELECT COUNT(*) FROM staff_log l WHERE l.staff=s.uid) actions FROM staff s JOIN accounts a ON a.uid=s.uid WHERE s.principal=? ORDER BY s.at').all(user.uid)})
+   const row=db.prepare('SELECT * FROM staff WHERE uid=? AND principal=?').get(String(d.id||''),user.uid)
+   if(!row)return send({error:'Denied'},403)
+   // Removing staff: revoke access immediately and lock the login; their action log is kept.
+   db.prepare('DELETE FROM staff WHERE uid=?').run(row.uid)
+   db.prepare('INSERT OR REPLACE INTO docs VALUES(?,?,?)').run('blocked',row.uid,JSON.stringify({by:user.uid,staffRemoved:true,at:Date.now()}))
+   for(const {id} of sessions.revokeUser(row.uid))hub.remove(id)
+   return send({})
+  }
+  if(a==='disableLocation'){sessions.stopLocation(user.uid);return send({})}
+  if(a==='enableLocation'){
+   if(!pilot||d.consent!==true)return send({error:'Denied'},403)
+   const me=JSON.parse(db.prepare("SELECT v FROM docs WHERE c='fleetProfiles' AND k=?").get(user.uid)?.v||'null')
+   if(me?.role!=='courier'||!me.shift||me.shift!==d.shift)return send({error:'Denied'},403)
+   const locationToken=sessions.issueLocation(user,me.shift)
+   return locationToken?send({locationToken}):send({error:'Denied'},403)
+  }
+  if(!pilot){
+   user.demoMerchant=accounts.get('business@example.test').uid
+   user.demoRecipient=accounts.get('customer@example.test').uid
+  }
+  if(a==='logout'){sessions.revoke(user.id);hub.remove(user.id);return send({})}
+  if(a==='changes')return hub.wait(user.id,d.since,res,send)
+  if(a==='deleteAccount'){
+   // Disable credentials and remove profile data. Linked order and chat records need a separate retention policy.
+   const row=db.prepare('SELECT salt,password FROM accounts WHERE uid=?').get(user.uid)
+   if(!pilot||!row||hashPassword(String(d.current||''),row.salt)!==row.password)return send({error:'Login'},401)
+   const me=profileOf(user.uid)
+   const active=db.prepare("SELECT COUNT(*) n FROM docs WHERE c='dispatchOrders' AND (json_extract(v,'$.owner')=? OR json_extract(v,'$.courier')=?) AND json_extract(v,'$.status') IN ('open','assigned','picked','scheduled')").get(user.uid,user.uid).n
+   const pickup=db.prepare("SELECT 1 FROM docs WHERE c='pickupOrders' AND json_extract(v,'$.owner')=? AND json_extract(v,'$.state') IN ('waiting','preparing','ready') LIMIT 1").get(user.uid)
+   if(active||pickup||me?.load||me?.role==='manager'&&db.prepare("SELECT 1 FROM docs WHERE c='fleetProfiles' AND json_extract(v,'$.org')=? AND k<>? AND json_extract(v,'$.role')<>'manager' LIMIT 1").get(me.org,user.uid))
+    return send({error:'Active orders'},409)
+   const uid=user.uid,now=Date.now()
+   db.exec('BEGIN')
+   try{
+    db.prepare('UPDATE accounts SET email=?,salt=?,password=? WHERE uid=?').run('deleted-'+uid+'@deleted.invalid',crypto.randomUUID(),crypto.randomBytes(32).toString('hex'),uid)
+    if(me)db.prepare("UPDATE docs SET v=? WHERE c='fleetProfiles' AND k=?").run(JSON.stringify({role:me.role,org:me.org||null,name:'Deleted user',deleted:now,available:false}),uid)
+    db.prepare('INSERT OR REPLACE INTO docs VALUES(?,?,?)').run('blocked',uid,JSON.stringify({by:uid,deleted:true,at:now}))
+    db.prepare("DELETE FROM docs WHERE c IN ('dispatchDevices') AND json_extract(v,'$.uid')=?").run(uid)
+    db.prepare("DELETE FROM docs WHERE c='pending' AND k=?").run(uid)
+    db.prepare('DELETE FROM push_subs WHERE uid=?').run(uid)
+    db.prepare('DELETE FROM signups WHERE uid=?').run(uid)
+    db.prepare('DELETE FROM staff WHERE uid=?').run(uid)
+    for(const st of db.prepare('SELECT uid FROM staff WHERE principal=?').all(uid)){db.prepare('INSERT OR REPLACE INTO docs VALUES(?,?,?)').run('blocked',st.uid,JSON.stringify({by:uid,staffRemoved:true,at:now}));for(const {id} of sessions.revokeUser(st.uid))hub.remove(id)}
+    db.prepare('DELETE FROM staff WHERE principal=?').run(uid)
+    db.prepare('DELETE FROM pos_connections WHERE owner=?').run(uid)
+    db.exec('COMMIT')
+   }catch(e){db.exec('ROLLBACK');throw e}
+   sessions.stopLocation(uid)
+   for(const {id} of sessions.revokeUser(uid))hub.remove(id)
+   return send({deleted:true})
+  }
+  if(a==='password'){
+   const row=db.prepare('SELECT salt,password FROM accounts WHERE uid=?').get(user.uid)
+   if(!pilot||!row||hashPassword(String(d.current||''),row.salt)!==row.password)return send({error:'Login'},401)
+   if(!passwordOK(d.password))return send({error:'Invalid text'},400)
+   const salt=crypto.randomUUID()
+   db.prepare('UPDATE accounts SET salt=?,password=? WHERE uid=?').run(salt,hashPassword(d.password,salt),user.uid)
+   for(const {id} of sessions.revokeUser(user.uid))hub.remove(id)
+   return send({token:sessions.issue({uid:user.uid,salt})})
+  }
+  const pos={posList:'list',posSave:'save',posRotate:'rotate',posRemove:'remove',posTest:'test',posSimulate:'simulate'}[a]
+  if(pos){
+   if(a==='posSimulate'&&pilot&&!process.env.DAKKA_ALLOW_SIMULATOR)return send({error:'Denied'},403)
+   try{return send(await posHub[pos](user,d))}catch(e){return send({error:e.message},e.message==='Denied'?403:400)}
+  }
+  if(a==='pushSubscribe'||a==='pushUnsubscribe'||a==='pushStatus'){
+   try{return send(a==='pushStatus'?notifier.status(user):a==='pushSubscribe'?notifier.subscribe(user,d):notifier.unsubscribe(user,d))}
+   catch(e){return send({error:e.message},400)}
+  }
+  if(a==='pushTest'){return send({sent:await notifier.send(user.uid,'assigned','test')})}
+  if(a==='payCard'){
+   // Business pays a delivered, unpaid delivery by card on Grow's secure payment page.
+   if(!growPay)return send({error:'Card payments not configured'},503)
+   const phone=String(d.phone||'').replace(/[^\d]/g,'')
+   if(!/^0\d{8,9}$/.test(phone))return send({error:'Invalid text'},400)
+   const {amount,key}=await run({...user,checkout:true},{action:'reservePayment',id:String(d.id||''),method:'card'})
+   const me=JSON.parse(db.prepare("SELECT v FROM docs WHERE c='fleetProfiles' AND k=?").get(user.uid)?.v||'null')
+   const id=String(d.id)
+   const p=await growPay.createPayment({sum:amount,description:'Dakka delivery '+id.slice(0,8),fullName:me?.name||'Dakka',phone,key,orderId:id,
+    successUrl:origin+'/#paid',cancelUrl:origin+'/',notifyUrl:origin+'/pay/grow/notify'})
+   db.prepare('INSERT OR REPLACE INTO grow_payments VALUES(?,?,?,?,?,?,?,?)').run(key,id,p.processId,p.processToken,amount,'pending',Date.now(),null)
+   return send({url:p.url,sandbox:growPay.sandbox})
+  }
+  if(a==='trackLink'){
+   const o=JSON.parse(db.prepare("SELECT v FROM docs WHERE c='dispatchOrders' AND k=?").get(String(d.id||''))?.v||'null')
+   const me=JSON.parse(db.prepare("SELECT v FROM docs WHERE c='fleetProfiles' AND k=?").get(user.uid)?.v||'null')
+   if(!o||!(o.owner===user.uid||me?.role==='manager'&&me.org&&me.org===o.org))return send({error:'Denied'},403)
+   return send({url:origin+'/track.html#'+d.id+'.'+trackSig(d.id)})
+  }
+  const denied=pilot?['register','checkout','captured','reservePayment']:['register','device','removeDevice','gps','stopGPS','checkout','captured','reservePayment']
+  if(denied.includes(a))return send({error:'Denied'},403)
+  const result=await run(user,d,undefined,a==='board'?b=>{b.cursor=hub.attach(user.id,b);b.staff=user.staff?{role:user.staff.role,name:user.staff.name}:null;b.capabilities={...(b.capabilities||{}),cardPay:!!growPay,push:notifier.channels.apns,androidPush:notifier.channels.fcm,webPush:true}}:undefined)
+  if(a==='block'&&d.enabled)for(const {id} of sessions.revokeUser(d.id))hub.remove(id)
+  if(a==='admin'&&result){
+   // Self sign-ups waiting for approval, with the contact details the admin needs to vet them.
+   db.exec('CREATE TABLE IF NOT EXISTS signups(uid TEXT PRIMARY KEY, at INTEGER, data TEXT)')
+   result.signups=db.prepare("SELECT s.uid,s.at,s.data FROM signups s JOIN docs b ON b.c='pending' AND b.k=s.uid ORDER BY s.at").all().map(r=>({id:r.uid,at:r.at,...JSON.parse(r.data)}))
+   // System health for the platform admin (written by deploy/monitor.sh every 5 minutes on the server).
+   let monitor=null;try{monitor=JSON.parse(fs.readFileSync(path.join(dataDir,'monitor.json'),'utf8'))}catch{}
+   result.system={monitor,uptime:Math.round(process.uptime()),rss:Math.round(process.memoryUsage().rss/1048576),
+    db:Math.round((fs.statSync(path.join(dataDir,'dakka.sqlite'),{throwIfNoEntry:false})?.size||0)/1048576),release:path.basename(fs.realpathSync(path.resolve(__dirname,'..')))}
+  }
+  send(result)
+ }catch(e){send({error:e instanceof Invalid?e.message:e.status===413?'Too large':'Request failed'},e.status||400)}
+}
+// Dispatch loop (all modes): re-offer unanswered fleet jobs and release scheduled orders before pickup time.
+async function dispatchLoop(){
+ const scheduler={uid:'scheduler',scheduler:true}
+ for(const {k} of db.prepare("SELECT k FROM docs WHERE c='dispatchOrders' AND json_extract(v,'$.status')='scheduled' AND json_extract(v,'$.scheduledFor')<=?").all(Date.now()+200*60000)){
+  try{await run(scheduler,{action:'releaseScheduled',id:k})}catch(e){console.warn('Release',k,e.message)}
+ }
+ for(const {k,v} of db.prepare("SELECT k,v FROM docs WHERE c='dispatchOrders' AND json_extract(v,'$.status') IN ('open','assigned')").all()){
+  const order=JSON.parse(v)
+  if(order.auto&&!order.accepted&&!order.hold)try{await run(scheduler,{action:'retryFleet',id:k})}catch(e){console.warn('Dispatch',k,e.message)}
+ }
+}
+async function simulate(){
+ const now=Date.now()
+ const orders=db.prepare("SELECT k,v FROM docs WHERE c='dispatchOrders' AND json_extract(v,'$.status') IN ('open','assigned','picked')").all()
+ for(const key of ['driver','driver2','independent']){
+  const {uid}=accounts.get(key+'@example.test')
+  const p=JSON.parse(db.prepare("SELECT v FROM docs WHERE c='fleetProfiles' AND k=?").get(uid).v)
+  if(!p.shift||p.suspended)continue
+  const job=orders.map(r=>JSON.parse(r.v)).find(o=>o.courier===uid&&o.accepted)
+  if(!job&&now-p.seen<60000)continue
+  let location=key==='driver2'?[32.193,34.892]:[32.18,34.87]
+  if(job){
+   const progress=job.picked?Math.min(1,(now-job.picked)/45000):0
+   location=job.from.map((n,i)=>n+(job.to[i]-n)*progress)
+  }
+  await run({uid,verified:true},{action:'gps',location,shift:p.shift})
+ }
+}
+async function start(){
+ if(pilot){
+  await require('./accounts.cjs').provision(store,'local')
+  sessions=require('./sessions.cjs')(db,path.join(dataDir,'sessions.sqlite'))
+  setInterval(()=>{sessions.prune();hub.prune()},60000).unref()
+  setInterval(()=>dispatchLoop().catch(e=>console.warn('Dispatch loop',e.message)),5000).unref()
+  if(!db.prepare('SELECT count(*) n FROM accounts').get().n)console.log('No accounts yet. Run: node local/pilot-admin.cjs setup')
+  if(!publicOrigin)console.log('Tip: set DAKKA_PUBLIC_ORIGIN to your HTTPS address so phones can share GPS and install the app.')
+ }else{
+ await require('./accounts.cjs').provision(store,'sample')
+ sessions=require('./sessions.cjs')(db)
+ for(const a of db.prepare('SELECT email,uid,salt FROM accounts').all())accounts.set(a.email,a)
+ const uid=accounts.get('business@example.test').uid
+ await run({uid,verified:true},{action:'branch',name:'Olive Kitchen · Sharon',address:'Ahuza 100, Ra’anana',from:[32.18,34.87],zone:'Sharon',active:true})
+ const branch=db.prepare("SELECT k FROM docs WHERE c='dispatchBranches' AND json_extract(v,'$.owner')=?").get(uid).k
+ posHub.save({uid},{provider:'simulator',name:'POS simulator',branch})
+ setInterval(()=>{sessions.prune();hub.prune()},60000).unref()
+ setInterval(()=>dispatchLoop().catch(e=>console.warn('Dispatch loop',e.message)),5000).unref()
+ setInterval(()=>simulate().catch(e=>console.warn('Simulation',e.name)),3000).unref()
+ }
+ const server=http.createServer(handler)
+ // Behind Caddy: keep idle upstream connections open longer than the proxy does, so it never reuses a socket Node is closing (502 EOF).
+ server.keepAliveTimeout=130000;server.headersTimeout=135000
+ server.listen(port,loopback,()=>{
+  console.log((pilot?'Dakka pilot':'Dakka-Presentation')+' http://'+loopback+':'+port+(publicOrigin?'  ·  public '+publicOrigins.join(' , '):''))
+  if(process.argv.includes('--open')&&process.platform==='win32'){
+   setTimeout(()=>require('node:child_process').execFile('explorer.exe',['http://127.0.0.1:'+port+'/'],()=>{}),800)
+  }
+  if(!process.argv.includes('--lan'))return
+  const entries=Object.entries(os.networkInterfaces()).filter(([name])=>!/virtual|vethernet|docker|vmware|vpn/i.test(name))
+  entries.sort(([a],[b])=>Number(/wi-?fi|wlan/i.test(b))-Number(/wi-?fi|wlan/i.test(a)))
+  const address=entries.flatMap(([,items])=>items).find(a=>a.family==='IPv4'&&!a.internal&&/^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(a.address))?.address
+  if(!address)return console.log('No private LAN interface. Desktop only.')
+  const mobile=http.createServer(handler)
+  mobile.on('error',e=>console.warn('LAN unavailable',e.code))
+  mobile.listen(port,address,()=>{
+   phoneURL='http://'+address+':'+port+'/#room='+room
+   console.log('Scan the QR on the desktop page to join via Wi-Fi.')
+  })
+ })
+}
+start().catch(e=>{console.error(e.message);process.exitCode=1})

@@ -1,0 +1,26 @@
+{
+  "appId": "app.dakka.delivery",
+  "appName": "דקה",
+  "webDir": "www",
+  "server": {
+    "url": "https://dakka.co.il",
+    "cleartext": false
+  },
+  "ios": {
+    "contentInset": "always",
+    "backgroundColor": "#0B0B0B",
+    "limitsNavigationsToAppBoundDomains": true
+  },
+  "android": {
+    "backgroundColor": "#0B0B0B"
+  },
+  "plugins": {
+    "PushNotifications": {
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "alert"
+      ]
+    }
+  }
+}

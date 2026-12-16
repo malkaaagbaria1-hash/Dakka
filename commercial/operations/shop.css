@@ -1,0 +1,24 @@
+.shopBox .shopCount{display:inline-block;margin-inline-start:10px;color:#d8c2ff;font-size:14px;font-weight:500}
+.shopBox .shopNote{color:#cfccde;font-size:15px}
+.shopBox .shopForm{padding:0;border:none;margin:0;min-width:0}
+.shopBox .shopMenu{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:12px}
+.shopBox .shopItem{display:flex;flex-direction:column;gap:9px;min-width:0;background:#20202c;border:1px solid #424156;border-radius:14px;padding:14px}
+.shopBox .shopItem.chosen{background:#1b2b23;border-color:#709743}
+.shopBox .shopPair,.shopBox .shopControls{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;justify-content:space-between}
+.shopBox .shopPrice{font-variant-numeric:tabular-nums;color:#b8f96a}
+.shopBox .shopAddon{display:flex;align-items:center;gap:8px;cursor:pointer;min-height:40px;font-size:14px}
+.shopBox .shopAddon input{flex:none;margin:0}
+.shopBox .shopStep{display:flex;justify-content:space-between;align-items:center;margin-top:auto}
+.shopBox .shopStep button{margin:0;width:44px;height:44px;font-size:21px;padding:0}
+.shopBox .shopStep button:first-child{background:#443657;color:#f6eeff}
+.shopBox .shopStep output{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.shopBox .shopAddress{margin-top:16px}
+.shopBox .shopControls{justify-content:flex-start;margin-top:12px}
+.shopBox .shopDecline{background:#492938;color:#ffd8e3}
+.shopBox .shopRequest ul{padding-inline-start:20px;margin-block:10px;color:#ede9fa}
+.shopBox .shopMessage:not(:empty){padding:12px;color:#ffcfba}
+.shopBox h3{margin-top:20px}
+@media(max-width:480px){
+ .shopBox .shopCount{display:block;margin:5px 0 0}
+ .shopBox .shopControls button,.shopBox .shopPair button{width:100%;margin-inline:0;max-width:100%}
+}

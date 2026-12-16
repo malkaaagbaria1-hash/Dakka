@@ -1,0 +1,8 @@
+{
+  "appId": "app.dakka.delivery",
+  "appName": "דקה",
+  "webDir": "../operations",
+  "ios": {"contentInset": "always", "backgroundColor": "#0B0B0B"},
+  "android": {"backgroundColor": "#0B0B0B"},
+  "server": {"androidScheme": "https"}
+}

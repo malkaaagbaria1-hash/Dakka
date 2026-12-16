@@ -1,0 +1,16 @@
+.routeSketch{margin:16px 0;max-width:720px;overflow:hidden;background:#10111a;color:#f5f6fc;border:1px solid #292a36;border-radius:17px;box-shadow:0 5px 18px #10101b12}
+.routeSketchHead,.routeSketchKey{display:flex;align-items:center;flex-wrap:wrap;gap:7px 16px;padding:11px 15px}
+.routeSketchHead{justify-content:space-between}
+.routeSketchHead strong{font:700 14px/1.5 Alexandria,Rubik,system-ui,sans-serif;letter-spacing:normal;color:inherit}
+.routeSketchHead a{font-size:12px;color:#c6ff76;text-decoration:none;padding:3px 0;margin:0;background:transparent}
+.routeSketchHead a:hover,.routeSketchHead a:focus-visible{text-decoration:underline}
+.routeSketch>svg{display:block;width:100%;height:auto;background:#171925;direction:ltr;border-block:1px solid #30313c}
+.routeSketchKey{font-size:12px;color:#eef0fa}
+.routeSketchKey span{display:inline-flex;align-items:center;gap:7px}
+.routeSketchKey span:before{content:"";width:8px;height:8px;border-radius:50%;background:#a3ff12}
+.routeSketchKey span:nth-child(2):before{background:#bf9fff}
+.routeSketchKey span:nth-child(3):before{background:white;box-shadow:0 0 0 3px #ffffff26}
+.routeSketchPulse{opacity:.16;transform-origin:0 0}
+@media(prefers-reduced-motion:no-preference){.routeSketchPulse{animation:routeSketchBeacon 2.3s ease-in-out infinite}}
+@keyframes routeSketchBeacon{0%,100%{opacity:.11;transform:scale(.8)}50%{opacity:.25;transform:scale(1.2)}}
+@media(max-width:480px){.routeSketchHead,.routeSketchKey{padding:10px;gap:5px 12px}.routeSketchHead a,.routeSketchKey{font-size:11px}}

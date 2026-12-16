@@ -1,0 +1,60 @@
+# App Store / Google Play: privacy declarations (ready to copy)
+
+Public URLs (live once dakka.co.il is active; until then use the same paths on https://188-191-147-129.sslip.io):
+
+| Field | URL |
+|---|---|
+| Privacy Policy | https://dakka.co.il/privacy.html |
+| Terms (EULA) | https://dakka.co.il/terms.html |
+| Support URL | https://dakka.co.il/help.html |
+| Account deletion (required by Google Play) | https://dakka.co.il/account-deletion.html |
+| Marketing URL | https://dakka.co.il/ |
+
+Account deletion inside the app: sign in → "מחיקת חשבון" (password required). App Store guideline 5.1.1(v).
+
+## Apple — App Privacy ("nutrition label")
+Tracking: **No** (no data is used to track across apps or websites; no ad SDKs).
+
+| Data type | Collected | Linked to user | Tracking | Purpose |
+|---|---|---|---|---|
+| Precise Location | Yes (couriers, during shift) | Yes | No | App Functionality |
+| Name | Yes | Yes | No | App Functionality |
+| Email Address | Yes | Yes | No | App Functionality |
+| Phone Number | Yes | Yes | No | App Functionality |
+| Physical Address (pickup/drop-off) | Yes | Yes | No | App Functionality |
+| User ID | Yes | Yes | No | App Functionality |
+| Device ID (push token) | Yes | Yes | No | App Functionality |
+| Other User Content (chat messages) | Yes | Yes | No | App Functionality |
+| Purchase History (delivery orders, amounts) | Yes | Yes | No | App Functionality |
+| Payment info (card) | **No**: entered on Grow's page, never reaches Dakka | — | — | — |
+| Crash / analytics data | No | — | — | — |
+
+The same data types are declared in `ios/App/App/PrivacyInfo.xcprivacy`.
+
+App Review notes (draft):
+- Background location is used only by couriers during an active delivery shift, to dispatch the nearest courier and show live tracking to the business and customer. It stops when the shift ends.
+- Provide a demo courier account and a demo business account with an approved status, plus test addresses in Ra'anana.
+
+Export compliance: `ITSAppUsesNonExemptEncryption = false` (HTTPS only).
+
+## Google Play: Data safety form
+- Does the app collect or share user data? **Yes, collects. Not shared** with third parties for their own purposes. Service providers that process data on our behalf (hosting, Apple Maps, Grow) do not count as "sharing" under Play's definition.
+- Is data encrypted in transit? **Yes** (HTTPS only, cleartext disabled).
+- Can users request deletion? **Yes**, in the app and at /account-deletion.html.
+
+| Category | Data type | Collected | Optional? | Purpose |
+|---|---|---|---|---|
+| Location | Precise location | Yes | Required for couriers only | App functionality |
+| Personal info | Name, Email, Phone, Address, User IDs | Yes | Required | App functionality, Account management |
+| Messages | Other in-app messages (order chat) | Yes | Optional | App functionality |
+| Financial info | Purchase history (orders) | Yes | Required for businesses | App functionality |
+| Device or other IDs | Push token | Yes | Optional | App functionality (notifications) |
+| App activity / Analytics / Ads | — | No | — | — |
+
+**Background location permission declaration (Play Console).** Needed because the manifest has `ACCESS_BACKGROUND_LOCATION`:
+- Feature: "Live delivery tracking for couriers during an active shift."
+- Video: record about 30 s on a phone. Show: start shift → the permission dialog → lock the screen → the business sees the courier moving → end shift → tracking stops.
+- Foreground service type: `location` (ShiftLocationService), with a visible notification during the shift.
+
+Content rating: Utility/Productivity. No user-generated public content; the chat is private between the parties to an order.
+Target audience: 18+.
