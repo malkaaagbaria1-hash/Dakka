@@ -20,7 +20,7 @@ foreach ($u in @('https://dakka.co.il', 'https://188-191-147-129.sslip.io')) {
 }
 $result = if ($ok) { 'LOGIN-OK' } else { 'LOGIN-FAILED' }
 # Same login through the real website form (Chrome, phone size). Password passed only via environment variables.
-$pwCore = 'C:\Users\fadou\AppData\Local\Temp\claude\s\445065953509\scratchpad\snap3\node_modules\playwright-core'
+$pwCore = Join-Path $env:TEMP 'claude\s\445065953509\scratchpad\snap3\node_modules\playwright-core'
 if (Test-Path $pwCore) {
   $env:DAKKA_UI_EMAIL = $m.Groups[1].Value; $env:DAKKA_UI_PW = $m.Groups[2].Value
   $ui = node (Join-Path $PSScriptRoot 'ui-login-check.cjs') $pwCore
