@@ -4,12 +4,18 @@
   "webDir": "www",
   "server": {
     "url": "https://dakka.co.il",
-    "cleartext": false
+    "cleartext": false,
+    "errorPath": "index.html",
+    "allowNavigation": [
+      "dakka.co.il",
+      "www.dakka.co.il",
+      "188-191-147-129.sslip.io"
+    ]
   },
   "ios": {
     "contentInset": "always",
     "backgroundColor": "#0B0B0B",
-    "limitsNavigationsToAppBoundDomains": true
+    "limitsNavigationsToAppBoundDomains": false
   },
   "android": {
     "backgroundColor": "#0B0B0B"

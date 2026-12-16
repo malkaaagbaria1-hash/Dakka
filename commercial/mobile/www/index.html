@@ -1,1 +1,48 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><body style="background:#0B0B0B;color:#fff;font-family:system-ui;display:grid;place-items:center;height:100vh">דקה · אין חיבור לשרת</body>
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dakka</title>
+<style>
+ html,body{margin:0;height:100%;background:#0B0B0B;color:#fff;font-family:-apple-system,system-ui,Arial,sans-serif}
+ main{min-height:100%;display:grid;place-items:center;text-align:center;padding:24px;box-sizing:border-box}
+ .logo{font-size:56px;font-weight:800}.logo b{color:#a6ff1a}
+ p{color:#cfcfe0;font-size:17px;line-height:1.5;margin:10px 0}
+ button{margin-top:18px;background:#a6ff1a;color:#0B0B0B;border:0;border-radius:14px;padding:14px 28px;font-size:18px;font-weight:700}
+ .spin{width:34px;height:34px;border:4px solid #333;border-top-color:#a6ff1a;border-radius:50%;margin:18px auto;animation:s 1s linear infinite}
+ @keyframes s{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<main><div>
+ <div class="logo">דקה<b>.</b></div>
+ <div id="spin" class="spin"></div>
+ <p id="msg">מתחבר לדקה…<br><span dir="ltr">Connecting to Dakka…</span></p>
+ <button id="retry" hidden>נסו שוב · Retry</button>
+</div></main>
+<script>
+// The app opens https://dakka.co.il directly. Capacitor shows this page (server.errorPath) only when that fails:
+// no internet, or the network's DNS does not know dakka.co.il yet. We then try the same server's backup address.
+// A failed attempt brings us back here, so the attempt number is kept for a short time in localStorage.
+const targets=['https://dakka.co.il','https://188-191-147-129.sslip.io']
+const msg=document.getElementById('msg'),retry=document.getElementById('retry'),spin=document.getElementById('spin')
+function state(){try{const s=JSON.parse(localStorage.dakkaNav||'{}');return Date.now()-s.t<30000?s.i:null}catch(e){return null}}
+function open(i){
+ if(i>=targets.length){
+  localStorage.removeItem('dakkaNav');spin.hidden=true;retry.hidden=false
+  msg.innerHTML='אין חיבור לשרת. בדקו את האינטרנט ונסו שוב.<br><span dir="ltr">No connection to the server. Check your internet and try again.</span>'
+  return
+ }
+ retry.hidden=true;spin.hidden=false
+ localStorage.dakkaNav=JSON.stringify({i,t:Date.now()})
+ setTimeout(()=>location.replace(targets[i]+'/'),400)
+}
+const last=state()
+// First visit here means the main address just failed, so go to the backup address.
+open(last===null?1:last+1)
+retry.onclick=()=>open(0)
+window.addEventListener('online',()=>{if(!retry.hidden)open(0)})
+</script>
+</body>
+</html>
