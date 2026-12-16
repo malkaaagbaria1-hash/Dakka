@@ -7,10 +7,11 @@
     "start": "node local/server.cjs --lan",
     "desktop": "node local/server.cjs",
     "offline": "node local/build-show.cjs",
-    "test": "node --test tests/dispatch-distance.cjs tests/cart.test.cjs && node tests/morning-browser.cjs && node tests/presentation.cjs && node tests/controls.cjs && node tests/screens.cjs && node tests/fleet-map.cjs && node tests/commercial.cjs && node tests/notify.cjs && node tests/features.cjs",
+    "test": "node --test tests/dispatch-distance.cjs tests/cart.test.cjs && node tests/morning-browser.cjs && node tests/presentation.cjs && node tests/controls.cjs && node tests/screens.cjs && node tests/fleet-map.cjs && node tests/commercial.cjs && node tests/notify.cjs && node tests/features.cjs && node tests/parity.cjs",
     "pilot": "node local/server.cjs --pilot",
     "pilot:admin": "node local/pilot-admin.cjs",
-    "test:lan": "node tests/lan.cjs"
+    "test:lan": "node tests/lan.cjs",
+  "test:ui": "node tests/ui-check.cjs"
   },
   "devDependencies": {"playwright-core": "1.66.0"}
 }

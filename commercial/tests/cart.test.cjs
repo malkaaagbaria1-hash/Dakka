@@ -1,6 +1,46 @@
 const {test}=require('node:test'),assert=require('node:assert/strict')
 const store=require('../local/store.cjs')
 const {provision}=require('../local/accounts.cjs')
+test('separate branch menus and one delivery per paid ticket, including cancellation and PIN',async t=>{
+ const s=store();t.after(()=>s.db.close())
+ const client=uid=>(action,data={})=>s.run({uid,verified:true},{action,...data})
+ const owner=client('restaurant'),driver=client('rider')
+ const guest=(action,data)=>s.run({uid:'guest',guest:true},{action,...data})
+ await owner('register',{role:'business',name:'Shop'})
+ await driver('register',{role:'courier',name:'Driver'})
+ await driver('start',{zone:'center',vehicle:'car',location:[32.18,34.87],radius:10})
+ const make=async(name,price)=>{
+  const {id:branch}=await owner('branch',{name,address:'Street',zone:'center',from:[32.18,34.87]})
+  const {slug}=await owner('saveMenu',{branch,published:true,loyalty:true,items:[{he:'תה',en:'Tea',price,station:'Hot'}]})
+  return {branch,slug}
+ }
+ const a=await make('First',1800),b=await make('Second',2000)
+ assert.notEqual(a.slug,b.slug)
+ assert.equal((await owner('board')).pickupMenus.length,2)
+ const menu=await guest('viewMenu',{menu:a.slug})
+ assert.equal(menu.items[0].price,1800)
+ assert.equal((await guest('viewMenu',{menu:b.slug})).items[0].price,2000)
+ const request={menu:a.slug,receipt:crypto.randomUUID(),card:crypto.randomUUID(),revision:menu.revision,terms:true,total:1800,lines:[{id:menu.items[0].id,qty:1}]}
+ await guest('pickupOrder',request)
+ const [ticket]=(await owner('board')).kitchen
+ const quote={channel:'market',branch:a.branch,kitchenTicket:ticket.id,foodPaid:true,vehicle:'any',payment:'unpaid',dropoff:'Customer',to:[32.19,34.88]}
+ await assert.rejects(owner('quote',quote))
+ for(const state of ['preparing','ready'])await owner('kitchenStep',{id:ticket.id,state})
+ await assert.rejects(owner('quote',{...quote,foodPaid:false}))
+ await assert.rejects(owner('quote',{...quote,branch:b.branch}))
+ const q=await owner('quote',quote),other=await owner('quote',quote)
+ const confirm=q=>owner('confirm',{id:q.id,consent:true})
+ await confirm(q);await assert.rejects(confirm(other))
+ assert.equal((await owner('board')).kitchen.length,0)
+ await owner('cancel',{id:q.id})
+ assert.equal((await owner('board')).kitchen[0].state,'ready')
+ const {id}=await confirm(await owner('quote',quote))
+ await driver('accept',{id});await driver('pick',{id})
+ const pin=(await owner('board')).orders.find(o=>o.id===id).pin
+ await driver('deliver',{id,pin})
+ assert.equal((await guest('pickupStatus',request)).state,'delivered')
+ assert.equal((await guest('pickupQuote',{...request,receipt:crypto.randomUUID()})).stamps,1)
+})
 test('pickup loyalty credits only collected orders, reserves once and refunds a rejection',async t=>{
  const s=store();t.after(()=>s.db.close())
  const owner=(action,d={})=>s.run({uid:'shop',verified:true},{action,...d})

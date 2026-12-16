@@ -7,7 +7,7 @@ export async function connect(){
  return async(action,data={},signal)=>{
   const token=sessionStorage.presentationSession||''
   const response=await fetch('/api',{method:'POST',redirect:'error',signal,cache:'no-store',
-   headers:{Authorization:token,'Content-Type':'application/json','X-Room':sessionStorage.room||''},
+   headers:{Authorization:token,'Content-Type':'application/json','X-Room':sessionStorage.room||'',...(data.photo?{'X-Dakka-Proof':'1'}:{})},
    body:JSON.stringify({...data,action})})
   const result=await response.json()
   if(response.status===401&&token===sessionStorage.presentationSession)delete sessionStorage.presentationSession

@@ -65,7 +65,7 @@ apply from: 'capacitor.build.gradle'
 def servicesJSON = file('google-services.json')
 if (servicesJSON.exists()) {
     def config = new groovy.json.JsonSlurper().parse(servicesJSON)
-    if (!config.project_info?.project_id || config.project_info.project_id == 'rido-d38ec' ||
+    if (config.project_info?.project_id != 'dakka-commercial-il-261216' ||
         !config.client?.any { it.client_info?.android_client_info?.package_name == 'app.dakka.delivery' }) {
         throw new GradleException('Use an isolated Firebase project registered for app.dakka.delivery')
     }

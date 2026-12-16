@@ -14,11 +14,16 @@ function el(parent,tag,text=''){
 async function call(action,data={}){
  const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,menu,...data})})
  const result=await r.json()
- if(!r.ok)throw Error(result.error||'Unavailable')
+ if(!r.ok)throw Object.assign(Error(result.error||'Unavailable'),{status:r.status})
  return result
 }
 function fail(error){
  notice.textContent=error.message==='Invalid coupon'?L('קופון לא תקין','Invalid coupon'):
+ error.message==='Minimum order'?L('לא הגעתם למינימום ההזמנה למשלוח','Below the delivery minimum'):
+ error.message==='Outside service area'?L('הכתובת מחוץ לאזור המשלוחים','Address is outside the delivery area'):
+ error.message==='Address not found'?L('הכתובת לא נמצאה. נסו "שימוש במיקום שלי"','Address not found. Try "Use my location"'):
+ error.message==='Invalid phone'?L('מספר טלפון לא תקין','Invalid phone number'):
+ error.message==='Business closed'?L('העסק אינו מקבל הזמנות כרגע','This business is not taking orders right now'):
  error.message==='Too many attempts'?L('נא לנסות שוב מאוחר יותר','Try again later'):
  L('לא ניתן להשלים את הפעולה. בדקו את החיבור ורעננו.','Unable to complete. Check your connection and refresh.')
 }
@@ -26,13 +31,13 @@ function track(receipt){
  root.replaceChildren()
  const heading=el(root,'h1'),state=el(root,'p'),again=el(root,'button',L('הזמנה חדשה','New order'))
  again.onclick=()=>{sessionStorage.removeItem(storage);location.reload()}
- const states={waiting:L('ממתין לאישור העסק','Waiting for confirmation'),preparing:L('בהכנה','Preparing'),ready:L('מוכן לאיסוף','Ready for pickup'),collected:L('נאסף','Collected'),rejected:L('העסק דחה את ההזמנה','Declined by the business')}
+ const states={waiting:L('ממתין לאישור העסק','Waiting for confirmation'),preparing:L('בהכנה','Preparing'),ready:L('מוכן לאיסוף','Ready for pickup'),collected:L('נאסף','Collected'),dispatched:L('הועבר למשלוח','Sent for delivery'),delivered:L('נמסר','Delivered'),rejected:L('העסק דחה את ההזמנה','Declined by the business')}
  async function poll(){
   try{
    const result=await call('pickupStatus',{receipt})
    heading.textContent='#'+result.number+' · '+money(result.total)
    state.textContent=states[result.state];notice.textContent=''
-   if(['collected','rejected'].includes(result.state))return
+   if(['collected','delivered','rejected'].includes(result.state))return
   }catch(e){fail(e)}
   setTimeout(poll,6000)
  }
@@ -42,15 +47,38 @@ function track(receipt){
 async function start(){
  const saved=sessionStorage.getItem(storage)
  if(saved)return track(saved)
- const data=await call('viewMenu'),receipt=crypto.randomUUID()
+ const pending=storage+':pending'
+ const previous=sessionStorage.getItem(pending)
+ if(previous){
+  try{
+   await call('pickupStatus',{receipt:previous})
+   sessionStorage.setItem(storage,previous);sessionStorage.removeItem(pending)
+   return track(previous)
+  }catch(e){if(e.status!==400)throw e}
+ }
+ const data=await call('viewMenu'),receipt=previous||crypto.randomUUID()
  el(root,'h1',data.name)
  el(root,'p',L('איסוף עצמי · תשלום בדלפק · ','Pickup · Pay at the counter · ')+data.address)
+ if(data.closed){el(root,'p',L('העסק אינו מקבל הזמנות כרגע','This business is not taking orders right now'));return}
  const form=el(root,'section')
  const rows=data.items.map(i=>{
   const label=el(form,'label',i[lang]+' · '+money(i.price))
   const input=el(label,'input');input.type='number';input.min=0;input.max=20;input.value=0
-  return {i,input}
+  const picks=(i.extras||[]).map(x=>{const c=el(el(form,'label','+ '+x[lang]+(x.price?' · '+money(x.price):'')),'input');c.type='checkbox';return {x,c}})
+  return {i,input,picks}
  })
+ // Delivery to the customer (when the business enabled it): address + phone, fee and minimum shown.
+ let mode,address,phone,here
+ if(data.delivery&&!kiosk){
+  mode=el(el(form,'label',L('אופן קבלה','How to receive')),'select')
+  for(const [v,t] of [['pickup',L('איסוף עצמי','Pickup')],['delivery',L('משלוח · ','Delivery · ')+money(data.delivery.fee)+(data.delivery.min?L(' · מינימום ',' · minimum ')+money(data.delivery.min):'')]])el(mode,'option',t).value=v
+  address=el(el(form,'label',L('כתובת למשלוח','Delivery address')),'input')
+  phone=el(el(form,'label',L('טלפון','Phone')),'input');phone.type='tel'
+  const loc=el(form,'button',L('שימוש במיקום שלי','Use my location'));loc.type='button'
+  loc.onclick=()=>navigator.geolocation?.getCurrentPosition(r=>{here=[r.coords.latitude,r.coords.longitude];notice.textContent=L('המיקום נשמר','Location saved')},()=>{notice.textContent=L('המיקום לא זמין','Location unavailable')},{timeout:12000,enableHighAccuracy:true})
+  const show=()=>{for(const x of [address,phone])x.parentElement.hidden=mode.value!=='delivery';loc.hidden=mode.value!=='delivery'}
+  mode.onchange=show;show()
+ }
  const coupon=el(el(form,'label',L('קופון','Coupon')),'input')
  let loyalty
  if(data.loyalty&&!kiosk){
@@ -66,7 +94,7 @@ async function start(){
  let draft
  function reset(){
   draft=null;send.hidden=true;review.hidden=false
-  sum.textContent=money(rows.reduce((s,{i,input})=>s+i.price*Number(input.value),0))
+  sum.textContent=money(rows.reduce((s,{i,input,picks})=>s+(i.price+picks.reduce((n,p)=>n+(p.c.checked?p.x.price:0),0))*Number(input.value),0))
  }
  form.oninput=reset;reset()
  review.onclick=async()=>{
@@ -74,7 +102,11 @@ async function start(){
   if(!consent.checked||!rows.some(x=>+x.input.value>0)||rows.some(x=>!x.input.checkValidity())){
    notice.textContent=L('יש לבחור כמויות ולאשר את התנאים','Choose quantities and accept the terms');return
   }
-  const request={receipt,revision:data.revision,terms:true,coupon:coupon.value,lines:rows.filter(x=>+x.input.value).map(({i,input})=>({id:i.id,qty:+input.value}))}
+  const request={receipt,revision:data.revision,terms:true,coupon:coupon.value,lines:rows.filter(x=>+x.input.value).map(({i,input,picks})=>({id:i.id,qty:+input.value,extras:picks.filter(p=>p.c.checked).map(p=>p.x.id)}))}
+  if(mode?.value==='delivery'){
+   if(!address.value.trim()||!phone.value.trim()){notice.textContent=L('יש למלא כתובת וטלפון','Enter address and phone');return}
+   Object.assign(request,{mode:'delivery',address:address.value,phone:phone.value},here?{to:here}:{})
+  }
   draft=request;review.disabled=true
   try{
    if(loyalty?.checked){
@@ -86,7 +118,7 @@ async function start(){
    if(draft!==request)return
    request.total=quoted.total
    request.redeem=quoted.redeem
-   sum.textContent=L('לתשלום בדלפק ','Due at counter ')+money(quoted.total)
+   sum.textContent=(request.mode?L('לתשלום לשליח (כולל משלוח) ','Pay the courier (incl. delivery) '):L('לתשלום בדלפק ','Due at counter '))+money(quoted.total)
    if(request.card)sum.textContent+=L(' · חותמות: ',' · Stamps: ')+quoted.stamps+(quoted.redeem?' (−5)':'')
    send.hidden=false;review.hidden=true
   }catch(e){fail(e)}finally{review.disabled=false}
@@ -95,10 +127,15 @@ async function start(){
   if(!draft)return
   send.disabled=true
   try{
+   sessionStorage.setItem(pending,receipt)
    await call('pickupOrder',draft)
    sessionStorage.setItem(storage,receipt)
+   sessionStorage.removeItem(pending)
    track(receipt)
-  }catch(e){fail(e)}finally{send.disabled=false}
+  }catch(e){
+   if(e.status===400||e.status===429)sessionStorage.removeItem(pending)
+   fail(e)
+  }finally{send.disabled=false}
  }
 }
 start().catch(fail)

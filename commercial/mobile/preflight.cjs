@@ -26,9 +26,13 @@ for(const s of ['android:allowBackup="false"','android:usesCleartextTraffic="fal
 console.log('PASS native configuration, plugins, iOS references, privacy manifest, internal export and Android manifest')
 const service=path.resolve(__dirname,'../local/secrets/fcm-service-account.json'),client=path.join(__dirname,'android/app/google-services.json')
 if(fs.existsSync(service)||fs.existsSync(client)||process.env.DAKKA_REQUIRE_FCM==='1'){
- if(!fs.existsSync(service)||!fs.existsSync(client))throw Error('FCM requires both client and service configuration')
- const sdk=JSON.parse(fs.readFileSync(client)),account=JSON.parse(fs.readFileSync(service))
- if(account.project_id!==sdk.project_info?.project_id||!sdk.client?.some(c=>c.client_info?.android_client_info?.package_name===config.appId))throw Error('FCM project or app mismatch')
- require('../local/notify.cjs').fcmClient(account)
- console.log('PASS matching FCM configuration, delivery untested')
+ if(!fs.existsSync(client))throw Error('FCM requires Android configuration')
+ const sdk=JSON.parse(fs.readFileSync(client))
+ if(sdk.project_info?.project_id!=='dakka-commercial-il-261216'||!sdk.client?.some(c=>c.client_info?.android_client_info?.package_name===config.appId))throw Error('FCM project or app mismatch')
+ if(fs.existsSync(service)){
+  const account=JSON.parse(fs.readFileSync(service))
+  if(account.project_id!==sdk.project_info.project_id)throw Error('FCM server project mismatch')
+  require('../local/notify.cjs').fcmClient(account)
+ }
+ console.log('PASS Android FCM client. Validate the sender separately on the server.')
 }else console.log('FCM credentials absent, device delivery untested')

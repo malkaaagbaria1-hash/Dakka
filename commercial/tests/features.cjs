@@ -95,7 +95,16 @@ function fakeGrow(port){
    await page.locator('input[type=checkbox]').check()
    await page.getByText('Review price').click()
    await page.getByText('Due at counter ₪45.00').waitFor()
+   // The server commits, but a network failure hides the first confirmation.
+   await page.route('**/api',async route=>{
+    if(route.request().postDataJSON()?.action!=='pickupOrder')return route.continue()
+    const response=await route.fetch()
+    assert(response.ok())
+    await route.abort()
+   })
    await page.getByText('Place order').click()
+   await page.getByText(/Unable to complete/).waitFor()
+   await page.reload()
    await page.getByText('Waiting for confirmation').waitFor()
    const ticket=(await biz.call('board')).kitchen[0]
    assert.equal(ticket.total,4500)
@@ -106,6 +115,10 @@ function fakeGrow(port){
    await merchant.locator('input[name=password]:visible').first().fill('Kitchen-2026-x')
    await merchant.locator('button[data-action=login]').click()
    await merchant.getByText('#'+ticket.number,{exact:false}).waitFor()
+   await merchant.evaluate(()=>{window.print=()=>{window.ticketText=document.querySelector('.printsheet').innerText}})
+   await merchant.locator('article').filter({hasText:'#'+ticket.number}).locator('[data-action=print]').click()
+   const printed=await merchant.evaluate(()=>window.ticketText)
+   assert(printed.includes(ticket.number)&&printed.includes('Cold')&&!printed.includes('₪'))
    await merchant.getByRole('button',{name:'דחייה',exact:true}).click()
    await merchant.getByText('#'+ticket.number,{exact:false}).waitFor({state:'detached'})
    await merchant.getByText('תפריט דיגיטלי וקיוסק').click()
@@ -219,6 +232,32 @@ function fakeGrow(port){
   await D.call('board',{},401)
   await client(port).call('login',{email:'disp@feat.test',password:'Dispatch-2026-x'},403)
   ok('Staff: contractor dispatcher and restaurant cashier act only within their permissions; owner lists and removes them; removed staff lose access immediately')
+
+  // 9. Contractor operating rules, delivery proof photo, restaurant order pause
+  const fails=async(pr,re)=>{try{await pr}catch(e){assert.match(e.message,re);return}throw Error('expected '+re)}
+  await C.call('fleetRules',{reply:60,noDecline:true,radius:300,photo:true},400)
+  await M.call('fleetRules',{reply:5,radius:0},400)
+  assert.deepEqual((await M.call('fleetRules',{reply:60,noDecline:true,radius:300,photo:true})).rules,{reply:60,noDecline:true,radius:300,photo:true})
+  assert.equal((await C.call('board')).rules.photo,true)
+  await R.call('storeStatus',{open:false})
+  await fails(R.call('quote',{channel:'fleet',branch,to:[32.1905,34.8751],dropoff:'HaPalmach 8',vehicle:'any',payment:'cash'}),/Business closed/)
+  await R.call('storeStatus',{open:true})
+  await R.call('quote',{channel:'fleet',branch,to:[32.1905,34.8751],dropoff:'HaPalmach 8',vehicle:'any',payment:'cash'})
+  await fails(C.call('decline',{id:fid}),/Decline disabled/)
+  await C.call('ack',{id:fid});await C.call('pick',{id:fid})
+  const fpin=(await R.call('board')).orders.find(o=>o.id===fid).pin
+  const jpg='data:image/jpeg;base64,/9j/'+crypto.randomBytes(600).toString('base64')
+  await fails(C.call('deliver',{id:fid,pin:fpin,collected:true,photo:jpg}),/Too far from drop-off/)
+  await C.call('gps',{location:[32.1903,34.8752]})
+  await fails(C.call('deliver',{id:fid,pin:fpin,collected:true}),/Photo required/)
+  await fails(C.call('deliver',{id:fid,pin:fpin,collected:true,photo:'data:image/png;base64,AAAA'}),/Invalid photo/)
+  const big=JSON.stringify({action:'board',pad:'x'.repeat(20000)})
+  assert.equal((await fetch(C.origin+'/api',{method:'POST',headers:{Origin:C.origin,'Content-Type':'application/json','X-Dakka-Proof':'1'},body:big})).status,413)
+  await C.call('deliver',{id:fid,pin:fpin,collected:true,photo:jpg})
+  const proof=await R.call('proof',{id:fid});assert.equal(proof.image,jpg);assert.equal(proof.proof,'PIN+photo')
+  assert.equal((await M.call('proof',{id:fid})).image,jpg)
+  await biz.call('proof',{id:fid},400)
+  ok('Contractor rules: reply window, decline lock, drop-off radius and required photo proof enforced; restaurant can pause orders; proof photo visible only to the order parties')
 
   // 8. Consent and in-app account deletion
   const {code:nc}=await M.call('invite',{role:'courier'})

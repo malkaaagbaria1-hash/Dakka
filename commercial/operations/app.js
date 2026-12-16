@@ -312,12 +312,59 @@ function register(){
  const f=panel(root,'signup'),name=input(f,'name'),role=select(f,'role',['customer','business','courier','manager'])
  button(f,'save',()=>act('register',{name:name.value,role:role.value}))
 }
+// Shrink a camera photo to a JPEG under ~500 KB before upload (delivery proof).
+async function jpeg(file){
+ const bmp=await createImageBitmap(file),k=Math.min(1,1280/Math.max(bmp.width,bmp.height))
+ const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k)
+ c.getContext('2d').drawImage(bmp,0,0,c.width,c.height)
+ for(const q of [0.8,0.6,0.45]){const url=c.toDataURL('image/jpeg',q);if(url.length<650000)return url}
+ throw Error('Invalid photo')
+}
+function btn(p,k,he,en,fn){const x=button(p,k,fn);x.textContent=tr('',he,en);return x}
+const day=ms=>ms?new Date(ms).toISOString().slice(0,10):''
+const dayMs=v=>v?Date.parse(v+'T23:59:59+02:00'):null
+function storeStatus(p,b){
+ const f=panel(p,'storeStatus'),open=!b.me.closed
+ line(f,open?t('storeOpen'):t('storeClosed'))
+ button(f,open?'pauseOrders':'resumeOrders',()=>act('storeStatus',{open:!open}))
+}
 function company(p,b){
  const f=panel(p,'team',true),role=select(f,'role',['business','courier'])
  // Contractor setting: how many active deliveries one courier may carry (batching).
  const lim=div(f,'row'),maxJobs=el(lim,'select');maxJobs.name='maxJobs'
  for(const n of [1,2,3,4]){const o=el(maxJobs,'option',tr('',n+' משלוחים לשליח במקביל',n+' deliveries per courier'));o.value=n;o.selected=n===(b.maxJobs||2)}
  button(lim,'saveLimits',()=>act('fleetLimits',{maxJobs:+maxJobs.value})).textContent=tr('','שמירה','Save')
+ // Operating rules: courier reply window, decline lock, drop-off radius, photo proof.
+ const r=b.rules||{},rules=div(f,'row')
+ const reply=select(rules,'replyWindow',[30,60,90,120,180,300,600].map(n=>[n,n+' '+tr('','שניות','sec')]),String(r.reply||120))
+ const radius=select(rules,'dropRadius',[0,100,200,300,500,1000].map(n=>[n,n?n+' '+tr('','מ׳','m'):tr('','ללא','None')]),String(r.radius||0))
+ const noDecline=check(rules,'noDecline',!!r.noDecline),photo=check(rules,'photoProof',!!r.photo)
+ button(rules,'saveRules',()=>act('fleetRules',{reply:+reply.value,radius:+radius.value,noDecline:noDecline.checked,photo:photo.checked})).textContent=tr('','שמירה','Save')
+ // Workload mode: extra minutes and surcharge for busy/peak periods.
+ const w=b.workload||{mode:'normal'},wl=div(f,'row')
+ const mode=select(wl,tr('','מצב עומס','Workload mode'),[['normal',tr('','רגיל','Normal')],['busy',tr('','עמוס','Busy')],['peak',tr('','שיא','Peak')]],w.mode)
+ const bm=input(wl,tr('','עמוס: דקות נוספות','Busy: extra minutes'),w.busy?.minutes??10,'number'),bs=input(wl,tr('','עמוס: תוספת %','Busy: surcharge %'),w.busy?.surcharge??0,'number')
+ const pm=input(wl,tr('','שיא: דקות נוספות','Peak: extra minutes'),w.peak?.minutes??20,'number'),ps=input(wl,tr('','שיא: תוספת %','Peak: surcharge %'),w.peak?.surcharge??10,'number')
+ btn(wl,'workload','עדכון מצב עומס','Set workload',()=>act('workload',{mode:mode.value,busy:{minutes:+bm.value,surcharge:+bs.value},peak:{minutes:+pm.value,surcharge:+ps.value}}))
+ // Courier pay templates (e.g. evening tariff), assigned per courier below.
+ const tp=panel(f,tr('','תבניות שכר לשליחים','Courier pay templates'),true)
+ for(const x of b.payTemplates||[]){
+  const row=div(tp,'row');line(row,x.name+' · '+(x.mode==='share'?x.share+'%':money(x.base)+' + '+money(x.perKm)+'/'+t('km')+(x.max?' ≤ '+money(x.max):'')))
+  btn(row,'removeTemplate','הסרה','Remove',()=>act('payTemplate',{remove:x.id}))
+ }
+ const tg=div(tp,'grid'),tn=input(tg,tr('','שם התבנית','Template name')),tm=select(tg,tr('','סוג','Type'),[['share',tr('','אחוז ממחיר המשלוח','Share of delivery price')],['fixed',tr('','בסיס + לק״מ','Base + per km')]])
+ const tsh=input(tg,tr('','אחוז','Share %'),80,'number'),tb=input(tg,tr('','בסיס ₪','Base ₪'),15,'number'),tk=input(tg,tr('','לק״מ ₪','Per km ₪'),1,'number'),tx=input(tg,tr('','תקרה ₪ (0 = ללא)','Cap ₪ (0 = none)'),0,'number')
+ btn(tp,'addTemplate','הוספת תבנית','Add template',()=>act('payTemplate',{name:tn.value,mode:tm.value,share:+tsh.value,base:Math.round(tb.value*100),perKm:Math.round(tk.value*100),max:Math.round(tx.value*100)}))
+ // Open market: take independent restaurants' jobs with this company's couriers.
+ const mk=panel(f,tr('','שוק Dakka הפתוח','Dakka open market'),true)
+ btn(mk,'marketJoin',b.marketJoined?'הפסקת קבלת משלוחים מהשוק':'הצטרפות לשוק הפתוח',b.marketJoined?'Stop taking market jobs':'Join the open market',()=>act('marketJoin',{on:!b.marketJoined}))
+ const ready=b.team.filter(c=>c.role==='courier'&&c.available&&c.shift)
+ for(const o of b.marketPool||[]){
+  const row=el(mk,'article');line(row,o.pickup+' · '+(o.meters/1000).toFixed(1)+' '+t('km')+' · '+t(o.vehicle)+' · '+money(o.pay))
+  if(!ready.length){line(row,tr('','אין שליח זמין במשמרת','No courier available on shift'));continue}
+  const who=select(row,'courier',ready.map(c=>[c.id,c.name]))
+  btn(row,'claim','שיבוץ לשליח שלנו','Assign to our courier',()=>act('claim',{id:o.id,courier:who.value}))
+ }
  button(f,'invite',()=>act('invite',{role:role.value}))
  for(const m of b.team){
   if(m.role==='manager')continue
@@ -325,7 +372,11 @@ function company(p,b){
   if(m.role==='courier'){
    button(a,m.suspended?'enable':'disable',()=>act('suspend',{id:m.id,suspended:!m.suspended}))
    if(m.location)mapLink(a,m.location,t('track')+' · '+time(m.seen))
-   line(a,t('orders')+' · '+(m.load||0))
+   line(a,t('orders')+' · '+(m.load||0)+(m.rateCount?' · ★ '+(m.rateSum/m.rateCount).toFixed(1)+' ('+m.rateCount+')':''))
+   if(b.payTemplates?.length){
+    const pt=select(a,tr('','תבנית שכר','Pay template'),[['',tr('','ברירת מחדל','Default')],...b.payTemplates.map(x=>[x.id,x.name])],m.payTemplate||'')
+    pt.onchange=()=>act('courierPay',{courier:m.id,template:pt.value||null}).catch(error)
+   }
    line(a,[t(m.available?'available':'offline'),m.zone,t(m.vehicle)].join(' · '));continue}
   const s=m.settings||{},g=div(a,'grid'),address=input(g,'address',s.address),pos=input(g,'pos',s.pos||'none')
   const zone=input(g,'zone',s.zone),surcharge=input(g,'surcharge',(s.surcharge||0)/100,'number')
@@ -371,7 +422,7 @@ function locations(p,b){
  }
  list.forEach(edit);edit({})
 }
-function order(p,m,branches){
+function order(p,m,branches,kitchen=[]){
  const f=panel(p,'order',m.role==='manager'),g=div(f,'grid')
  function address(k,v){
   const a=div(g),name=input(a,k,v),coords=input(a,'coords');coords.placeholder='32.18, 34.87';coords.dir='ltr'
@@ -404,20 +455,35 @@ function order(p,m,branches){
   serial++;preview.replaceChildren()
  }
  const phone=input(options,'phone','','tel'),notes=input(options,'notes'),item=input(options,'item')
+ const ready=kitchen.filter(ticket=>ticket.state==='ready'&&available.some(v=>v.id===ticket.branchId))
+ const ticket=ready.length?select(options,tr('','הזמנה מוכנה מהמטבח','Ready kitchen ticket'),[['','—'],...ready.map(v=>[v.id,'#'+v.number+' · '+v.branch])]):null
+ const paid=ticket&&check(f,tr('','הלקוח אישר משלוח ושילם לעסק על האוכל. המחיר כאן למשלוח בלבד.','Customer agreed to delivery and paid the business for food. This quote covers delivery only.'))
  const payment=select(options,'payment',['cash','unpaid'])
  // Scheduled order: leave empty for "now"; 30 minutes to 7 days ahead.
  const when=input(options,'scheduleAt','','datetime-local')
+ if(ticket){
+  paid.parentElement.hidden=true
+  ticket.onchange=()=>{
+   const selected=ready.find(v=>v.id===ticket.value)
+   paid.checked=false;paid.parentElement.hidden=!selected||!!selected.deliver
+   if(selected?.deliver)line(options,tr('','משלוח ללקוח: ','Customer delivery: ')+selected.deliver.address+' · '+selected.deliver.phone+' · '+tr('','השליח יגבה ','courier collects ')+money(selected.total))
+   branch.disabled=when.disabled=item.readOnly=!!selected
+   when.value='';item.value=selected?'#'+selected.number:''
+   branch.value=selected?.branchId||'';branch.onchange()
+  }
+ }
  const pad=n=>String(n).padStart(2,'0'),local=x=>{const d=new Date(x);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())}
  when.min=local(Date.now()+31*60000);when.max=local(Date.now()+7*86400000)
- const recipient=m.role==='business'&&m.org&&check(f,'demoDelivery',true)
+ const recipient=sample&&m.role==='business'&&m.org&&check(f,'demoDelivery',true)
  if(recipient)channel.onchange=()=>{recipient.parentElement.hidden=channel.value!=='fleet'}
  const sms=state?.capabilities?.sms&&check(f,'sms')
  let serial=0
  button(f,'quote',async()=>{
   const version=++serial
+  if(ticket?.value&&!paid.checked&&!ready.find(v=>v.id===ticket.value)?.deliver)throw Error('Food payment required')
   const [a,from]=pickup(),[b,to]=dropoff()
   if(sms?.checked&&!/^\+972[0-9]{8,9}$/.test(phone.value))throw Error('+972XXXXXXXXX')
-  const q=await api('quote',{demoDelivery:!!recipient?.checked,sms:!!sms?.checked,branch:branch?.value||'',phone:phone.value,notes:notes.value,item:item.value,pickup:a,dropoff:b,from,to,zone:zone.value,vehicle:vehicle.value,channel:channel.value,scheduleAt:when.value?new Date(when.value).getTime():null,payment:payment.value})
+  const q=await api('quote',{kitchenTicket:ticket?.value||'',foodPaid:!!paid?.checked,demoDelivery:!!recipient?.checked,sms:!!sms?.checked,branch:branch?.value||'',phone:phone.value,notes:notes.value,item:item.value,pickup:a,dropoff:b,from,to,zone:zone.value,vehicle:vehicle.value,channel:channel.value,scheduleAt:when.value?new Date(when.value).getTime():null,payment:payment.value})
   if(serial!==version)return
   preview.replaceChildren()
   const x=el(preview,'article');el(x,'h2',t(q.channel)+' · '+money(q.price)+' · '+(q.meters/1000).toFixed(1)+' '+t('km'))
@@ -526,11 +592,17 @@ function cards(p,b){
   if(mine&&o.accepted&&o.status==='assigned'&&!o.arrived)button(a,'arrive',()=>act('arrive',{id}))
   if(mine&&o.accepted&&o.status==='assigned')button(a,'pick',()=>act('pick',{id}))
   if(mine&&o.status==='picked'){
-   const pin=input(a,'pin'),cash=o.payment==='cash'&&check(a,'collected')
-   button(a,'deliver',()=>act('deliver',{id,pin:pin.value,collected:!!cash?.checked}))
+   if(o.foodCash)line(a,tr('','לגבות מהלקוח עבור העסק: ','Collect from the customer for the business: ')+money(o.foodCash))
+   const pin=input(a,'pin'),cash=(o.payment==='cash'||o.foodCash)&&check(a,'collected')
+   const shot=input(a,'deliveryPhoto','','file');shot.accept='image/*';shot.capture='environment'
+   button(a,'deliver',async()=>{
+    const photo=shot.files?.[0]?await jpeg(shot.files[0]):undefined
+    await act('deliver',{id,pin:pin.value,collected:!!cash?.checked,...(photo?{photo}:{})})
+   })
   }
   if(o.status==='delivered'){
    line(a,'✓ '+t('pinVerified')+' · '+time(o.delivered)+' · '+t('cash')+' '+money(o.cash))
+   if(o.proof==='PIN+photo')button(a,'viewPhoto',async()=>{const r=await api('proof',{id});const img=el(a,'img');img.src=r.image;img.alt=t('deliveryPhoto');img.className='proofPhoto'})
    if(o.pendingPayment)line(a,t('paymentPending')+' · '+t(o.pendingPayment.method)+' · '+time(o.pendingPayment.at))
    if(owner&&!o.receipt&&o.payment==='unpaid'&&b.capabilities?.payments){
     for(const method of o.pendingPayment?[o.pendingPayment.method]:['card','bit'])button(a,method,async()=>{
@@ -678,12 +750,28 @@ async function admin(){
  const market=panel(root,'market',true),v=b.marketRates,g=div(market,'grid')
  const base=input(g,'base',v.base/100,'number'),rate=input(g,'rate',v.rate/100,'number'),cut=input(g,'commission',v.commission,'number')
  const zone=input(g,'zone',v.zone),surcharge=input(g,'surcharge',v.surcharge/100,'number')
- button(market,'save',()=>act('marketRates',{base:Math.round(base.value*100),rate:Math.round(rate.value*100),commission:+cut.value,zone:zone.value,surcharge:Math.round(surcharge.value*100)}))
+ const autoOffer=check(market,tr('','הצעה בלעדית ל-60 שניות לשליח המתאים ביותר (מרחק, עומס, דירוג)','Exclusive 60 s offer to the best courier (distance, load, rating)'),!!v.autoOffer)
+ button(market,'save',()=>act('marketRates',{base:Math.round(base.value*100),rate:Math.round(rate.value*100),commission:+cut.value,zone:zone.value,surcharge:Math.round(surcharge.value*100),autoOffer:autoOffer.checked}))
+ const bill=panel(root,tr('','חיובים לפי חודש','Monthly billing'),true),month=input(bill,tr('','חודש','Month'),new Date().toISOString().slice(0,7),'month'),out=div(bill)
+ btn(bill,'billing','הפקת דוח','Build statement',async()=>{
+  const [y,mo]=month.value.split('-').map(Number),from=Date.UTC(y,mo-1,1)-7200000,to=Date.UTC(y,mo,1)-7200000
+  const r=await api('billing',{from,to});out.replaceChildren()
+  for(const x of r.rows)line(out,x.name+' · '+x.deliveries+' '+tr('','משלוחים','deliveries')+' · '+tr('','עמלות ','fees ')+money(x.fees)+' · '+tr('','מנוי ','plan ')+money(x.monthly)+' · '+tr('','סה״כ ','total ')+money(x.total)+(x.trial?' · '+tr('','ניסיון','trial'):'')+(x.discount?' · -'+x.discount+'%':''))
+  line(out,tr('','שוק פתוח · ','Open market · ')+r.market.deliveries+' · '+money(r.market.fees))
+ })
  const companies=panel(root,'manager')
  for(const c of b.companies){
   const a=el(companies,'article');line(a,c.name+' · '+c.id)
-  const monthly=input(a,'monthly',(c.plan?.monthly||0)/100,'number'),commission=input(a,'commission',c.plan?.commission||0,'number')
-  button(a,'save',()=>act('plan',{id:c.id,monthly:Math.round(monthly.value*100),commission:+commission.value}))
+  const pl=c.plan||{},g=div(a,'grid')
+  const monthly=input(g,'monthly',(pl.monthly||0)/100,'number'),commission=input(g,'commission',pl.commission||0,'number')
+  const per=input(g,tr('','מחיר לכל משלוח ₪','Fee per delivery ₪'),(pl.perDelivery||0)/100,'number')
+  const trial=input(g,tr('','תקופת ניסיון חינם עד','Free trial until'),day(pl.trialUntil),'date')
+  const discount=input(g,tr('','הנחה %','Discount %'),pl.discount||0,'number')
+  const discountUntil=input(g,tr('','הנחה עד (ריק = ללא הגבלה)','Discount until (empty = no end)'),day(pl.discountUntil),'date')
+  const note=input(g,tr('','הערה פנימית','Internal note'),pl.note||'')
+  if(pl.trialUntil&&Date.now()<pl.trialUntil)line(a,tr('','בתקופת ניסיון עד ','On free trial until ')+day(pl.trialUntil))
+  button(a,'save',()=>act('plan',{id:c.id,monthly:Math.round(monthly.value*100),commission:+commission.value,perDelivery:Math.round(per.value*100),
+   trialUntil:dayMs(trial.value),discount:+discount.value,discountUntil:dayMs(discountUntil.value),note:note.value}))
  }
  const accounts=panel(root,'team')
  for(const c of b.accounts){
@@ -833,39 +921,71 @@ function pickupPanel(b){
    if(!lines.length)continue
    const card=el(queue,'article')
    el(card,'h3','#'+o.number+' · '+o.branch+' · '+states[o.state])
-   line(card,time(o.created)+' · '+money(o.total)+' · '+L('תשלום בדלפק','Pay at counter'))
-   for(const i of lines)line(card,i.station+' · '+i.qty+' × '+i[lang])
-   if(!station.value)for(const state of ({waiting:['preparing','rejected'],preparing:['ready','rejected'],ready:['collected']}[o.state]||[]))
+   line(card,time(o.created)+' · '+money(o.total)+' · '+(o.deliver?L('משלוח · תשלום לשליח','Delivery · pay the courier'):L('תשלום בדלפק','Pay at counter')))
+   if(o.deliver)line(card,o.deliver.address+' · '+o.deliver.phone)
+   const extra=i=>(i.extras||[]).length?' + '+i.extras.map(x=>x[lang]).join(', '):''
+   for(const i of lines)line(card,i.station+' · '+i.qty+' × '+i[lang]+extra(i))
+   button(card,'print',()=>{
+    const sheet=el(document.body,'section','','printsheet')
+    el(sheet,'h2',o.branch+' · #'+o.number)
+    line(sheet,time(o.created)+' · '+L('כרטיס מטבח','Kitchen ticket'))
+    for(const i of lines)line(sheet,i.station+' · '+i.qty+' × '+i[lang]+extra(i))
+    if(o.deliver)line(sheet,L('משלוח','Delivery')+' · '+o.deliver.address)
+    try{window.print()}finally{sheet.remove()}
+   })
+   if(o.state==='ready'&&o.branchId)line(card,L('למשלוח בחרו את מספר ההזמנה בטופס המשלוח.','For delivery, select this ticket in the delivery form.'))
+   if(!station.value)for(const state of ({waiting:['preparing','rejected'],preparing:['ready','rejected'],ready:o.deliver?[]:['collected']}[o.state]||[]))
     button(card,states[state],()=>act('kitchenStep',{id:o.id,state}))
   }
  }
  station.onchange()
  if(b.staff)return
- const menu=b.pickupMenu||{},editor=panel(root,L('תפריט דיגיטלי וקיוסק','Digital menu and kiosk'),true)
+ const editor=panel(root,L('תפריט דיגיטלי וקיוסק','Digital menu and kiosk'),true)
  if(!b.branches.length){line(editor,L('יש להוסיף סניף תחילה','Add a branch first'));return}
- const branch=select(editor,L('סניף לאיסוף','Pickup branch'),b.branches.map(v=>[v.id,v.name]),menu.branch)
+ const branch=select(editor,L('סניף לאיסוף','Pickup branch'),b.branches.map(v=>[v.id,v.name]),b.pickupMenu?.branch)
+ const area=div(editor)
+ function editMenu(){
+ const menu=b.pickupMenus?.find(v=>v.branch===branch.value)||{}
+ area.replaceChildren()
+ const editor=area
  const rows=div(editor)
  function item(v={}){
   const g=div(rows,'grid')
   const he=input(g,'עברית',v.he),en=input(g,'English',v.en),price=input(g,L('מחיר ₪','Price ₪'),v.price?v.price/100:'','number')
   price.step='0.01';price.min='0.01'
   const station=input(g,L('עמדת הכנה','Kitchen station'),v.station)
+  // Extras: "עברית|English|price" separated by ";"
+  const extras=input(g,L('תוספות: עברית|English|מחיר ; …','Extras: Hebrew|English|price ; …'),(v.extras||[]).map(x=>x.he+'|'+x.en+'|'+x.price/100).join(' ; '))
   button(g,L('הסרת שורה','Remove row'),()=>{g.remove();dirty=true})
-  g.read=()=>({he:he.value,en:en.value,price:Math.round(100*Number(price.value)),station:station.value})
+  g.read=()=>({he:he.value,en:en.value,price:Math.round(100*Number(price.value)),station:station.value,
+   extras:extras.value.split(';').map(x=>x.trim()).filter(Boolean).map(x=>{const [h,e,pr]=x.split('|').map(y=>(y||'').trim());return {he:h,en:e||h,price:Math.round(100*Number(pr||0))}})})
  }
  ;(menu.items?.length?menu.items:[{}]).forEach(item)
  button(editor,L('הוספת מנה','Add item'),()=>{if(rows.children.length<40)item()})
  const coupon=input(editor,L('קופון אופציונלי (A–Z, 0–9)','Optional coupon (A–Z, 0–9)'),menu.coupon)
  const percent=input(editor,L('אחוז הנחה 1–90','Discount % 1–90'),menu.percent||10,'number')
  const loyalty=check(editor,L('כרטיסיית נאמנות · 10% לאחר 5 איסופים','Loyalty card · 10% after 5 collections'),menu.loyalty)
+ const delivery=check(editor,L('משלוחים ללקוחות מהתפריט','Customer delivery from the menu'),!!menu.delivery)
+ const dg=div(editor,'grid'),fee=input(dg,L('דמי משלוח ללקוח ₪','Customer delivery fee ₪'),(menu.delivery?.fee??1500)/100,'number')
+ const minOrder=input(dg,L('מינימום הזמנה ₪','Minimum order ₪'),(menu.delivery?.min??5000)/100,'number'),maxKm=input(dg,L('מרחק מרבי ק״מ','Max distance km'),menu.delivery?.max??8,'number')
  const publish=check(editor,L('פרסום התפריט וקבלת הזמנות','Publish menu and accept orders'),menu.published)
- button(editor,'save',()=>act('saveMenu',{branch:branch.value,version:menu.version,published:publish.checked,loyalty:loyalty.checked,coupon:coupon.value,percent:+percent.value,items:Array.from(rows.children,g=>g.read())}))
+ button(editor,'save',()=>act('saveMenu',{branch:branch.value,version:menu.version,published:publish.checked,loyalty:loyalty.checked,coupon:coupon.value,percent:+percent.value,items:Array.from(rows.children,g=>g.read()),
+  delivery:delivery.checked,deliveryFee:Math.round(fee.value*100),minOrder:Math.round(minOrder.value*100),maxKm:+maxKm.value}))
  if(menu.published){
   const link=el(editor,'a',L('פתיחת התפריט','Open menu'))
   link.href='/pickup.html#'+menu.slug;link.target='_blank';link.rel='noopener'
   const kiosk=el(editor,'a',L(' · מצב קיוסק',' · Kiosk mode'))
   kiosk.href='/pickup.html?kiosk=1#'+menu.slug;kiosk.target='_blank';kiosk.rel='noopener'
  }
+ }
+ let previous=branch.value,edited=false
+ area.oninput=()=>{edited=true}
+ area.onclick=e=>{if(e.target.closest('button'))edited=true}
+ branch.onchange=()=>{
+  if(edited&&!confirm(L('לעבור סניף ולוותר על השינויים שלא נשמרו?','Discard unsaved menu changes and switch branches?'))){branch.value=previous;return}
+  previous=branch.value;edited=false;editMenu()
+ }
+ editMenu()
 }
 function render(b){
  if(b.pending){
@@ -954,7 +1074,8 @@ function render(b){
  if(m.role==='courier'){
   if(m.suspended)line(root,t('suspended'))
   else courier(root,b)
- }else order(root,m,b.branches)
+ }else order(root,m,b.branches,b.kitchen)
+ if(m.role==='business'&&!b.staff)storeStatus(root,b)
  if(!b.staff&&['business','manager'].includes(m.role))locations(root,b)
  if(!b.staff&&m.role==='business'&&!window.offlineShow)posPanel(root,{api,lang,branches:b.branches}).catch(error)
  if(!b.staff&&pilot&&m.role==='business')staffPanel(root,'cashier')

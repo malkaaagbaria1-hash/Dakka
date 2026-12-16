@@ -54,8 +54,8 @@ CREATE TABLE IF NOT EXISTS consents(uid TEXT, at INTEGER, version TEXT, document
 const LEGAL_VERSION='2026-12-16-draft-2'
 const consent=(uid,docs)=>db.prepare('INSERT INTO consents VALUES(?,?,?,?)').run(uid,Date.now(),LEGAL_VERSION,docs)
 const STAFF={
- dispatcher:{of:'manager',allow:['board','chat','trackLink','mapSnapshot','quote','confirm','cancel','assign','auto','release','resolve','schedule','support']},
- cashier:{of:'business',allow:['board','chat','trackLink','mapSnapshot','quote','confirm','cancel','rate','support','kitchenStep']}
+ dispatcher:{of:'manager',allow:['board','chat','trackLink','mapSnapshot','quote','confirm','cancel','assign','auto','release','resolve','schedule','support','claim','workload','proof']},
+ cashier:{of:'business',allow:['board','chat','trackLink','mapSnapshot','quote','confirm','cancel','rate','support','kitchenStep','storeStatus','proof']}
 }
 const profileOf=uid=>JSON.parse(db.prepare("SELECT v FROM docs WHERE c='fleetProfiles' AND k=?").get(uid)?.v||'null')
 const posHub=require('./pos.cjs')({store,geocode:appleServer?q=>appleServer.geocode(q):null})
@@ -144,12 +144,22 @@ async function handler(req,res){
   const nativeGPS=pilot&&/^gps_[\w-]{43}$/.test(String(req.headers.authorization||''))&&!req.headers.origin
   if(req.method!=='POST'||req.url!=='/api'||req.headers.origin!==origin&&!nativeGPS)return send({},403)
   if(!pilot&&!desktop&&req.headers['x-room']!==room)return send({error:'scanAgain'},403)
-  const d=JSON.parse(await readBody()),a=d.action
+  // Delivery proof photos are the only large API bodies (compressed JPEG, under ~500 KB).
+  const big=req.headers['x-dakka-proof']==='1'
+  const d=JSON.parse(await readBody(big?720000:16000)),a=d.action
+  if(big&&a!=='deliver')return send({error:'Too large'},413)
   if(pilot&&['viewMenu','pickupQuote','pickupOrder','pickupStatus'].includes(a)){
    if(a==='pickupOrder'||a==='pickupQuote'&&d.coupon){
     const limit=client+'|pickup'
     if(throttled(limit))return send({error:'Too many attempts'},429)
     attempts.get(limit).push(Date.now())
+   }
+   // Customer delivery address → coordinates on the server (Apple Maps), unless the browser sent its own location.
+   if(d.mode==='delivery'&&!Array.isArray(d.to)&&typeof d.address==='string'&&d.address.trim()){
+    if(!appleServer)return send({error:'Address not found'},422)
+    const hit=await appleServer.geocode(d.address.slice(0,180)).catch(()=>null)
+    if(!hit)return send({error:'Address not found'},422)
+    d.to=[hit.lat,hit.lon]
    }
    return send(await run({uid:'guest',guest:true},d))
   }

@@ -210,6 +210,7 @@ demoLimits|بيانات وهمية فقط. حركة السائق محاكاة، 
 Denied|هذا الإجراء غير متاح لهذا الحساب أو لحالة الطلب الحالية|הפעולה אינה זמינה לחשבון או למצב ההזמנה הנוכחי|Action unavailable for this account or order status
 Confirm cash|أكّد استلام الكاش قبل التسليم|יש לאשר גבייה במזומן לפני המסירה|Confirm cash collection before delivery
 Consent required|وافق على نشر الطلب في السوق المفتوح|יש לאשר פרסום בשוק הפתוח|Consent to listing in the open market
+Food payment required|Confirm payment|יש לאשר הסכמת לקוח ותשלום על האוכל|Confirm customer consent and food payment
 Invalid text|أكمل الحقول المطلوبة|מלאו את השדות הנדרשים|Complete the required fields
 No eligible courier|لا يتوفر شليح مناسب حاليًا|אין שליח מתאים כרגע|No eligible courier available
 cartUpdate|تحديث طلب المطعم|עדכון הזמנה מהמסעדה|Restaurant order updated
@@ -218,6 +219,24 @@ minutes|دقائق|דקות|min
 hour|ساعة|שעה|hour
 hours|ساعات|שעות|hours
 pinVerified|تم التحقق من الرمز|קוד המסירה אומת|Delivery PIN verified
+current|Current password|סיסמה נוכחית|Current password
+replyWindow|Courier reply window|זמן תגובה לשליח|Courier reply window
+dropRadius|Drop-off radius|רדיוס מסירה|Drop-off radius
+noDecline|Block courier decline|חסימת דחיית משלוח|Block courier decline
+photoProof|Require delivery photo|חובת צילום במסירה|Require delivery photo
+saveRules|Save rules|שמירת כללים|Save rules
+deliveryPhoto|Delivery photo|צילום מסירה|Delivery photo
+viewPhoto|View photo|צפייה בצילום|View photo
+storeStatus|Order intake|קבלת הזמנות|Order intake
+storeOpen|Accepting orders|העסק מקבל הזמנות|Accepting orders
+storeClosed|Orders paused|קבלת הזמנות מושהית|Orders paused
+pauseOrders|Pause orders|השהיית הזמנות|Pause orders
+resumeOrders|Resume orders|חידוש הזמנות|Resume orders
+Too far from drop-off|Get closer to the drop-off address|יש להגיע לכתובת המסירה|Get closer to the drop-off address
+Photo required|A delivery photo is required|נדרש צילום מסירה|A delivery photo is required
+Decline disabled|Your company does not allow declining|החברה חסמה דחיית משלוחים|Your company does not allow declining
+Business closed|Orders are paused|קבלת ההזמנות מושהית|Orders are paused
+Invalid photo|Invalid photo|הצילום לא תקין|Invalid photo
 orderID|معرّف الطلب|מזהה הזמנה|Order ID
 courierID|معرّف الشليح|מזהה שליח|Courier ID
 deliveryTime|وقت التسليم|זמן מסירה|Delivery time

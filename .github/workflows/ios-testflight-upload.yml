@@ -1,0 +1,92 @@
+name: iOS TestFlight (internal testers only)
+# Manual only. Builds the signed app on a GitHub macOS runner and uploads it to App Store Connect
+# for INTERNAL TestFlight testing (testFlightInternalTestingOnly=true). It never submits for App Review.
+# Needs three repository secrets (Settings → Secrets and variables → Actions):
+#   ASC_KEY_ID      – App Store Connect API key ID (10 characters)
+#   ASC_ISSUER_ID   – Issuer ID (UUID) from App Store Connect → Users and Access → Integrations
+#   ASC_KEY_P8      – full text of the AuthKey_XXXXXXXXXX.p8 file (Admin role, needed for cloud signing)
+on:
+  workflow_dispatch:
+    inputs:
+      server_url:
+        description: Server the app loads (must be listed in WKAppBoundDomains)
+        default: https://dakka.co.il
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: ios-testflight
+  cancel-in-progress: false
+jobs:
+  testflight:
+    runs-on: macos-15
+    timeout-minutes: 60
+    environment: testflight
+    defaults:
+      run:
+        working-directory: commercial/mobile
+        shell: bash
+    env:
+      BUILD_NUMBER: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - name: Point the app at the server
+        env:
+          SERVER_URL: ${{ inputs.server_url }}
+        run: |
+          node -e '
+            const fs=require("fs"),u=new URL(process.env.SERVER_URL);
+            if(!["https://dakka.co.il","https://188-191-147-129.sslip.io"].includes(process.env.SERVER_URL))throw Error("Invalid server");
+            const plist=fs.readFileSync("ios/App/App/Info.plist","utf8");
+            if(!plist.includes("<string>"+u.host+"</string>"))throw Error(u.host+" is not in WKAppBoundDomains");
+            const c=JSON.parse(fs.readFileSync("capacitor.config.json"));c.server.url=u.origin;
+            fs.writeFileSync("capacitor.config.json",JSON.stringify(c,null,2));console.log("server",u.origin)'
+          curl --max-time 15 -fsS "$SERVER_URL/healthz"
+        # healthz must answer before we ship a build that loads it
+      - run: npx cap sync ios
+      - name: Write the API key (runner temp, deleted at the end)
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          [[ "$ASC_KEY_ID" =~ ^[A-Z0-9]{10}$ ]] || { echo "ASC_KEY_ID secret missing or invalid"; exit 1; }
+          [[ "$ASC_ISSUER_ID" =~ ^[0-9a-f-]{36}$ ]] || { echo "ASC_ISSUER_ID secret missing or invalid"; exit 1; }
+          umask 077
+          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc.p8"
+          grep -q "BEGIN PRIVATE KEY" "$RUNNER_TEMP/asc.p8" || { echo "ASC_KEY_P8 secret is not a .p8 key"; exit 1; }
+      - name: Archive (automatic signing with the API key)
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Dakka.xcarchive" archive \
+            -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/asc.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM=T7FDJT5J7H CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION="$BUILD_NUMBER" | tail -60
+      - name: Verify the signed app
+        run: |
+          app="$RUNNER_TEMP/Dakka.xcarchive/Products/Applications/App.app"
+          codesign --verify --strict "$app"
+          codesign -d --entitlements :- "$app" > "$RUNNER_TEMP/ent.plist"
+          plutil -extract aps-environment raw "$RUNNER_TEMP/ent.plist"   # push entitlement present (export re-signs it for production)
+          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = app.dakka.delivery
+          test -f "$app/PrivacyInfo.xcprivacy"
+          test "$(plutil -extract testFlightInternalTestingOnly raw ios/ExportOptions.plist)" = true
+      - name: Upload to TestFlight (internal only)
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Dakka.xcarchive" -exportOptionsPlist ios/ExportOptions.plist \
+            -exportPath "$RUNNER_TEMP/export" -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/asc.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" | tail -40
+          echo "Uploaded build $BUILD_NUMBER. It appears in App Store Connect → TestFlight after processing (10–30 min)."
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/asc.p8"

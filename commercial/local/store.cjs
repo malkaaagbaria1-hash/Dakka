@@ -8,7 +8,7 @@ module.exports=function store(path=':memory:',router=null){
  const all=db.prepare('SELECT k,v FROM docs WHERE c=?')
  // Only these hard-coded fields enter SQL. Keep tenant filtering inside SQLite.
  const filters=new Map()
- for(const field of ['org','owner','recipient','courier','pool','shift','state','channel','order']){
+ for(const field of ['org','owner','recipient','courier','pool','shift','state','channel','order','fleet']){
   const expr="json_extract(v,'$."+field+"')"
   db.exec('CREATE INDEX IF NOT EXISTS docs_'+field+' ON docs(c,'+expr+') WHERE '+expr+' IS NOT NULL')
   filters.set(field,db.prepare('SELECT k,v FROM docs INDEXED BY docs_'+field+' WHERE c=? AND '+expr+' IS NOT NULL AND '+expr+'=? ORDER BY k'))

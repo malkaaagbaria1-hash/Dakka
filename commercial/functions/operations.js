@@ -16,6 +16,26 @@ function km(a,b){
 }
 const hash=x=>createHash('sha256').update(x).digest('hex')
 const active=o=>['assigned','picked'].includes(o.status)
+// Platform fee per delivery from the admin-set company plan: free trial, fixed fee + commission %, time-limited discount.
+function platformFee(plan,price,now){
+ if(!plan||plan.trialUntil&&now<plan.trialUntil)return 0
+ const gross=(plan.perDelivery||0)+Math.round(price*(plan.commission||0)/100)
+ const off=plan.discount&&(!plan.discountUntil||now<plan.discountUntil)?plan.discount:0
+ return Math.round(gross*(100-off)/100)
+}
+function monthlyDue(plan,at){
+ if(!plan?.monthly||plan.trialUntil&&at<plan.trialUntil)return 0
+ const off=plan.discount&&(!plan.discountUntil||at<plan.discountUntil)?plan.discount:0
+ return Math.round(plan.monthly*(100-off)/100)
+}
+// Courier pay from a named company template: share of the delivery price, or fixed base + per km (with cap).
+function templatePay(t,price,meters){
+ if(!t)return null
+ if(t.mode==='share')return Math.round(price*t.share/100)
+ const v=t.base+Math.round(t.perKm*meters/1000)
+ return t.max?Math.min(t.max,v):v
+}
+const rating=c=>c?.rateCount>=3?c.rateSum/c.rateCount:null
 const menuItems=[
  {id:'pita',names:['بيتا فلافل','פיתה פלאפל','Falafel pita'],price:2200,addon:['حمص','חומוס','Hummus'],extra:300},
  {id:'bowl',names:['سلطة متوسطية','סלט ים תיכוני','Mediterranean salad'],price:3400,addon:['جبنة فيتا','גבינת פטה','Feta'],extra:500},
@@ -26,7 +46,8 @@ function score(c,o,now,max=2){
  (c.org||null)!==o.org||c.zone!==o.zone||o.vehicle!=='any'&&o.vehicle!==c.vehicle||
  (c.load||0)>=max)return Infinity
  const distance=km(c.location,o.from)
- return distance<=c.radius?distance+4*(c.load||0):Infinity
+ const r=rating(c)
+ return distance<=c.radius?distance+4*(c.load||0)+(r==null?0:(5-r)):Infinity
 }
 // Simple delivery polygons in the same local latitude/longitude bounds as point().
 const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])
@@ -98,13 +119,13 @@ async function retryFleet({get,list,put},id,now){
  }
  const sender=await get(P,o.owner)
  if(sender?.org===o.org&&sender.settings?.dispatch==='auto'&&!await get('blocked',o.owner)){
-  const max=(await get('fleetOrgs',o.org))?.maxJobs||2
+  const fleetDoc=await get('fleetOrgs',o.org),max=fleetDoc?.maxJobs||2
   const candidates=(await list(P,'org',o.org)).filter(c=>!(o.skip||[]).includes(c.id)&&Number.isFinite(score(c,o,now,max)))
   candidates.sort((a,b)=>score(a,o,now,max)-score(b,o,now,max)||a.id.localeCompare(b.id))
   for(const c of candidates){
    if(await get('blocked',c.id))continue
    put(P,c.id,{...c,load:(c.load||0)+1})
-   Object.assign(o,{status:'assigned',courier:c.id,assigned:now,shift:c.shift,replyBy:now+120000})
+   Object.assign(o,{status:'assigned',courier:c.id,assigned:now,shift:c.shift,replyBy:now+(fleetDoc?.rules?.reply||120)*1000})
    emit('assigned');put(O,id,o);return {assigned:c.id}
   }
  }
@@ -119,16 +140,19 @@ async function execute(db,user,d,now=Date.now()){
   if(a==='pickupStatus'){
    const ticket=await get('pickupOrders',hash(str(d.receipt,80)))
    check(ticket)
-   return {number:ticket.number,state:ticket.state,total:ticket.total}
+   return {number:ticket.number,state:ticket.delivery&&ticket.state==='collected'?'delivered':ticket.state,total:ticket.total}
   }
-  const slug=key(d.menu),owner=(await get('pickupLinks',slug))?.owner
+  const slug=key(d.menu),link=await get('pickupLinks',slug),owner=link?.owner
   check(owner&&!await get('blocked',owner)&&!await get('pending',owner))
-  const menu=await get('pickupMenus',owner)
-  check(menu?.published&&menu.slug===slug)
+  const menu=await get('pickupMenus',link.menuId||owner)
+  check(menu?.published&&menu.slug===slug&&menu.owner===owner)
   const branch=await get('dispatchBranches',menu.branch)
   check(branch?.active&&branch.owner===owner)
   const revision=hash(menu.version+branch.version)
-  if(a==='viewMenu')return {name:branch.name,address:branch.address,revision,loyalty:!!menu.loyalty,items:menu.items.map(({id,he,en,price})=>({id,he,en,price}))}
+  const closed=!!(await get(P,owner))?.closed
+  if(a==='viewMenu')return {closed,name:branch.name,address:branch.address,revision,loyalty:!!menu.loyalty,items:menu.items.map(({id,he,en,price,extras})=>({id,he,en,price,extras:(extras||[]).map(({id,he,en,price})=>({id,he,en,price}))})),
+   delivery:menu.delivery?{fee:menu.delivery.fee,min:menu.delivery.min}:null}
+  check(!closed,'Business closed')
   check((a==='pickupQuote'||a==='pickupOrder'&&d.terms===true)&&d.revision===revision&&typeof d.receipt==='string'&&/^[0-9a-f-]{36}$/.test(d.receipt),'Refresh quote')
   const id=hash(d.receipt),previous=await get('pickupOrders',id)
   check(Array.isArray(d.lines)&&d.lines.length&&d.lines.length<=menu.items.length)
@@ -139,24 +163,36 @@ async function execute(db,user,d,now=Date.now()){
    check(item&&!used.has(item.id))
    used.add(item.id)
    const qty=int(row.qty,1,20)
-   subtotal+=qty*item.price
-   return {...item,qty}
+   check(row.extras===undefined||Array.isArray(row.extras)&&row.extras.length<=8)
+   const extras=[...new Set(row.extras||[])].map(x=>{const e=(item.extras||[]).find(v=>v.id===x);check(e);return e})
+   subtotal+=qty*(item.price+extras.reduce((n,e)=>n+e.price,0))
+   return {...item,extras,qty}
   })
+  // Customer delivery: inside the branch boundary and distance, minimum order, fixed customer fee set by the business.
+  let deliver=null
+  if(d.mode==='delivery'){
+   check(menu.delivery,'Delivery unavailable')
+   const to=point(d.to)
+   check(covers(branch.boundary,to)&&km(branch.from,to)<=menu.delivery.max,'Outside service area')
+   check(typeof d.phone==='string'&&/^0\d{8,9}$/.test(d.phone.replace(/[\s-]/g,'')),'Invalid phone')
+   check(subtotal>=menu.delivery.min,'Minimum order')
+   deliver={address:str(d.address,180),phone:d.phone.replace(/[\s-]/g,''),to,fee:menu.delivery.fee}
+  }
   const coupon=String(d.coupon||'').trim().toUpperCase()
   check(!coupon||coupon===menu.coupon,'Invalid coupon')
   if(d.card)check(menu.loyalty&&typeof d.card==='string'&&/^[a-f0-9-]{36}$/.test(d.card))
   const wallet=d.card?hash(slug+':'+d.card):null
-  const fingerprint=hash(JSON.stringify([owner,revision,lines,coupon,wallet]))
+  const fingerprint=hash(JSON.stringify([owner,revision,lines,coupon,wallet,deliver]))
   if(previous){check(previous.fingerprint===fingerprint);return {number:previous.number,total:previous.total}}
   const stamps=wallet?(await get('pickupStamps',wallet))?.count||0:0
   const redeem=!coupon&&stamps>=5
-  const total=subtotal-Math.floor(subtotal*(coupon?menu.percent:redeem?10:0)/100)
-  if(a==='pickupQuote')return {subtotal,total,stamps,redeem}
+  const total=subtotal-Math.floor(subtotal*(coupon?menu.percent:redeem?10:0)/100)+(deliver?.fee||0)
+  if(a==='pickupQuote')return {subtotal,total,stamps,redeem,deliveryFee:deliver?.fee||0}
   check(d.total===total&&!!d.redeem===redeem,'Refresh quote')
   check((await list('pickupOrders','owner',owner)).filter(x=>!['collected','rejected'].includes(x.state)).length<100,'Kitchen busy')
   const number=uuid().slice(0,8).toUpperCase()
   if(redeem)put('pickupStamps',wallet,{count:stamps-5})
-  put('pickupOrders',id,{owner,branch:branch.name,number,lines,subtotal,total,fingerprint,wallet,redeem,state:'waiting',created:now,updated:now,consent:'2026-12-16-draft-2'})
+  put('pickupOrders',id,{owner,branch:branch.name,branchId:menu.branch,number,lines,subtotal,total,fingerprint,wallet,redeem,deliver,state:'waiting',created:now,updated:now,consent:'2026-12-16-draft-2'})
   return {number,total}
  }
  async function closeShift(id){
@@ -215,7 +251,7 @@ async function execute(db,user,d,now=Date.now()){
  if(a==='marketRates'){
   check(user.admin)
   const rates={base:int(d.base,100,100000),rate:int(d.rate,0,10000),commission:int(d.commission,0,99),
-    zone:d.zone?str(d.zone,45).toLowerCase():'',surcharge:int(d.surcharge,0,100000)}
+    zone:d.zone?str(d.zone,45).toLowerCase():'',surcharge:int(d.surcharge,0,100000),autoOffer:d.autoOffer===true}
   put('dispatchConfig','market',rates)
   put('dispatchAudit',uuid(),{by:uid,target:'market',plan:rates,at:now})
   return {}
@@ -223,9 +259,23 @@ async function execute(db,user,d,now=Date.now()){
  if(a==='plan'){
   check(user.admin)
   const id=key(d.id),orgDoc=await get('fleetOrgs',id);check(orgDoc)
-  const plan={monthly:int(d.monthly,0,10000000),commission:int(d.commission,0,100),updated:now}
+  const until=x=>x==null||x===''?null:int(x,0,now+3*366*86400000)
+  const plan={monthly:int(d.monthly,0,10000000),commission:int(d.commission,0,100),perDelivery:int(d.perDelivery??0,0,100000),
+   trialUntil:until(d.trialUntil),discount:int(d.discount??0,0,100),discountUntil:until(d.discountUntil),note:d.note?str(d.note,200):'',updated:now}
   put('fleetOrgs',id,{...orgDoc,plan})
   put('dispatchAudit',uuid(),{by:uid,target:id,plan,at:now});return {}
+ }
+ if(a==='billing'){
+  check(user.admin)
+  const from=int(d.from,0,now+86400000),to=int(d.to,from+1,from+40*86400000)
+  const delivered=(await list(O)).filter(o=>o.status==='delivered'&&o.delivered>=from&&o.delivered<to)
+  const rows=(await list('fleetOrgs')).map(c=>{
+   const mine=delivered.filter(o=>o.org===c.id||o.fleet===c.id)
+   const fees=mine.reduce((n,o)=>n+(o.platform||0),0),monthly=monthlyDue(c.plan,to-1)
+   return {id:c.id,name:c.name,deliveries:mine.length,fees,monthly,total:fees+monthly,trial:!!(c.plan?.trialUntil&&to-1<c.plan.trialUntil),discount:c.plan?.discount||0}
+  })
+  const market=delivered.filter(o=>!o.org)
+  return {from,to,rows,market:{deliveries:market.length,fees:market.reduce((n,o)=>n+(o.platform||0),0)}}
  }
  if(a==='admin'){
   check(user.admin)
@@ -324,17 +374,25 @@ async function execute(db,user,d,now=Date.now()){
  const branches='dispatchBranches',zones='dispatchZones'
  if(a==='saveMenu'){
   check(p.role==='business'&&!user.staff)
-  const previous=await get('pickupMenus',uid)
+  const legacy=await get('pickupMenus',uid)
+  const menuId=legacy?.branch===d.branch?uid:hash(JSON.stringify([uid,key(d.branch)]))
+  const previous=await get('pickupMenus',menuId)
+  check(!previous||previous.owner===uid&&previous.branch===d.branch)
   check((previous?.version||null)===(d.version||null),'Refresh quote')
   const branch=await get(branches,key(d.branch))
   check(branch?.owner===uid&&(!d.published||branch.active))
   check(Array.isArray(d.items)&&d.items.length<=40&&(!d.published||d.items.length))
-  const items=d.items.map(i=>({id:uuid(),he:str(i.he,60),en:str(i.en,60),price:int(i.price,1,100000),station:str(i.station,40)}))
+  const items=d.items.map(i=>{
+   check(i.extras===undefined||Array.isArray(i.extras)&&i.extras.length<=8)
+   return {id:uuid(),he:str(i.he,60),en:str(i.en,60),price:int(i.price,1,100000),station:str(i.station,40),
+    extras:(i.extras||[]).map(x=>({id:uuid().slice(0,8),he:str(x.he,40),en:str(x.en,40),price:int(x.price,0,100000)}))}
+  })
+  const delivery=d.delivery===true?{fee:int(d.deliveryFee,0,50000),min:int(d.minOrder??0,0,500000),max:int(d.maxKm??8,1,30)}:null
   const coupon=String(d.coupon||'').trim().toUpperCase()
   check(!coupon||/^[A-Z0-9-]{3,24}$/.test(coupon),'Invalid coupon')
   const slug=previous?.slug||uuid()
-  put('pickupMenus',uid,{owner:uid,slug,branch:d.branch,published:d.published===true,loyalty:d.loyalty===true,items,coupon,percent:coupon?int(d.percent,1,90):0,version:uuid()})
-  put('pickupLinks',slug,{owner:uid})
+  put('pickupMenus',menuId,{owner:uid,slug,branch:d.branch,published:d.published===true,loyalty:d.loyalty===true,items,coupon,percent:coupon?int(d.percent,1,90):0,delivery,version:uuid()})
+  put('pickupLinks',slug,{owner:uid,menuId})
   return {slug}
  }
  if(a==='kitchenStep'){
@@ -429,6 +487,45 @@ async function execute(db,user,d,now=Date.now()){
   const fleet=await get('fleetOrgs',org)
   put('fleetOrgs',org,{...fleet,maxJobs:int(d.maxJobs,1,4)});return {}
  }
+ // Delivery-company operating rules: courier reply window, decline lock, drop-off radius and photo proof.
+ if(a==='fleetRules'){
+  check(manager&&org)
+  const fleet=await get('fleetOrgs',org)
+  const rules={reply:int(d.reply,30,600),noDecline:d.noDecline===true,radius:int(d.radius,0,2000),photo:d.photo===true}
+  put('fleetOrgs',org,{...fleet,rules})
+  put('dispatchAudit',uuid(),{target:org,by:uid,at:now,rules});return {rules}
+ }
+ if(a==='payTemplate'){
+  check(manager&&org)
+  const fleet=await get('fleetOrgs',org),list0=fleet.payTemplates||[]
+  if(d.remove){fleet.payTemplates=list0.filter(t=>t.id!==key(d.remove));put('fleetOrgs',org,fleet);return {}}
+  const mode=one(d.mode,['share','fixed']),id=d.id?key(d.id):uuid().slice(0,8)
+  const t={id,name:str(d.name,40),mode,share:mode==='share'?int(d.share,1,100):0,base:mode==='fixed'?int(d.base,0,100000):0,perKm:mode==='fixed'?int(d.perKm,0,10000):0,max:mode==='fixed'?int(d.max??0,0,100000):0}
+  const next=[...list0.filter(x=>x.id!==id),t];check(next.length<=10,'Too many')
+  put('fleetOrgs',org,{...fleet,payTemplates:next});put('dispatchAudit',uuid(),{target:org,by:uid,at:now,payTemplate:t});return {id}
+ }
+ if(a==='courierPay'){
+  check(manager&&org)
+  const c=await get(P,key(d.courier));check(c?.role==='courier'&&c.org===org)
+  const t=d.template?key(d.template):null
+  check(!t||((await get('fleetOrgs',org)).payTemplates||[]).some(x=>x.id===t))
+  put(P,d.courier,{...c,payTemplate:t});return {}
+ }
+ if(a==='workload'){
+  check(manager&&org)
+  const fleet=await get('fleetOrgs',org),m=x=>({minutes:int(x?.minutes??0,0,120),surcharge:int(x?.surcharge??0,0,100)})
+  const workload={mode:one(d.mode,['normal','busy','peak']),busy:m(d.busy||fleet.workload?.busy||{minutes:10,surcharge:0}),peak:m(d.peak||fleet.workload?.peak||{minutes:20,surcharge:10})}
+  put('fleetOrgs',org,{...fleet,workload});put('dispatchAudit',uuid(),{target:org,by:uid,at:now,workload});return {workload}
+ }
+ if(a==='marketJoin'){
+  check(manager&&org&&typeof d.on==='boolean')
+  put('fleetOrgs',org,{...await get('fleetOrgs',org),market:d.on});return {}
+ }
+ // A business can pause new orders (closed) without leaving the platform.
+ if(a==='storeStatus'){
+  check(p.role==='business'&&typeof d.open==='boolean')
+  save({closed:!d.open});return {open:d.open}
+ }
  if(a==='invite'){
   check(manager)
   const code=randomBytes(20).toString('hex')
@@ -478,16 +575,20 @@ async function execute(db,user,d,now=Date.now()){
  const members=()=>list(P,'org',org)
  if(a==='board'){
   let orders=await list(O,driver?'courier':manager?'org':'owner',driver||!manager?uid:org)
-  if(manager)orders.push(...(await list(O,'owner',uid)).filter(o=>!o.org))
+  if(manager)orders.push(...(await list(O,'owner',uid)).filter(o=>!o.org),...(org?await list(O,'fleet',org):[]))
+  const fleetDoc=org?await get('fleetOrgs',org):null
+  const marketPool=manager&&fleetDoc?.market?(await list(O,'channel','market')).filter(o=>o.status==='open'&&o.pool&&!(o.offerTo&&now<o.offerUntil))
+   .map(o=>({id:o.id,zone:o.zone,vehicle:o.vehicle,meters:o.meters,pay:o.pay,pickup:o.pickup,created:o.created})):[]
   const offers=[],team=manager?(await members()).sort((a,b)=>a.name.localeCompare(b.name)):[]
   for(const member of team)if(!member.shift||now-member.seen>300000)delete member.location
   if(driver&&p.available&&!org){
    for(const o of await list(O,'pool',p.zone)){
-    if(o.status==='open'&&o.channel==='market'&&Number.isFinite(score(p,o,now)))
+    if(o.status==='open'&&o.channel==='market'&&Number.isFinite(score(p,o,now))&&!(o.offerTo&&o.offerTo!==uid&&now<o.offerUntil))
      offers.push({id:o.id,zone:o.zone,vehicle:o.vehicle,meters:o.meters,pay:o.pay,approach:Math.ceil(km(p.location,o.from)*10)/10})
    }
   }
   for(const o of orders){
+   delete o.kitchenTicket
    if(['scheduled','open','assigned','picked'].includes(o.status)||now-(o.delivered||o.created||0)<86400000)o.chat=(await list('dispatchMessages','order',o.id)).sort((x,y)=>x.at-y.at).slice(-40).map(m=>({name:m.name,role:m.role,text:m.text,at:m.at,mine:m.from===uid}))
    if(o.owner!==uid)delete o.pin
    if(!manager&&!driver){delete o.pay;delete o.platform;delete o.settled}
@@ -519,13 +620,15 @@ async function execute(db,user,d,now=Date.now()){
    }
   }
   const shop=merchant||customer?{items:menuItems,requests:(await list(carts,merchant?'owner':'recipient',uid)).sort((a,b)=>b.created-a.created)}:null
+  const pickupMenus=p.role==='business'&&!user.staff?await list('pickupMenus','owner',uid):[]
   return {receiving,shop,serverTime:Math.floor(now/60000)*60000,
-   pickupMenu:p.role==='business'&&!user.staff?await get('pickupMenus',uid):null,
-   kitchen:p.role==='business'?(await list('pickupOrders','owner',uid)).filter(x=>!['rejected','collected'].includes(x.state)).sort((a,b)=>a.created-b.created).map(({wallet,fingerprint,...ticket})=>ticket):[],
+   pickupMenu:pickupMenus[0]||null,pickupMenus,
+   kitchen:p.role==='business'?(await list('pickupOrders','owner',uid)).filter(x=>['waiting','preparing','ready'].includes(x.state)).sort((a,b)=>a.created-b.created).map(({wallet,fingerprint,...ticket})=>ticket):[],
    plans:org&&(manager||driver)?await list(plans,manager?'org':'courier',manager?org:uid):[],
    branches:p.role==='business'?await list(branches,'owner',uid):[],
    zones:org?(await list(zones,'org',org)).map(z=>manager?z:{name:z.name,active:z.active}):[],
-   plan:manager?(await get('fleetOrgs',org))?.plan||null:null,maxJobs:org?(await get('fleetOrgs',org))?.maxJobs||2:2,me:p,uid,admin:!!user.admin,team,orders:orders.sort((x,y)=>y.created-x.created),offers,
+   plan:manager?(await get('fleetOrgs',org))?.plan||null:null,maxJobs:org?(await get('fleetOrgs',org))?.maxJobs||2:2,rules:org?(await get('fleetOrgs',org))?.rules||null:null,
+   payTemplates:manager?fleetDoc?.payTemplates||[]:[],workload:org?fleetDoc?.workload||{mode:'normal'}:null,marketJoined:!!fleetDoc?.market,marketPool,me:p,uid,admin:!!user.admin,team,orders:orders.sort((x,y)=>y.created-x.created),offers,
    stops:driver?route(p.location,orders.filter(o=>active(o)&&o.accepted)):[],
    tickets:await list(T,'owner',uid),shifts:manager||driver?await list(S,manager?'org':'courier',manager?org:uid):[]}
  }
@@ -533,6 +636,7 @@ async function execute(db,user,d,now=Date.now()){
   check(!driver)
   const channel=one(d.channel,['fleet','market']),fleet=channel==='fleet'
   const s=p.settings||{}
+  check(!p.closed,'Business closed')
   check(fleet?org:!org||manager||s.market===true)
   let posKey,fingerprint
   if(user.pos){
@@ -549,7 +653,10 @@ async function execute(db,user,d,now=Date.now()){
   }
   const branch=d.branch?await get(branches,key(d.branch)):null
   check(!d.branch||branch?.owner===uid&&branch.active)
-  const from=point(branch?.from||d.from),to=point(d.to)
+  const ticket=d.kitchenTicket?await get('pickupOrders',key(d.kitchenTicket)):null
+  if(d.kitchenTicket)check(!user.pos&&p.role==='business'&&ticket?.owner===uid&&ticket.state==='ready'&&ticket.branchId===d.branch&&branch&&!d.scheduleAt&&(d.foodPaid===true||!!ticket.deliver))
+  if(ticket?.deliver)Object.assign(d,{dropoff:ticket.deliver.address,phone:ticket.deliver.phone,payment:'unpaid'})
+  const from=point(branch?.from||d.from),to=point(ticket?.deliver?.to||d.to)
   check(covers(branch?.boundary,to),'Outside service area')
   const vehicle=one(d.vehicle,['any','bike','scooter','car','van'])
   const prep=fleet?(user.pos&&Number.isSafeInteger(d.prep)?int(d.prep,0,180):s.prep??10):10
@@ -567,7 +674,11 @@ async function execute(db,user,d,now=Date.now()){
    eta=prep+Math.ceil(int(user.road.seconds,1,86400)/60)
   }
   const tariff=fleet?s:await marketRates()
-  const price=(region?region.extra:zone===tariff.zone?tariff.surcharge:0)+(tariff.base??tariff.basePrice??1800)+Math.ceil(meters*(tariff.rate??250)/1000)
+  // Delivery-company workload mode (normal / busy / peak): extra minutes and surcharge %.
+  const load=fleet?(await get('fleetOrgs',org))?.workload:null,mode=load?.mode&&load.mode!=='normal'?load[load.mode]:null
+  if(mode)eta+=mode.minutes
+  const base=(region?region.extra:zone===tariff.zone?tariff.surcharge:0)+(tariff.base??tariff.basePrice??1800)+Math.ceil(meters*(tariff.rate??250)/1000)
+  const price=base+(mode?Math.round(base*mode.surcharge/100):0)
   check(price>0)
   const q={owner:uid,org:fleet?org:null,channel,from,to,meters,price,pay:Math.round(price*(fleet?s.share??80:100-tariff.commission)/100),
    eta,distanceSource:user.road?'road':'direct',pickup:branch?.address||str(d.pickup),dropoff:str(d.dropoff),zone,
@@ -575,6 +686,7 @@ async function execute(db,user,d,now=Date.now()){
    payment:one(d.payment,['cash','unpaid']),vehicle,
    sms:d.sms===true&&typeof d.phone==='string'&&/^\+972[0-9]{8,9}$/.test(d.phone),phone:d.phone?str(d.phone,24):'',notes:d.notes?str(d.notes,400):'',item:d.item?str(d.item,80):'',
    auto:fleet&&s.dispatch==='auto',expires:now+300000,accountOrg:org,prep,scheduledFor:d.scheduleAt==null||d.scheduleAt===''?null:int(d.scheduleAt,now+1800000,now+7*86400000),policy:JSON.stringify(s,Object.keys(s).sort())}
+  if(ticket){q.kitchenTicket=d.kitchenTicket;q.ticketRevision=ticket.updated;q.item='#'+ticket.number;if(ticket.deliver)q.foodCash=ticket.total}
   if(fleet&&merchant&&user.demoRecipient&&d.demoDelivery===true)q.recipient=user.demoRecipient
   const id=uuid(),quote={id,price,eta:q.eta,meters,distanceSource:q.distanceSource,channel,expires:q.expires,scheduledFor:q.scheduledFor}
   if(user.pos){
@@ -591,13 +703,13 @@ async function execute(db,user,d,now=Date.now()){
  }
  async function assign(o,target){
   const team=target?[{...await get(P,target),id:target}]:await members()
-  const max=o.org?(await get('fleetOrgs',o.org))?.maxJobs||2:2
+  const fleetDoc=o.org?await get('fleetOrgs',o.org):null,max=fleetDoc?.maxJobs||2
   const ranked=team.filter(c=>(target||!(o.skip||[]).includes(c.id))&&Number.isFinite(score(c,o,now,max))).sort((x,y)=>score(x,o,now,max)-score(y,o,now,max)||x.id.localeCompare(y.id))
   for(const c of ranked){
    if(await get('blocked',c.id))continue
    put(P,c.id,{...c,load:(c.load||0)+1})
    Object.assign(o,{courier:c.id,status:'assigned',assigned:now,shift:c.shift,pool:null})
-   if(!target&&o.auto){o.replyBy=now+120000;o.hold=false}
+   if(!target&&o.auto){o.replyBy=now+(fleetDoc?.rules?.reply||120)*1000;o.hold=false}
    event(o,'assigned');return true
   }
   return false
@@ -617,17 +729,36 @@ async function execute(db,user,d,now=Date.now()){
    check(current?.owner===uid&&current.active&&current.version===q.branchVersion,'Refresh quote')
   }
   if(q.channel==='fleet')check(((await zoneFor(q.zone,q.from))?.version||null)===q.zoneVersion,'Refresh quote')
-  const {policy,accountOrg,expires,zoneVersion,branchVersion,...data}=q
-  const commission=q.org?(await get('fleetOrgs',org))?.plan?.commission||0:0
+  if(q.kitchenTicket){
+   const ticket=await get('pickupOrders',q.kitchenTicket)
+   check(ticket?.owner===uid&&ticket.state==='ready'&&ticket.branchId===q.branch&&ticket.updated===q.ticketRevision,'Refresh quote')
+   put('pickupOrders',q.kitchenTicket,{...ticket,state:'dispatched',delivery:id,updated:now,approvedBy:user.staff?.uid||uid})
+  }
+  const {policy,accountOrg,expires,zoneVersion,branchVersion,ticketRevision,...data}=q
+  const companyPlan=q.org?(await get('fleetOrgs',org))?.plan:null
   const later=!!q.scheduledFor
-  const o={...data,platform:q.org?Math.round(q.price*commission/100):q.price-q.pay,status:later?'scheduled':'open',created:now,courier:null,pin:String(randomInt(100000,1000000)),
+  const o={...data,platform:q.org?platformFee(companyPlan,q.price,now):q.price-q.pay,status:later?'scheduled':'open',created:now,courier:null,pin:String(randomInt(100000,1000000)),
    pool:q.channel==='market'&&!later?q.zone:null,consent:q.channel==='market'?{uid,at:now,price:q.price}:null}
   event(o,'created')
   if(q.auto&&!later)await assign(o)
+  // Open market: offer first, for 60 s, to the best independent courier (distance, load, rating); then to everyone.
+  if(q.channel==='market'&&!later&&(await marketRates()).autoOffer){
+   const best=(await list(P)).filter(c=>!c.org&&Number.isFinite(score(c,o,now))).sort((x,y)=>score(x,o,now)-score(y,o,now)||x.id.localeCompare(y.id))[0]
+   if(best){o.offerTo=best.id;o.offerUntil=now+60000}
+  }
   delete o.posKey
   put(O,id,o);put(Q,id,{owner:uid,org:q.org,channel:q.channel,used:true,...(q.posKey?{posKey:q.posKey}:{})});return {id}
  }
  const o=await get(O,id);check(o)
+ if(a==='claim'){
+  check(manager&&org&&(await get('fleetOrgs',org))?.market&&o.channel==='market'&&o.status==='open'&&o.pool&&!(o.offerTo&&now<o.offerUntil))
+  const courier=key(d.courier),c=await get(P,courier),max=(await get('fleetOrgs',org))?.maxJobs||2
+  check(c?.role==='courier'&&c.org===org&&!c.suspended&&c.available&&c.shift&&(c.load||0)<max&&!await get('blocked',courier),'No eligible courier')
+  put(P,courier,{...c,load:(c.load||0)+1})
+  Object.assign(o,{courier,fleet:org,status:'assigned',assigned:now,shift:c.shift,pool:null})
+  put('dispatchEvents',uuid(),{order:id,org,owner:o.owner,courier,type:'claimed',at:now,actor:uid,status:o.status})
+  put(O,id,o);return {}
+ }
  const manages=manager&&o.org===org&&o.channel==='fleet',owner=o.owner===uid,mine=driver&&o.courier===uid
  if(a==='reservePayment'){
   check(user.checkout===true&&owner&&o.status==='delivered'&&o.payment==='unpaid'&&!o.receipt)
@@ -654,6 +785,11 @@ async function execute(db,user,d,now=Date.now()){
   put('dispatchMessages',uuid(),{order:id,org:o.org,owner:o.owner,courier:o.courier||null,from:uid,name:p.name,role:mine?'courier':owner?'business':'manager',text,at:now})
   return {}
  }
+ if(a==='proof'){
+  check((owner||mine||manages||user.admin)&&o.status==='delivered')
+  const v=await get('dispatchProofs',id)
+  return {proof:o.proof||null,image:v?.image||null,at:v?.at||o.delivered}
+ }
  if(a==='support'){
   check(owner||mine||manages)
   put(T,uuid(),{order:id,owner:uid,body:str(d.body,800),state:'open',at:now});return {}
@@ -663,6 +799,7 @@ async function execute(db,user,d,now=Date.now()){
  }
  else if(['assign','auto','accept'].includes(a)){
   check(o.status==='open'&&(a==='accept'?driver&&!org&&o.channel==='market':manages))
+  if(a==='accept')check(!(o.offerTo&&o.offerTo!==uid&&now<o.offerUntil),'Offered to another courier')
   check(await assign(o,a==='auto'?null:a==='accept'?uid:key(d.courier)),'No eligible courier')
   if(a==='accept')o.accepted=now
   put(O,id,o);return {}
@@ -670,6 +807,7 @@ async function execute(db,user,d,now=Date.now()){
   check(mine&&o.status==='assigned'&&!o.accepted&&(!o.replyBy||now<o.replyBy));o.accepted=now;delete o.replyBy
  }else if(a==='decline'||a==='release'){
   check(o.channel==='fleet'&&o.status==='assigned'&&!o.accepted&&(a==='release'?manages:mine))
+  if(a==='decline')check(!(await get('fleetOrgs',o.org))?.rules?.noDecline,'Decline disabled')
   const c=await get(P,o.courier)
   put(P,o.courier,{...c,load:Math.max(0,c.load-1)})
   if(a==='decline')o.skip=[...new Set([...(o.skip||[]),uid])]
@@ -685,21 +823,44 @@ async function execute(db,user,d,now=Date.now()){
    if(o.attempts%5===0)o.lock=now+300000
    put(O,id,o);return {wrong:true}
   }
-  check(o.payment!=='cash'||d.collected===true,'Confirm cash')
-  o.cash=o.payment==='cash'?o.price:0;o.status='delivered';o.delivered=now;o.proof='PIN';delete o.pin
+  check(o.payment!=='cash'&&!o.foodCash||d.collected===true,'Confirm cash')
+  const rules=o.org?(await get('fleetOrgs',o.org))?.rules:null
+  if(rules?.radius)check(p.location&&km(p.location,o.to)*1000<=rules.radius,'Too far from drop-off')
+  const photo=typeof d.photo==='string'&&/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/=]{100,700000}$/.test(d.photo)?d.photo:null
+  check(photo||d.photo===undefined,'Invalid photo')
+  check(photo||!rules?.photo,'Photo required')
+  o.cash=o.payment==='cash'?o.price:0;o.status='delivered';o.delivered=now;o.proof=photo?'PIN+photo':'PIN';delete o.pin
+  if(photo)put('dispatchProofs',id,{order:id,org:o.org,owner:o.owner,courier:uid,image:photo,at:now,location:p.location||null})
   save({load:Math.max(0,p.load-1)})
-  put('dispatchLedger',id,{order:id,org:o.org,courier:uid,fee:o.price,platform:o.platform,pay:o.pay,cash:o.cash,at:now})
+  if(o.org&&p.payTemplate){
+   const t=((await get('fleetOrgs',o.org))?.payTemplates||[]).find(x=>x.id===p.payTemplate)
+   if(t){o.pay=templatePay(t,o.price,o.meters);o.payTemplate=t.name}
+  }
+  put('dispatchLedger',id,{order:id,org:o.org,fleet:o.fleet||null,courier:uid,fee:o.price,platform:o.platform,pay:o.pay,cash:o.cash,food:o.foodCash||0,at:now})
  }else if(a==='collect'){
   check(manages&&o.status==='delivered'&&o.payment==='unpaid'&&!o.receipt)
   check(!o.pendingPayment,'paymentPending')
   o.receipt={by:uid,at:now,reference:str(d.reference,120),amount:o.price}
   put('dispatchReceipts',id,{org,order:id,business:o.owner,...o.receipt})
- }else if(a==='rate'){check(owner&&o.status==='delivered'&&!o.rating);o.rating=int(d.rating,1,5)}
+ }else if(a==='rate'){
+  check(owner&&o.status==='delivered'&&!o.rating);o.rating=int(d.rating,1,5)
+  const c=await get(P,o.courier)
+  if(c)put(P,o.courier,{...c,rateSum:(c.rateSum||0)+o.rating,rateCount:(c.rateCount||0)+1})
+ }
  else if(a==='settle'){
   check((manages||(!o.org&&user.admin))&&o.status==='delivered'&&!o.settled)
   o.settled={at:now,by:uid,reference:str(d.reference),net:o.pay-o.cash}
-  put('dispatchSettlements',id,{...o.settled,order:id,org:o.org,courier:o.courier})
+  put('dispatchSettlements',id,{...o.settled,order:id,org:o.org,fleet:o.fleet||null,courier:o.courier})
  }else throw new Invalid('Unknown action')
+ if(o.kitchenTicket&&['cancel','deliver'].includes(a)){
+  const ticket=await get('pickupOrders',o.kitchenTicket)
+  check(ticket?.delivery===id&&ticket.state==='dispatched')
+  if(a==='deliver'&&ticket.wallet){
+   const count=(await get('pickupStamps',ticket.wallet))?.count||0
+   put('pickupStamps',ticket.wallet,{count:count+1})
+  }
+  put('pickupOrders',o.kitchenTicket,{...ticket,delivery:a==='deliver'?id:null,state:a==='deliver'?'collected':'ready',updated:now})
+ }
  event(o,a);put(O,id,o);return {}
 }
 module.exports={execute,Invalid,score,route,km}
