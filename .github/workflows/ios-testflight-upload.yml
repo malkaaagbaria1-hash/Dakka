@@ -80,7 +80,8 @@ jobs:
           security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
           security find-identity -v -p codesigning "$KC" | grep -q "Apple Distribution" || { echo "Distribution identity not usable"; exit 1; }
           # Install the profile
-          source "$S/profile.env"
+          set -a; source "$S/profile.env"; set +a
+          [ -n "$PROFILE_NAME" ] && [ -n "$PROFILE_UUID" ] || { echo "Profile details missing"; exit 1; }
           for d in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do mkdir -p "$d"; cp "$S/app.mobileprovision" "$d/$PROFILE_UUID.mobileprovision"; done
           echo "PROFILE_NAME=$PROFILE_NAME" >> "$GITHUB_ENV"
           # App target only: manual App Store signing; push entitlement for production
