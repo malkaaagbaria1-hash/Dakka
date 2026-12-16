@@ -6,6 +6,8 @@ case "$mode" in
   simulator) ;;
   testflight|app-store)
     [[ "${DAKKA_APPROVED_CHANNEL:-}" == "$mode" ]] || { echo "Set the approved channel for this manual run"; exit 1; }
+    # Next unused build number from App Store Connect unless set explicitly for this run.
+    if [[ -z "${DAKKA_IOS_BUILD:-}" ]]; then DAKKA_IOS_BUILD=$(bash ./ios-build-number.sh); echo "Build number $DAKKA_IOS_BUILD"; fi
     [[ "${DAKKA_IOS_BUILD:-}" =~ ^[1-9][0-9]{0,8}$ ]] || { echo "Set an unused positive App Store build number"; exit 1; }
     ;;
   *) exit 2 ;;

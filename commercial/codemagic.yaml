@@ -17,11 +17,13 @@ workflows:
     artifacts:
       - build/ios/*.zip
   ios-testflight:
-    name: Dakka TestFlight beta review
+    # Uploads to App Store Connect only. Internal testers (App Store Connect users) can install it from TestFlight
+    # after Apple's processing, without beta review. External testing or App Store review needs the owner's approval.
+    name: Dakka TestFlight internal upload
     instance_type: mac_mini_m2
     max_build_duration: 60
     integrations:
-      app_store_connect: Dakka ASC
+      app_store_connect: Dakka iOS Build
     environment:
       node: 24
       xcode: latest
@@ -29,6 +31,10 @@ workflows:
       ios_signing:
         distribution_type: app_store
         bundle_identifier: app.dakka.delivery
+      vars:
+        # Starting this manual workflow is the approval for an internal TestFlight upload.
+        # The build number is read from App Store Connect (latest + 1) unless DAKKA_IOS_BUILD is set for the run.
+        DAKKA_APPROVED_CHANNEL: testflight
     scripts:
       - name: Sign and verify testflight archive
         script: |
@@ -41,14 +47,14 @@ workflows:
     publishing:
       app_store_connect:
         auth: integration
-        submit_to_testflight: true
+        submit_to_testflight: false
         submit_to_app_store: false
   ios-app-store:
     name: Dakka App Store review with manual release
     instance_type: mac_mini_m2
     max_build_duration: 60
     integrations:
-      app_store_connect: Dakka ASC
+      app_store_connect: Dakka iOS Build
     environment:
       node: 24
       xcode: latest
