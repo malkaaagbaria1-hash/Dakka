@@ -70,3 +70,9 @@
 .zmCheck input{width:auto;min-height:0}
 .zmErr{color:#ff8aa5;min-height:1em}
 .zmWarn{color:#ffb547;font-weight:700}
+/* Signature pad and crew tables */
+.sigBox{display:grid;gap:6px;margin:8px 0}
+.sigPad{width:100%;max-width:420px;height:auto;aspect-ratio:600/220;background:#fff;border-radius:10px;border:2px solid #7446ce;touch-action:none}
+.sigImg{background:#fff;max-width:320px}
+.crewTable{width:100%;border-collapse:collapse;font-size:14px}
+.crewTable th,.crewTable td{padding:6px 8px;border-bottom:1px solid #39384a;text-align:start}

@@ -289,6 +289,11 @@ Check active jobs|راجع المهام النشطة|בדקו משימות פע�
 Check status or retry in 5 minutes|تحقق من الحالة أو أعد المحاولة بعد خمس دقائق|בדקו את המצב או נסו שוב בעוד חמש דקות|Check status or retry in 5 minutes
 Duplicate zone|منطقة موجودة|אזור קיים|Duplicate zone
 Outside coverage|Outside the delivery zones of this company|הכתובת מחוץ לאזורי החלוקה של חברת המשלוחים|The address is outside this company's delivery zones
+Signature required|Recipient signature required|נדרשת חתימת המקבל|Recipient signature required
+Invalid signature|Invalid signature|חתימה לא תקינה|Invalid signature
+Invalid amount|Invalid amount|סכום לא תקין|Invalid amount
+Invalid rule|Invalid rule|כלל לא תקין: צריך שעות שונות ותוספת|Invalid rule: different hours and a surcharge are needed
+signatureProof|Signature proof|חתימת מקבל חובה|Recipient signature required
 Zone in use|A courier is on shift in this zone|יש שליח במשמרת באזור הזה. סיימו את המשמרת לפני המחיקה|A courier is on shift in this zone. End the shift before deleting
 Zone not assigned|This zone is not assigned to you|האזור הזה לא משויך אליך. בחרו אחד מהאזורים שלך|This zone is not assigned to you. Choose one of your zones
 outsideZone|Outside the delivery zones|⚠ מחוץ לאזורי החלוקה|⚠ Outside the delivery zones

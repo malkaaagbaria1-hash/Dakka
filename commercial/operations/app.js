@@ -7,6 +7,8 @@ import {appleMap,searchAddress,editBoundary,liveMap,pruneLiveMaps} from './apple
 import {posPanel} from './pos.js'
 import {fleetMap} from './fleet-map.js'
 import {zoneManager} from './zones.js'
+import {crewPanels} from './crew.js'
+import {signaturePad} from './signature.js'
 import {shop} from './shop.js'
 import {siteSections} from './site.js'
 const $=s=>document.querySelector(s),root=$('#app'),notice=$('#notice'),exit=$('#exit')
@@ -357,8 +359,8 @@ function company(p,b){
  const r=b.rules||{},rules=div(f,'row')
  const reply=select(rules,'replyWindow',[30,60,90,120,180,300,600].map(n=>[n,n+' '+tr('','שניות','sec')]),String(r.reply||120))
  const radius=select(rules,'dropRadius',[0,100,200,300,500,1000].map(n=>[n,n?n+' '+tr('','מ׳','m'):tr('','ללא','None')]),String(r.radius||0))
- const noDecline=check(rules,'noDecline',!!r.noDecline),photo=check(rules,'photoProof',!!r.photo)
- button(rules,'saveRules',()=>act('fleetRules',{reply:+reply.value,radius:+radius.value,noDecline:noDecline.checked,photo:photo.checked})).textContent=tr('','שמירה','Save')
+ const noDecline=check(rules,'noDecline',!!r.noDecline),photo=check(rules,'photoProof',!!r.photo),signature=check(rules,'signatureProof',!!r.signature)
+ button(rules,'saveRules',()=>act('fleetRules',{reply:+reply.value,radius:+radius.value,noDecline:noDecline.checked,photo:photo.checked,signature:signature.checked})).textContent=tr('','שמירה','Save')
  // Workload mode: extra minutes and surcharge for busy/peak periods.
  const w=b.workload||{mode:'normal'},wl=div(f,'row')
  const mode=select(wl,tr('','מצב עומס','Workload mode'),[['normal',tr('','רגיל','Normal')],['busy',tr('','עמוס','Busy')],['peak',tr('','שיא','Peak')]],w.mode)
@@ -514,6 +516,7 @@ function order(p,m,branches,kitchen=[]){
   const x=el(preview,'article');el(x,'h2',t(q.channel)+' · '+money(q.price)+' · '+(q.meters/1000).toFixed(1)+' '+t('km'))
   line(x,t(q.distanceSource==='road'?'roadDistance':'directDistance')+' · '+q.eta+' '+t('estimate'))
   if(q.dropZone)line(x,t('dropZone')+' · '+q.dropZone)
+  if(q.timeRule)line(x,tr('','תוספת לפי שעה: ','Time surcharge: ')+q.timeRule)
   if(q.outside)line(x,t('outsideZone'))
   if(q.scheduledFor)line(x,t('scheduledFor')+' · '+time(q.scheduledFor))
   const consent=q.channel==='market'&&check(x,'consent')
@@ -624,14 +627,19 @@ function cards(p,b){
    if(o.foodCash)line(a,tr('','לגבות מהלקוח עבור העסק: ','Collect from the customer for the business: ')+money(o.foodCash))
    const pin=input(a,'pin'),cash=(o.payment==='cash'||o.foodCash)&&check(a,'collected')
    const shot=input(a,'deliveryPhoto','','file');shot.accept='image/*';shot.capture='environment'
+   const sig=signaturePad(id,lang);a.append(sig.box)
+   if(b.rules?.signature)line(a,tr('','חתימת המקבל נדרשת','Recipient signature required'))
    button(a,'deliver',async()=>{
-    const photo=shot.files?.[0]?await jpeg(shot.files[0]):undefined
-    await act('deliver',{id,pin:pin.value,collected:!!cash?.checked,...(photo?{photo}:{})})
+    const photo=shot.files?.[0]?await jpeg(shot.files[0]):undefined,signature=sig.value()
+    if(b.rules?.signature&&!signature)throw Error('Signature required')
+    await act('deliver',{id,pin:pin.value,collected:!!cash?.checked,...(photo?{photo}:{}),...(signature?{signature}:{})})
+    sig.done()
    })
   }
   if(o.status==='delivered'){
    line(a,'✓ '+t('pinVerified')+' · '+time(o.delivered)+' · '+t('cash')+' '+money(o.cash))
    if(o.proof==='PIN+photo')button(a,'viewPhoto',async()=>{const r=await api('proof',{id});const img=el(a,'img');img.src=r.image;img.alt=t('deliveryPhoto');img.className='proofPhoto'})
+   if(o.signed)btn(a,'viewSignature','צפייה בחתימה','View signature',async()=>{const r=await api('proof',{id});if(!r.signature)return;const img=el(a,'img');img.src=r.signature;img.alt=tr('','חתימת המקבל','Recipient signature');img.className='proofPhoto sigImg'})
    if(o.pendingPayment)line(a,t('paymentPending')+' · '+t(o.pendingPayment.method)+' · '+time(o.pendingPayment.at))
    if(owner&&!o.receipt&&o.payment==='unpaid'&&b.capabilities?.payments){
     for(const method of o.pendingPayment?[o.pendingPayment.method]:['card','bit'])button(a,method,async()=>{
@@ -1120,6 +1128,7 @@ function render(b){
  if(m.role==='courier'&&b.zones.length)line(root,t('zones')+' · '+b.zones.filter(v=>v.active).map(v=>v.name).join(', '))
  if(!b.staff&&['business','courier','manager'].includes(m.role))report(root,b)
  if(m.org&&['manager','courier'].includes(m.role))roster(root,b)
+ if(m.org&&!b.staff&&['manager','courier'].includes(m.role))crewPanels(root,b,{lang,act,panel:(p,title)=>panel(p,title,true),el,money,time,error})
  if(!liveOrders||m.role==='courier')cards(root,b)
  for(const x of b.tickets){const a=panel(root,'support');line(a,x.order.slice(0,8)+' · '+x.body);if(x.reply)line(a,x.reply)}
  closeUnusedMaps()

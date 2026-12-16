@@ -81,6 +81,19 @@ function zoneArea(z){
  return Math.PI*zoneRadius(z)**2
 }
 // Smallest active zone that contains the point (a small zone inside a big one wins).
+// Israel local weekday (0 = Sunday) and minute of day for a timestamp.
+const ilClock=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Jerusalem',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
+function ilTime(ms){
+ const parts=Object.fromEntries(ilClock.formatToParts(new Date(ms)).map(x=>[x.type,x.value]))
+ return {day:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(parts.weekday),minute:+parts.hour*60+ +parts.minute}
+}
+// Time-of-day price rules matching a moment. A rule may cross midnight (from > to): it then belongs to the day it starts.
+function timeRulesAt(fleet,ms){
+ const {day,minute}=ilTime(ms)
+ return (fleet?.timeRules||[]).filter(r=>r.from<r.to?r.days.includes(day)&&minute>=r.from&&minute<r.to
+  :r.days.includes(day)&&minute>=r.from||r.days.includes((day+6)%7)&&minute<r.to)
+}
+const fleetDoc0=x=>x||{}
 function zoneAt(rules,p){return rules.filter(z=>z.active&&zoneContains(z,p)).sort((a,b)=>zoneArea(a)-zoneArea(b))[0]||null}
 function covers(ring,p){
  if(!ring?.length)return true
@@ -536,7 +549,7 @@ async function execute(db,user,d,now=Date.now()){
  if(a==='fleetRules'){
   check(manager&&org)
   const fleet=await get('fleetOrgs',org)
-  const rules={reply:int(d.reply,30,600),noDecline:d.noDecline===true,radius:int(d.radius,0,2000),photo:d.photo===true}
+  const rules={reply:int(d.reply,30,600),noDecline:d.noDecline===true,radius:int(d.radius,0,2000),photo:d.photo===true,signature:d.signature===true}
   put('fleetOrgs',org,{...fleet,rules})
   put('dispatchAudit',uuid(),{target:org,by:uid,at:now,rules});return {rules}
  }
@@ -555,6 +568,33 @@ async function execute(db,user,d,now=Date.now()){
   const t=d.template?key(d.template):null
   check(!t||((await get('fleetOrgs',org)).payTemplates||[]).some(x=>x.id===t))
   put(P,d.courier,{...c,payTemplate:t});return {}
+ }
+ // Time-of-day pricing: surcharge (₪ and/or %) for hours and days, e.g. nights or Friday evening. Times are Israel time.
+ if(a==='timePricing'){
+  check(manager&&org&&Array.isArray(d.rules)&&d.rules.length<=8)
+  const rules=d.rules.map(r=>{
+   const days=Array.isArray(r.days)?[...new Set(r.days.map(x=>int(x,0,6)))].sort():[0,1,2,3,4,5,6]
+   check(days.length>0)
+   const x={label:str(r.label||'-',40),days,from:int(r.from,0,1439),to:int(r.to,1,1440),extra:int(r.extra??0,0,100000),percent:int(r.percent??0,0,100)}
+   check(x.from!==x.to&&(x.extra||x.percent),'Invalid rule');return x})
+  const fleet=await get('fleetOrgs',org)
+  put('fleetOrgs',org,{...fleet,timeRules:rules});put('dispatchAudit',uuid(),{target:org,by:uid,at:now,timeRules:rules});return {rules}
+ }
+ // Courier pay adjustments: bonus (+) or deduction (-) with a reason; included in the courier's pay statement.
+ if(a==='payAdjust'){
+  check(manager&&org)
+  if(d.remove){
+   const x=await get('payAdjustments',key(d.remove));check(x?.org===org&&!x.settled)
+   del('payAdjustments',d.remove);put('dispatchAudit',uuid(),{target:org,by:uid,at:now,payAdjustRemoved:x});return {}
+  }
+  if(d.settle){
+   const x=await get('payAdjustments',key(d.settle));check(x?.org===org&&!x.settled)
+   put('payAdjustments',d.settle,{...x,settled:{at:now,by:uid,reference:str(d.reference||'-',80)}});return {}
+  }
+  const c=await get(P,key(d.courier));check(c?.role==='courier'&&c.org===org)
+  const amount=int(d.amount,-1000000,1000000);check(amount!==0,'Invalid amount')
+  const id=uuid(),x={org,courier:d.courier,amount,reason:str(d.reason,80),by:uid,at:now}
+  put('payAdjustments',id,x);put('dispatchAudit',uuid(),{target:org,by:uid,at:now,payAdjust:{id,...x}});return {id}
  }
  if(a==='workload'){
   check(manager&&org)
@@ -678,6 +718,8 @@ async function execute(db,user,d,now=Date.now()){
    branches:p.role==='business'?await list(branches,'owner',uid):[],
    zones:org?(await list(zones,'org',org)).filter((z,i,all)=>manager||p.role!=='courier'||!all.some(x=>x.couriers?.includes(uid))||z.couriers?.includes(uid)).map(z=>manager?z:{name:z.name,active:z.active,label:z.label||'',color:z.color||''}):[],
    coverage:manager?(await get('fleetOrgs',org))?.coverage||'warn':undefined,
+   timeRules:org&&!driver?fleetDoc?.timeRules||[]:[],
+   adjustments:org&&(manager||driver)?(await list('payAdjustments',manager?'org':'courier',manager?org:uid)).sort((a,b)=>b.at-a.at):[],
    plan:manager?(await get('fleetOrgs',org))?.plan||null:null,maxJobs:org?(await get('fleetOrgs',org))?.maxJobs||2:2,rules:org?(await get('fleetOrgs',org))?.rules||null:null,
    payTemplates:manager?fleetDoc?.payTemplates||[]:[],workload:org?fleetDoc?.workload||{mode:'normal'}:null,marketJoined:!!fleetDoc?.market,marketPool,me:p,uid,admin:!!user.admin,team,orders:orders.sort((x,y)=>y.created-x.created),offers,
    stops:driver?route(p.location,orders.filter(o=>active(o)&&o.accepted)):[],
@@ -746,18 +788,21 @@ async function execute(db,user,d,now=Date.now()){
   if(mode)eta+=mode.minutes
   const surcharge=dropZone?dropZone.extra:region?region.extra:zone===tariff.zone?tariff.surcharge:0
   const base=surcharge+(dropZone?.base??tariff.base??tariff.basePrice??1800)+Math.ceil(meters*(dropZone?.rate??tariff.rate??250)/1000)
-  const price=base+(mode?Math.round(base*mode.surcharge/100):0)
+  // Time-of-day rules apply at the pickup time (scheduled time or now), Israel time.
+  const timed=fleet?timeRulesAt(fleetDoc0(await get('fleetOrgs',org)),d.scheduleAt?Number(d.scheduleAt):now):[]
+  const timeExtra=timed.reduce((n,r)=>n+r.extra+Math.round(base*r.percent/100),0)
+  const price=base+timeExtra+(mode?Math.round(base*mode.surcharge/100):0)
   check(price>0)
   const q={owner:uid,org:fleet?org:null,channel,from,to,meters,price,pay:Math.round(price*(fleet?s.share??80:100-tariff.commission)/100),
    eta,distanceSource:user.road?'road':'direct',pickup:branch?.address||str(d.pickup),dropoff:str(d.dropoff),zone,
    branch:d.branch||null,branchName:branch?.name||'',branchVersion:branch?.version||null,zoneVersion:region?.version||null,
-   dropZone:dropZone?.name||null,dropVersion:dropZone?.version||null,outside,
+   dropZone:dropZone?.name||null,dropVersion:dropZone?.version||null,outside,timeRule:timed.map(r=>r.label).join(', ')||null,
    payment:one(d.payment,['cash','unpaid']),vehicle,
    sms:d.sms===true&&typeof d.phone==='string'&&/^\+972[0-9]{8,9}$/.test(d.phone),phone:d.phone?str(d.phone,24):'',notes:d.notes?str(d.notes,400):'',item:d.item?str(d.item,80):'',
    auto:fleet&&s.dispatch==='auto',expires:now+300000,accountOrg:org,prep,scheduledFor:d.scheduleAt==null||d.scheduleAt===''?null:int(d.scheduleAt,now+1800000,now+7*86400000),policy:JSON.stringify(s,Object.keys(s).sort())}
   if(ticket){q.kitchenTicket=d.kitchenTicket;q.ticketRevision=ticket.updated;q.item='#'+ticket.number;if(ticket.deliver)q.foodCash=ticket.total}
   if(fleet&&merchant&&user.demoRecipient&&d.demoDelivery===true)q.recipient=user.demoRecipient
-  const id=uuid(),quote={id,price,eta:q.eta,meters,distanceSource:q.distanceSource,channel,expires:q.expires,scheduledFor:q.scheduledFor,zone:q.zone,dropZone:q.dropZone,outside}
+  const id=uuid(),quote={id,price,eta:q.eta,meters,distanceSource:q.distanceSource,channel,expires:q.expires,scheduledFor:q.scheduledFor,zone:q.zone,dropZone:q.dropZone,outside,timeRule:q.timeRule}
   if(user.pos){
    q.posKey=posKey
    put('dispatchPosReceipts',posKey,{org,owner:uid,fingerprint,quote})
@@ -858,7 +903,7 @@ async function execute(db,user,d,now=Date.now()){
  if(a==='proof'){
   check((owner||mine||manages||user.admin)&&o.status==='delivered')
   const v=await get('dispatchProofs',id)
-  return {proof:o.proof||null,image:v?.image||null,at:v?.at||o.delivered}
+  return {proof:o.proof||null,image:v?.image||null,signature:v?.signature||null,at:v?.at||o.delivered}
  }
  if(a==='support'){
   check(owner||mine||manages)
@@ -899,8 +944,13 @@ async function execute(db,user,d,now=Date.now()){
   const photo=typeof d.photo==='string'&&/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/=]{100,700000}$/.test(d.photo)?d.photo:null
   check(photo||d.photo===undefined,'Invalid photo')
   check(photo||!rules?.photo,'Photo required')
+  // Recipient signature drawn on the courier's screen (small PNG).
+  const signature=typeof d.signature==='string'&&/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/=]{100,200000}$/.test(d.signature)?d.signature:null
+  check(signature||d.signature===undefined,'Invalid signature')
+  check(signature||!rules?.signature,'Signature required')
   o.cash=o.payment==='cash'?o.price:0;o.status='delivered';o.delivered=now;o.proof=photo?'PIN+photo':'PIN';delete o.pin
-  if(photo)put('dispatchProofs',id,{order:id,org:o.org,owner:o.owner,courier:uid,image:photo,at:now,location:p.location||null})
+  if(signature)o.signed=true
+  if(photo||signature)put('dispatchProofs',id,{order:id,org:o.org,owner:o.owner,courier:uid,image:photo,signature,at:now,location:p.location||null})
   save({load:Math.max(0,p.load-1)})
   if(o.org&&p.payTemplate){
    const t=((await get('fleetOrgs',o.org))?.payTemplates||[]).find(x=>x.id===p.payTemplate)
