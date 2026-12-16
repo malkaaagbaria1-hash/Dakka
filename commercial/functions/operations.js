@@ -69,6 +69,19 @@ function boundary(raw){
  }
  return ring
 }
+// Delivery zones: a circle (center + radiusM metres) or a polygon. Old zones stored only center + radius (km).
+function zoneRadius(z){return z.radiusM??(z.radius||0)*1000}
+function zoneContains(z,p){
+ if(!z||!Array.isArray(p))return false
+ if(z.shape==='polygon'&&z.polygon?.length>=3)return covers(z.polygon,p)
+ return Array.isArray(z.center)&&km(z.center,p)*1000<=zoneRadius(z)
+}
+function zoneArea(z){
+ if(z.shape==='polygon'&&z.polygon?.length>=3){const r=z.polygon;let a=0;for(let i=0,j=r.length-1;i<r.length;j=i++)a+=(r[j][1]+r[i][1])*(r[j][0]-r[i][0]);return Math.abs(a)*6e9}
+ return Math.PI*zoneRadius(z)**2
+}
+// Smallest active zone that contains the point (a small zone inside a big one wins).
+function zoneAt(rules,p){return rules.filter(z=>z.active&&zoneContains(z,p)).sort((a,b)=>zoneArea(a)-zoneArea(b))[0]||null}
 function covers(ring,p){
  if(!ring?.length)return true
  let inside=false
@@ -462,14 +475,46 @@ async function execute(db,user,d,now=Date.now()){
   const name=str(d.zone,45).toLowerCase()
   const existing=await list(zones,'org',org)
   check(!existing.some(z=>z.id!==id&&z.name===name),'Duplicate zone')
-  const v={name,org,center:point(d.center),radius:int(d.radius,1,100),extra:int(d.extra,0,100000),active:d.active!==false,version:uuid()}
+  check(name.length>0,'Invalid text')
+  const shape=d.shape==='polygon'?'polygon':'circle'
+  const v={name,org,shape,label:d.label?str(d.label,60):'',color:/^#[0-9a-f]{6}$/i.test(d.color||'')?d.color.toLowerCase():'#7446ce',
+   extra:int(d.extra??0,0,100000),active:d.active!==false,version:uuid()}
+  if(shape==='polygon'){
+   v.polygon=boundary(d.polygon);check(v.polygon.length>=3,'Invalid boundary')
+   v.center=point([v.polygon.reduce((n,x)=>n+x[0],0)/v.polygon.length,v.polygon.reduce((n,x)=>n+x[1],0)/v.polygon.length])
+  }else{
+   v.center=point(d.center)
+   v.radiusM=d.radiusM!==undefined?int(Math.round(d.radiusM),200,100000):int(d.radius,1,100)*1000
+  }
+  v.radius=Math.max(1,Math.ceil(zoneRadius(v)/1000))
+  // Optional zone price (agorot): replaces the company base fare / per-km rate for drop-offs in this zone.
+  if(d.base!==undefined&&d.base!==null&&d.base!=='')v.base=int(d.base,0,1000000)
+  if(d.rate!==undefined&&d.rate!==null&&d.rate!=='')v.rate=int(d.rate,0,100000)
+  // Links: restaurants that deliver into this zone and couriers who work in it (company members only).
+  const team=new Set((await list(P,'org',org)).map(m=>m.id))
+  for(const k of ['businesses','couriers'])v[k]=Array.isArray(d[k])?[...new Set(d[k].map(x=>key(x)))].filter(x=>team.has(x)).slice(0,500):previous?.[k]||[]
   put(zones,id,v);put('dispatchAudit',uuid(),{target:id,by:uid,at:now,zone:v.name,active:v.active});return {id}
+ }
+ if(a==='zoneDelete'){
+  check(manager)
+  const id=key(d.id),z=await get(zones,id)
+  check(z?.org===org)
+  const busy=(await list(P,'org',org)).some(c=>c.shift&&c.zone===z.name)
+  check(!busy,'Zone in use')
+  del(zones,id);put('dispatchAudit',uuid(),{target:id,by:uid,at:now,zone:z.name,deleted:true});return {}
+ }
+ if(a==='coverage'){
+  check(manager)
+  const o=await get('fleetOrgs',org)||{}
+  put('fleetOrgs',org,{...o,coverage:one(d.mode,['warn','block'])});return {}
  }
  async function zoneFor(name,location){
   const rules=await list(zones,'org',org)
   if(!rules.length)return null
-  const z=rules.find(x=>x.name===name&&x.active)
-  check(z&&(!location||km(z.center,location)<=z.radius),'Outside service area')
+  // The named zone if it covers the point; otherwise the zone found automatically at that point.
+  const named=rules.find(x=>x.name===name&&x.active)
+  const z=location?(named&&zoneContains(named,location)?named:zoneAt(rules,location)):named
+  check(z,'Outside service area')
   return z
  }
  if(a==='suspend'){
@@ -546,7 +591,12 @@ async function execute(db,user,d,now=Date.now()){
  if(a==='start'){
   check(driver&&!p.shift)
   const shift=uuid(),zone=str(d.zone,45).toLowerCase(),vehicle=one(d.vehicle,['bike','scooter','car','van'])
-  if(org)await zoneFor(zone)
+  if(org){
+   await zoneFor(zone)
+   // A courier linked to zones may only start shifts in those zones.
+   const linked=(await list(zones,'org',org)).filter(z=>z.couriers?.includes(uid))
+   check(!linked.length||linked.some(z=>z.name===zone),'Zone not assigned')
+  }
   let plan=null
   if(org){
    const scheduled=(await list(plans,'courier',uid)).find(v=>v.org===org&&v.state==='planned'&&v.start<=now&&now<v.until)
@@ -626,7 +676,8 @@ async function execute(db,user,d,now=Date.now()){
    kitchen:p.role==='business'?(await list('pickupOrders','owner',uid)).filter(x=>['waiting','preparing','ready'].includes(x.state)).sort((a,b)=>a.created-b.created).map(({wallet,fingerprint,...ticket})=>ticket):[],
    plans:org&&(manager||driver)?await list(plans,manager?'org':'courier',manager?org:uid):[],
    branches:p.role==='business'?await list(branches,'owner',uid):[],
-   zones:org?(await list(zones,'org',org)).map(z=>manager?z:{name:z.name,active:z.active}):[],
+   zones:org?(await list(zones,'org',org)).filter((z,i,all)=>manager||p.role!=='courier'||!all.some(x=>x.couriers?.includes(uid))||z.couriers?.includes(uid)).map(z=>manager?z:{name:z.name,active:z.active,label:z.label||'',color:z.color||''}):[],
+   coverage:manager?(await get('fleetOrgs',org))?.coverage||'warn':undefined,
    plan:manager?(await get('fleetOrgs',org))?.plan||null:null,maxJobs:org?(await get('fleetOrgs',org))?.maxJobs||2:2,rules:org?(await get('fleetOrgs',org))?.rules||null:null,
    payTemplates:manager?fleetDoc?.payTemplates||[]:[],workload:org?fleetDoc?.workload||{mode:'normal'}:null,marketJoined:!!fleetDoc?.market,marketPool,me:p,uid,admin:!!user.admin,team,orders:orders.sort((x,y)=>y.created-x.created),offers,
    stops:driver?route(p.location,orders.filter(o=>active(o)&&o.accepted)):[],
@@ -662,8 +713,24 @@ async function execute(db,user,d,now=Date.now()){
   const prep=fleet?(user.pos&&Number.isSafeInteger(d.prep)?int(d.prep,0,180):s.prep??10):10
   let meters=Math.ceil(km(from,to)*1000),eta=prep+Math.ceil(meters/400)
   check(meters>0&&meters<=150000,'Invalid distance')
-  const zone=branch?.zone||str(d.zone,45).toLowerCase()
+  // Fleet orders may leave the zone empty: it is then found from the pickup point.
+  let zone=branch?.zone||(fleet&&!d.zone?'':str(d.zone,45).toLowerCase())
   const region=fleet?await zoneFor(zone,from):null
+  if(region)zone=region.name
+  // Drop-off zone, found automatically from the customer's address: price per zone and coverage check.
+  let dropZone=null,outside=false
+  if(fleet){
+   const rules=(await list(zones,'org',org)).filter(z=>z.active)
+   if(rules.length){
+    const mine=rules.filter(z=>z.businesses?.includes(uid))
+    dropZone=zoneAt(mine.length?mine:rules,to)
+    if(!dropZone){
+     const policy=(await get('fleetOrgs',org))?.coverage||'warn'
+     check(policy!=='block','Outside coverage')
+     outside=true
+    }
+   }
+  }
   // Route outside the transaction, then validate the current branch and policy again.
   const routing={from,to,vehicle,branchVersion:branch?.version||null}
   if(user.routeProbe===true)return {routing}
@@ -677,18 +744,20 @@ async function execute(db,user,d,now=Date.now()){
   // Delivery-company workload mode (normal / busy / peak): extra minutes and surcharge %.
   const load=fleet?(await get('fleetOrgs',org))?.workload:null,mode=load?.mode&&load.mode!=='normal'?load[load.mode]:null
   if(mode)eta+=mode.minutes
-  const base=(region?region.extra:zone===tariff.zone?tariff.surcharge:0)+(tariff.base??tariff.basePrice??1800)+Math.ceil(meters*(tariff.rate??250)/1000)
+  const surcharge=dropZone?dropZone.extra:region?region.extra:zone===tariff.zone?tariff.surcharge:0
+  const base=surcharge+(dropZone?.base??tariff.base??tariff.basePrice??1800)+Math.ceil(meters*(dropZone?.rate??tariff.rate??250)/1000)
   const price=base+(mode?Math.round(base*mode.surcharge/100):0)
   check(price>0)
   const q={owner:uid,org:fleet?org:null,channel,from,to,meters,price,pay:Math.round(price*(fleet?s.share??80:100-tariff.commission)/100),
    eta,distanceSource:user.road?'road':'direct',pickup:branch?.address||str(d.pickup),dropoff:str(d.dropoff),zone,
    branch:d.branch||null,branchName:branch?.name||'',branchVersion:branch?.version||null,zoneVersion:region?.version||null,
+   dropZone:dropZone?.name||null,dropVersion:dropZone?.version||null,outside,
    payment:one(d.payment,['cash','unpaid']),vehicle,
    sms:d.sms===true&&typeof d.phone==='string'&&/^\+972[0-9]{8,9}$/.test(d.phone),phone:d.phone?str(d.phone,24):'',notes:d.notes?str(d.notes,400):'',item:d.item?str(d.item,80):'',
    auto:fleet&&s.dispatch==='auto',expires:now+300000,accountOrg:org,prep,scheduledFor:d.scheduleAt==null||d.scheduleAt===''?null:int(d.scheduleAt,now+1800000,now+7*86400000),policy:JSON.stringify(s,Object.keys(s).sort())}
   if(ticket){q.kitchenTicket=d.kitchenTicket;q.ticketRevision=ticket.updated;q.item='#'+ticket.number;if(ticket.deliver)q.foodCash=ticket.total}
   if(fleet&&merchant&&user.demoRecipient&&d.demoDelivery===true)q.recipient=user.demoRecipient
-  const id=uuid(),quote={id,price,eta:q.eta,meters,distanceSource:q.distanceSource,channel,expires:q.expires,scheduledFor:q.scheduledFor}
+  const id=uuid(),quote={id,price,eta:q.eta,meters,distanceSource:q.distanceSource,channel,expires:q.expires,scheduledFor:q.scheduledFor,zone:q.zone,dropZone:q.dropZone,outside}
   if(user.pos){
    q.posKey=posKey
    put('dispatchPosReceipts',posKey,{org,owner:uid,fingerprint,quote})
@@ -729,12 +798,13 @@ async function execute(db,user,d,now=Date.now()){
    check(current?.owner===uid&&current.active&&current.version===q.branchVersion,'Refresh quote')
   }
   if(q.channel==='fleet')check(((await zoneFor(q.zone,q.from))?.version||null)===q.zoneVersion,'Refresh quote')
+  if(q.dropVersion)check((await list(zones,'org',org)).find(z=>z.name===q.dropZone)?.version===q.dropVersion,'Refresh quote')
   if(q.kitchenTicket){
    const ticket=await get('pickupOrders',q.kitchenTicket)
    check(ticket?.owner===uid&&ticket.state==='ready'&&ticket.branchId===q.branch&&ticket.updated===q.ticketRevision,'Refresh quote')
    put('pickupOrders',q.kitchenTicket,{...ticket,state:'dispatched',delivery:id,updated:now,approvedBy:user.staff?.uid||uid})
   }
-  const {policy,accountOrg,expires,zoneVersion,branchVersion,ticketRevision,...data}=q
+  const {policy,accountOrg,expires,zoneVersion,dropVersion,branchVersion,ticketRevision,...data}=q
   const companyPlan=q.org?(await get('fleetOrgs',org))?.plan:null
   const later=!!q.scheduledFor
   const o={...data,platform:q.org?platformFee(companyPlan,q.price,now):q.price-q.pay,status:later?'scheduled':'open',created:now,courier:null,pin:String(randomInt(100000,1000000)),

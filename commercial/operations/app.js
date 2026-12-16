@@ -6,6 +6,7 @@ import './apple-config.js'
 import {appleMap,searchAddress,editBoundary,liveMap,pruneLiveMaps} from './apple.js'
 import {posPanel} from './pos.js'
 import {fleetMap} from './fleet-map.js'
+import {zoneManager} from './zones.js'
 import {shop} from './shop.js'
 import {siteSections} from './site.js'
 const $=s=>document.querySelector(s),root=$('#app'),notice=$('#notice'),exit=$('#exit')
@@ -31,8 +32,12 @@ function el(parent,tag,text='',cls=''){
  const e=document.createElement(tag);e.textContent=text;e.className=cls;parent.append(e);return e
 }
 const div=(p,c='')=>el(p,'div','',c),heading=(p,k)=>el(p,'h2',t(k)),line=(p,x)=>el(p,'p',x)
+// Folding panels keep their open/closed state across re-renders (the screen redraws after every action and live update).
+const openPanels=new Set()
 function panel(p,title,fold=false){
- const x=el(p,fold?'details':'section');el(x,fold?'summary':'h2',t(title));return x
+ const x=el(p,fold?'details':'section');el(x,fold?'summary':'h2',t(title))
+ if(fold){x.dataset.panel=title;x.open=openPanels.has(title);x.addEventListener('toggle',()=>{if(x.open)openPanels.add(title);else openPanels.delete(title)})}
+ return x
 }
 function error(e){const key=e.message==='Verify email'?'verify':typeof GeolocationPositionError!=='undefined'&&e instanceof GeolocationPositionError||/location/i.test(e?.message||'')&&!labels[e.message]?'locationPermission':e.message;notice.textContent=t(labels[key]?key:'requestError')}
 function button(p,k,fn){
@@ -42,7 +47,14 @@ function button(p,k,fn){
 }
 function input(p,k,v='',type='text'){
  // Real (pilot) accounts need 10+ characters with a letter and a digit (server: passwordOK).
- const l=el(p,'label',k==='password'&&type==='password'&&pilot?tr('','סיסמה · 10 תווים לפחות, אות וספרה','Password · 10+ characters, a letter and a digit'):t(k)),i=el(l,'input');i.type=type;i.name=k;i.value=v;return i
+ const l=el(p,'label',k==='password'&&type==='password'&&pilot?tr('','סיסמה · 10 תווים לפחות, אות וספרה','Password · 10+ characters, a letter and a digit'):t(k)),i=el(l,'input');i.type=type;i.name=k;i.value=v
+ // Phone keyboards must not capitalise, autocorrect or add spaces to sign-in fields; password managers get the right hints.
+ if(k==='email'||type==='password'){i.autocapitalize='none';i.setAttribute('autocorrect','off');i.spellcheck=false;i.autocomplete=k==='email'?'username':k==='current'||k==='password'&&!l.closest('[data-signup]')?'current-password':'new-password'}
+ if(type==='password'){
+  const eye=el(l,'button',tr('','הצגה','Show'));eye.type='button';eye.className='showPw'
+  eye.onclick=()=>{const on=i.type==='password';i.type=on?'text':'password';eye.textContent=on?tr('','הסתרה','Hide'):tr('','הצגה','Show')}
+ }
+ return i
 }
 function check(p,k,v=false){const i=input(p,k,'','checkbox');i.checked=v;return i}
 function select(p,k,values,v){
@@ -395,6 +407,12 @@ function company(p,b){
 }
 function locations(p,b){
  const merchant=b.me.role==='business',list=merchant?b.branches:b.zones
+ // Contractors with Apple Maps get the map zone manager; the text form below stays as the fallback.
+ if(!merchant&&window.dakkaAppleToken&&!window.offlineShow){
+  const box=panel(p,'zones',true)
+  zoneManager(box,b,{lang,act,locationNow,errorText:e=>t(e.message)})
+  return
+ }
  const panelEl=panel(p,merchant?'branches':'zones',true)
  if(!merchant)line(panelEl,t('zoneHint'))
  function edit(v){
@@ -495,6 +513,8 @@ function order(p,m,branches,kitchen=[]){
   preview.replaceChildren()
   const x=el(preview,'article');el(x,'h2',t(q.channel)+' · '+money(q.price)+' · '+(q.meters/1000).toFixed(1)+' '+t('km'))
   line(x,t(q.distanceSource==='road'?'roadDistance':'directDistance')+' · '+q.eta+' '+t('estimate'))
+  if(q.dropZone)line(x,t('dropZone')+' · '+q.dropZone)
+  if(q.outside)line(x,t('outsideZone'))
   if(q.scheduledFor)line(x,t('scheduledFor')+' · '+time(q.scheduledFor))
   const consent=q.channel==='market'&&check(x,'consent')
   button(x,'confirm',()=>act('confirm',{id:q.id,consent:!!consent?.checked}))
@@ -571,6 +591,8 @@ function cards(p,b){
    })
    share.textContent=tr('','🔗 קישור מעקב ללקוח','🔗 Customer tracking link')
   }
+  if(o.outside&&(owner||manager))line(a,t('outsideZone')).className='zmWarn'
+  else if(o.dropZone&&(owner||manager))line(a,t('dropZone')+' · '+o.dropZone)
   if(o.from&&o.to&&['open','assigned','picked'].includes(o.status))showRoute(a,o)
   if(o.scheduledFor)line(a,'🕒 '+t('scheduledFor')+' · '+time(o.scheduledFor))
   if(o.status==='scheduled'&&(owner||manager))button(a,'cancel',()=>act('cancel',{id}))
@@ -1066,6 +1088,7 @@ function render(b){
    audience.addEventListener('close',()=>{audience=null},{once:true})
    drawAudience(state)
   })
+  fleetMap.zones=b.zones
   fleetMap(root,couriers,active,lang,liveMap('fleet',lang))
   mapProvider(root,'team',couriers,active)
   drawAudience(b)

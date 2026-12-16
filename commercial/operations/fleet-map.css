@@ -43,3 +43,30 @@
 }
 .liveMap{width:100%;height:min(60vh,460px);min-height:280px;background:#161a25;display:block}
 .fmDemo.fmLive{color:#a6ff1a}
+/* Delivery-zone manager (zones.js) */
+.zoneMgr{margin:10px 0}
+.zmHead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.zmHead h3{margin:0}
+.zmCov select{width:auto;margin-inline-start:6px}
+.zmTools{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.zmBtn{width:auto;min-height:40px;padding:8px 14px;border-radius:12px;border:1px solid #4a4860;background:#1b1b27;color:#f6f6fc;font-weight:700}
+.zmBtn.zmMain{background:#a6ff1a;color:#0b0b0b;border-color:#a6ff1a}
+.zmBtn.zmDanger{border-color:#ff3b6b;color:#ff8aa5}
+.zmHint{color:#cfcfe0;font-size:14px;margin:4px 0}
+.zmMap{width:100%;height:min(62vh,520px);min-height:300px;border-radius:14px;overflow:hidden;background:#161a25}
+.zmStatus{font-size:14px;color:#a6ff1a;min-height:1.2em}
+.zmLegend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:#cfcfe0}
+.zmLegend i,.zmDot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:middle}
+.zmList{display:grid;gap:8px;margin-top:10px}
+.zmRow{display:flex;gap:10px;align-items:center;padding:10px;border:1px solid #39384a;border-radius:12px}
+.zmRow.zmOff{opacity:.6}
+.zmTxt{flex:1;display:grid;gap:2px;min-width:0}
+.zmTxt small{color:#cfcfe0}
+.zmAct{display:flex;gap:6px;flex-wrap:wrap}
+.zmForm{margin-top:12px;padding:12px;border:1px solid #a6ff1a55;border-radius:14px}
+.zmForm input[type=color]{min-height:40px;padding:2px}
+.zmPick{border:1px solid #39384a;border-radius:12px;margin:10px 0;padding:8px 12px;display:grid;gap:4px}
+.zmCheck{display:flex;align-items:center;gap:6px}
+.zmCheck input{width:auto;min-height:0}
+.zmErr{color:#ff8aa5;min-height:1em}
+.zmWarn{color:#ffb547;font-weight:700}

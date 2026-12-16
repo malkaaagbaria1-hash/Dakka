@@ -71,6 +71,13 @@ function throttled(key){
  return list.length>=8
 }
 function hashPassword(password,salt){return crypto.scryptSync(password,salt,32).toString('hex')}
+// Spaces copied from a message or added by a phone keyboard must not lock people out:
+// try the password exactly as typed, then without leading/trailing spaces. New passwords are stored trimmed.
+function passwordMatches(password,row){
+ if(!row||typeof password!=='string')return false
+ const same=p=>crypto.timingSafeEqual(Buffer.from(hashPassword(p,row.salt),'hex'),Buffer.from(row.password,'hex'))
+ return same(password)||(password.trim()!==password&&same(password.trim()))
+}
 function passwordOK(p){return typeof p==='string'&&p.length>=10&&p.length<=128&&/[a-zA-Z]/.test(p)&&/\d/.test(p)}
 
 const types={html:'text/html',js:'text/javascript',css:'text/css',png:'image/png',json:'application/json',svg:'image/svg+xml'}
@@ -148,6 +155,8 @@ async function handler(req,res){
   const big=req.headers['x-dakka-proof']==='1'
   const d=JSON.parse(await readBody(big?720000:16000)),a=d.action
   if(big&&a!=='deliver')return send({error:'Too large'},413)
+  // New passwords (sign-up, change) are stored without leading/trailing spaces; login keeps the exact-then-trimmed check.
+  if(a!=='login'&&typeof d.password==='string')d.password=d.password.trim()
   if(pilot&&['viewMenu','pickupQuote','pickupOrder','pickupStatus'].includes(a)){
    if(a==='pickupOrder'||a==='pickupQuote'&&d.coupon){
     const limit=client+'|pickup'
@@ -176,7 +185,7 @@ async function handler(req,res){
    const email=String(d.email||'').trim().toLowerCase(),limit=client+'|'+email
    if(throttled(limit))return send({error:'Too many attempts'},429)
    const account=pilot?db.prepare('SELECT email,uid,salt,password FROM accounts WHERE email=?').get(email):accounts.get(email)
-   const ok=pilot?!!account&&typeof d.password==='string'&&crypto.timingSafeEqual(Buffer.from(hashPassword(d.password,account.salt),'hex'),Buffer.from(account.password,'hex'))
+   const ok=pilot?passwordMatches(d.password,account)
     :!!account&&d.password==='Dakka-Show-24'
    if(!ok){attempts.get(limit).push(Date.now());return send({error:'Login'},401)}
    const token=sessions.issue(account)
@@ -319,7 +328,7 @@ async function handler(req,res){
   if(a==='deleteAccount'){
    // Disable credentials and remove profile data. Linked order and chat records need a separate retention policy.
    const row=db.prepare('SELECT salt,password FROM accounts WHERE uid=?').get(user.uid)
-   if(!pilot||!row||hashPassword(String(d.current||''),row.salt)!==row.password)return send({error:'Login'},401)
+   if(!pilot||!passwordMatches(String(d.current||''),row))return send({error:'Login'},401)
    const me=profileOf(user.uid)
    const active=db.prepare("SELECT COUNT(*) n FROM docs WHERE c='dispatchOrders' AND (json_extract(v,'$.owner')=? OR json_extract(v,'$.courier')=?) AND json_extract(v,'$.status') IN ('open','assigned','picked','scheduled')").get(user.uid,user.uid).n
    const pickup=db.prepare("SELECT 1 FROM docs WHERE c='pickupOrders' AND json_extract(v,'$.owner')=? AND json_extract(v,'$.state') IN ('waiting','preparing','ready') LIMIT 1").get(user.uid)
@@ -347,7 +356,7 @@ async function handler(req,res){
   }
   if(a==='password'){
    const row=db.prepare('SELECT salt,password FROM accounts WHERE uid=?').get(user.uid)
-   if(!pilot||!row||hashPassword(String(d.current||''),row.salt)!==row.password)return send({error:'Login'},401)
+   if(!pilot||!passwordMatches(String(d.current||''),row))return send({error:'Login'},401)
    if(!passwordOK(d.password))return send({error:'Invalid text'},400)
    const salt=crypto.randomUUID()
    db.prepare('UPDATE accounts SET salt=?,password=? WHERE uid=?').run(salt,hashPassword(d.password,salt),user.uid)

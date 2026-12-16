@@ -96,9 +96,10 @@ export function fleetMap(parent,couriers,orders,lang,live=null){
    if(canvas.isConnected)canvas.replaceWith(live.box)
    else if(!live.box.isConnected)view.prepend(live.box)
    const points=[]
-   team.forEach((c,k)=>points.push({key:'c'+c.id,at:c.location,kind:'courier',glyph:String.fromCharCode(65+k%26),title:c.name}))
+   const st=c=>!c.available?['courierOff',words[8]]:(c.load||0)>0?['courierBusy',status(jobs.find(o=>o.courier===c.id)||{status:'assigned'})]:['courier',words[7]]
+   team.forEach((c,k)=>points.push({key:'c'+c.id,at:c.location,kind:st(c)[0],glyph:String.fromCharCode(65+k%26),title:c.name+' · '+st(c)[1]}))
    jobs.forEach((o,i)=>{points.push({key:'p'+o.id,at:o.from,kind:'pickup',glyph:code(i),title:words[3]+' '+code(i)});points.push({key:'d'+o.id,at:o.to,kind:'drop',glyph:code(i),title:words[4]+' '+code(i)})})
-   live.update({points,route:job?{from:job.from,to:job.to}:null})
+   live.update({points,route:job?{from:job.from,to:job.to}:null,zones:fleetMap.zones||[]})
    live.onfail=()=>{live=null;badge.textContent=words[1];badge.classList.remove('fmLive');if(panel.isConnected){view.querySelector('.liveMap')?.replaceWith(canvas);draw()}}
    return
   }

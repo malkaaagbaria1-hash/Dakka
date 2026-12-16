@@ -45,7 +45,7 @@ export async function editBoundary(center,original,lang){
  }finally{map?.destroy();dialog.remove()}
 }
 const appleViews=new WeakMap()
-function loadAppleKit(token,lang){
+export function loadAppleKit(token,lang){
  if(appleLoading)return appleLoading
  appleLoading=new Promise((resolve,reject)=>{
   const script=document.createElement('script')
@@ -220,8 +220,8 @@ export function liveMap(id,lang){
  box.className='liveMap'
  box.setAttribute('role','region')
  box.setAttribute('aria-label','Apple Maps')
- const colors={courier:'#71c400',pickup:'#7446ce',drop:'#171721'}
- let kit=null,map=null,data=null,marks=new Map(),line=null,lineKey='',framed='',started=false
+ const colors={courier:'#71c400',courierBusy:'#ff8a00',courierOff:'#9ca3af',pickup:'#7446ce',drop:'#171721'}
+ let kit=null,map=null,data=null,marks=new Map(),line=null,lineKey='',framed='',started=false,zoneKey='',zoneLayers=[]
  const view={box,failed:false,update(next){data=next;if(map)paint()},destroy(){io.disconnect();map?.destroy();liveViews.delete(id)}}
  liveViews.set(id,view)
  const io=new IntersectionObserver(entries=>{
@@ -241,8 +241,19 @@ export function liveMap(id,lang){
   for(const [key,a] of marks)if(!wanted.has(key)){map.removeAnnotation(a);marks.delete(key)}
   for(const [key,m] of wanted){
    const c=new kit.Coordinate(m.at[0],m.at[1]),a=marks.get(key)
-   if(a){a.coordinate=c;a.title=m.title||'';a.glyphText=m.glyph||''}
+   if(a){a.coordinate=c;a.title=m.title||'';a.glyphText=m.glyph||'';a.color=colors[m.kind]||'#171721'}
    else{const n=new kit.MarkerAnnotation(c,{title:m.title||'',color:colors[m.kind]||'#171721',glyphText:m.glyph||''});marks.set(key,n);map.addAnnotation(n)}
+  }
+  // Delivery zones under the markers (redrawn only when a zone changes).
+  const zk=JSON.stringify((data.zones||[]).map(z=>[z.id,z.version]))
+  if(zk!==zoneKey){
+   zoneKey=zk
+   if(zoneLayers.length)map.removeOverlays(zoneLayers)
+   zoneLayers=(data.zones||[]).filter(z=>z.active!==false).map(z=>{
+    const st=new kit.Style({strokeColor:z.color||'#7446ce',fillColor:z.color||'#7446ce',fillOpacity:.1,lineWidth:2})
+    return z.shape==='polygon'&&z.polygon?.length>=3?new kit.PolygonOverlay(z.polygon.map(p=>new kit.Coordinate(...p)),{style:st})
+     :z.center?new kit.CircleOverlay(new kit.Coordinate(...z.center),z.radiusM||z.radius*1000,{style:st}):null}).filter(Boolean)
+   if(zoneLayers.length)map.addOverlays(zoneLayers)
   }
   const ids=[...wanted.keys()].sort().join('|')
   // Re-frame only when the set of points changes, so a manager who pans the map is not pulled back on every GPS update.
