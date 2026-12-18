@@ -15,12 +15,20 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^6.1.0",
-    "@firebase/rules-unit-testing": "^3.0.4",
-    "firebase": "^10.14.1"
+    "@firebase/rules-unit-testing": "6.0.0",
+    "firebase": "13.5.1"
   },
   "dependencies": {
     "@capacitor/android": "^6.1.0",
     "@capacitor/core": "^6.1.0",
     "@capacitor/ios": "^6.1.0"
+  },
+  "overrides": {
+    "@capacitor/cli": {
+      "tar": "8.1.9",
+      "rimraf": "6.1.2"
+    },
+    "glob": "14.0.6",
+    "minimatch": "11.0.10"
   }
 }

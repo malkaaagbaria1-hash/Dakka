@@ -3,6 +3,16 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),cp=require('node:child_process')
 const mobile=path.resolve(__dirname,'../mobile')
 const {prepare}=require('../mobile/ios-simulator.cjs')
+const {candidates,createPhone}=require('../mobile/ios-simulator.cjs')
+const prefix='com.apple.CoreSimulator.SimDeviceType.',runtime='com.apple.CoreSimulator.SimRuntime.iOS-27-2'
+const inventory={runtimes:[{isAvailable:false,identifier:runtime+'-beta',version:'28'},
+ {isAvailable:true,identifier:runtime,version:'27.2',supportedDeviceTypes:['iPad-Pro','iPhone-18','iPhone-17'].map(n=>({identifier:prefix+n}))}],
+ devices:{[runtime]:[{isAvailable:true,deviceTypeIdentifier:prefix+'iPhone-18'}]}}
+assert.deepEqual(candidates(inventory),[[prefix+'iPhone-18',runtime],[prefix+'iPhone-17',runtime]])
+const uuid='12345678-abcd-1234-abcd-123456789abc'
+assert.equal(createPhone((_,args)=>args[1]==='list'?{status:0,stdout:JSON.stringify(inventory)}:
+ args[3].endsWith('18')?{status:147,stderr:'Incompatible device'}:{status:0,stdout:uuid}),uuid)
+assert.throws(()=>createPhone(()=>({status:0,stdout:'{"runtimes":[]}'})),/No compatible/)
 const work=fs.mkdtempSync(path.join(os.tmpdir(),'dakka-ios-sim-'))
 const original=fs.readFileSync(path.join(mobile,'capacitor.config.json'),'utf8')
 const check=(cwd,...args)=>cp.spawnSync(process.execPath,['preflight.cjs','--ios',...args],{

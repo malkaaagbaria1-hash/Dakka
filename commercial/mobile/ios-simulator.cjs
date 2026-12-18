@@ -25,5 +25,33 @@ function prepare(destination){
  assert(html.includes('const targets='+JSON.stringify([origin])))
  fs.writeFileSync(fallback,html.replace(/^\/\/.*(?:dakka\.co\.il|sslip\.io).*$/gm,''))
 }
-if(require.main===module)prepare(process.argv[2])
-module.exports={prepare}
+function candidates({runtimes,devices={},devicetypes=[]}){
+ const pairs=[]
+ for(const r of runtimes.filter(r=>r.isAvailable&&r.identifier.includes('.iOS-'))
+   .sort((a,b)=>b.version.localeCompare(a.version,'en',{numeric:true}))){
+  const ids=[...(devices[r.identifier]||[]).filter(d=>d.isAvailable).map(d=>d.deviceTypeIdentifier),
+   ...(r.supportedDeviceTypes||[]).map(t=>t.identifier),
+   ...devicetypes.filter(t=>t.productFamily==='iPhone'&&t.minRuntimeVersion<=r.versionNumber&&t.maxRuntimeVersion>=r.versionNumber).map(t=>t.identifier)]
+  for(const id of new Set(ids))if(id?.startsWith('com.apple.CoreSimulator.SimDeviceType.iPhone-'))pairs.push([id,r.identifier])
+ }
+ return pairs
+}
+function createPhone(run=require('node:child_process').spawnSync){
+ const sim=(...args)=>run('xcrun',['simctl',...args],{encoding:'utf8',maxBuffer:8388608,timeout:30000})
+ const list=sim('list','-j')
+ assert.equal(list.status,0,'Cannot enumerate simulators')
+ for(const [type,runtime] of candidates(JSON.parse(list.stdout))){
+  const result=sim('create','Dakka QA '+process.pid,type,runtime)
+  if(result.status===0&&/^[a-f0-9-]{36}$/i.test(result.stdout.trim())){
+   console.error('Created fresh simulator',type,runtime)
+   return result.stdout.trim()
+  }
+  if(!/incompatible device|invalid device type/i.test(result.stderr||''))throw Error('Simulator creation failed: '+result.stderr)
+ }
+ throw Error('No compatible iPhone and available iOS runtime')
+}
+if(require.main===module){
+ if(process.argv[2]==='--create-phone')console.log(createPhone())
+ else prepare(process.argv[2])
+}
+module.exports={prepare,candidates,createPhone}

@@ -2,6 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 mode=${1:-}
+source_dir="$PWD"
 case "$mode" in
   simulator)
     simulator_dir=$(mktemp -d)
@@ -41,13 +42,7 @@ if [[ "$mode" == simulator ]]; then
   ditto -c -k --keepParent "$app" "$out/Dakka-simulator.zip"
   if [[ "${DAKKA_SIMULATOR_SMOKE:-0}" == 1 ]]; then
     # Use a fresh simulator only. No real accounts or customer data.
-    runtime=$(xcrun simctl list runtimes -j | node -e '
-      let s=""; process.stdin.on("data",d=>s+=d).on("end",()=>{
-        const rows=JSON.parse(s).runtimes.filter(r=>r.isAvailable&&r.identifier.includes(".iOS-"))
-        rows.sort((a,b)=>b.version.localeCompare(a.version,"en",{numeric:true}))
-        if(!rows.length)process.exit(1);console.log(rows[0].identifier)
-      })')
-    device=$(xcrun simctl create "Dakka QA $$" "com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro" "$runtime")
+    device=$(node "$source_dir/ios-simulator.cjs" --create-phone)
     [[ "$device" =~ ^[0-9A-Fa-f-]{36}$ ]]
     trap 'xcrun simctl shutdown "$device" >/dev/null 2>&1 || true' EXIT
     xcrun simctl bootstatus "$device" -b
