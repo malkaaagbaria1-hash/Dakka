@@ -19,6 +19,20 @@ workflows:
     artifacts:
       - build/ios/*.zip
       - build/ios/Dakka-staging-launch.png
+  ios-provision-existing:
+    name: Dakka provision existing Apple identity
+    instance_type: mac_mini_m2
+    max_build_duration: 8
+    integrations:
+      app_store_connect: Dakka iOS Build
+    environment:
+      node: 24
+    scripts:
+      - name: Verify push capability and identify the approved certificate
+        script: |
+          set -eu
+          if [ -d commercial/mobile ]; then cd commercial; fi
+          node mobile/provision-existing.cjs
   ios-signing-check:
     name: Dakka signed archive check without publishing
     instance_type: mac_mini_m2
