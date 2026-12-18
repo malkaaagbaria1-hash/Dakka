@@ -13,6 +13,12 @@ case "$mode" in
     # Local artifact only. This number is never submitted to App Store Connect.
     DAKKA_IOS_BUILD=1
     ;;
+  private-export)
+    # No publishing step. Recheck the number before any later upload.
+    DAKKA_IOS_BUILD=$(bash ./ios-build-number.sh)
+    [[ "$DAKKA_IOS_BUILD" =~ ^[1-9][0-9]{0,8}$ ]] || exit 1
+    echo "Private archive build number $DAKKA_IOS_BUILD"
+    ;;
   testflight|app-store)
     [[ "${DAKKA_APPROVED_CHANNEL:-}" == "$mode" ]] || { echo "Set the approved channel for this manual run"; exit 1; }
     # Next unused build number from App Store Connect unless set explicitly for this run.

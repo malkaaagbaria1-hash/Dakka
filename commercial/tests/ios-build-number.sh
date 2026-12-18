@@ -10,7 +10,7 @@ function app-store-connect {
     *) return 9 ;;
   esac
 }
-fixture='[{"id":"100"}]'
+fixture='[{"id":"100","attributes":{"bundleId":"app.dakka.delivery"}}]'
 status=0
 run_case() {
   local beta=$1 store=$2 expected=$3 actual
@@ -32,4 +32,8 @@ run_case 42 31 reject partial-failure
 status=0
 fixture='[{"id":"1"},{"id":"2"}]'
 run_case 7 6 reject ambiguous
-echo 'PASS 9 offline iOS build-number cases'
+fixture='[{"id":"100","attributes":{"bundleId":"app.dakka.other"}}]'
+run_case 7 6 reject wrong-bundle
+fixture='[]'
+run_case 7 6 reject missing-app
+echo 'PASS 11 offline iOS build-number cases'

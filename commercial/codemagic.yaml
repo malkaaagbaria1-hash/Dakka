@@ -33,6 +33,22 @@ workflows:
           set -eu
           if [ -d commercial/mobile ]; then cd commercial; fi
           node mobile/provision-existing.cjs
+  ios-store-inventory:
+    name: Dakka read-only TestFlight readiness
+    instance_type: mac_mini_m2
+    max_build_duration: 5
+    integrations:
+      app_store_connect: Dakka iOS Build
+    environment:
+      node: 24
+    scripts:
+      - name: Check app record and available build number without uploading
+        script: |
+          set -eu
+          if [ -d commercial/mobile ]; then cd commercial; fi
+          bash tests/ios-build-number.sh
+          next=$(bash mobile/ios-build-number.sh)
+          echo "Verified next build number $next"
   ios-signing-check:
     name: Dakka signed archive check without publishing
     instance_type: mac_mini_m2
@@ -50,6 +66,28 @@ workflows:
           set -eu
           if [ -d commercial/mobile ]; then cd commercial; fi
           bash mobile/codemagic.sh signing-check
+    artifacts:
+      - build/ios/*.ipa
+      - build/ios/*.dSYM.zip
+  ios-private-export:
+    name: Dakka numbered IPA without upload
+    instance_type: mac_mini_m2
+    max_build_duration: 20
+    integrations:
+      app_store_connect: Dakka iOS Build
+    environment:
+      node: 24
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: app.dakka.delivery
+    scripts:
+      - name: Sign next available build without uploading
+        script: |
+          set -eu
+          if [ -d commercial/mobile ]; then cd commercial; fi
+          bash mobile/codemagic.sh private-export
     artifacts:
       - build/ios/*.ipa
       - build/ios/*.dSYM.zip

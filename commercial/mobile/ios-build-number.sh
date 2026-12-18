@@ -5,7 +5,8 @@
 set -euo pipefail
 bundle=${1:-app.dakka.delivery}
 json=$(app-store-connect apps list --bundle-id-identifier "$bundle" --strict-match-identifier --json)
-app=$(printf '%s' "$json" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const a=JSON.parse(s);if(!Array.isArray(a)||a.length!==1||!/^\d+$/.test(a[0].id))process.exit(1);console.log(a[0].id)})") || { echo "App $bundle not found in App Store Connect" >&2; exit 1; }
+app=$(printf '%s' "$json" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const a=JSON.parse(s);if(!Array.isArray(a)||a.length!==1||a[0]?.attributes?.bundleId!==process.argv[1]||!/^\d+$/.test(a[0].id))process.exit(1);console.log(a[0].id)})" "$bundle") || { echo "No unique matching app record for $bundle in App Store Connect" >&2; exit 1; }
+echo "Verified exact App Store Connect app record" >&2
 latest() {
   local response value
   if ! response=$(app-store-connect "$1" "$app" 2>/dev/null); then
