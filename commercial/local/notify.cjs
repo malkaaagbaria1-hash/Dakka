@@ -82,12 +82,12 @@ function fcmClient(account,fetchImpl=fetch){
   const now=Math.floor(Date.now()/1000)
   const data=b64u(JSON.stringify({alg:'RS256',typ:'JWT'}))+'.'+b64u(JSON.stringify({iss:account.client_email,scope:'https://www.googleapis.com/auth/firebase.messaging',aud:'https://oauth2.googleapis.com/token',iat:now,exp:now+3600}))
   const assertion=data+'.'+b64u(crypto.sign('sha256',Buffer.from(data),signingKey))
-  const r=await fetchImpl('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion='+assertion})
+  const r=await fetchImpl('https://oauth2.googleapis.com/token',{method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion='+assertion})
   if(!r.ok)throw Error('FCM auth '+r.status)
   const j=await r.json();access={value:j.access_token,expires:Date.now()+j.expires_in*1000};return access.value
  }
  async function send(device,note){
-  const r=await fetchImpl('https://fcm.googleapis.com/v1/projects/'+account.project_id+'/messages:send',{method:'POST',headers:{Authorization:'Bearer '+await token(),'Content-Type':'application/json'},
+  const r=await fetchImpl('https://fcm.googleapis.com/v1/projects/'+account.project_id+'/messages:send',{method:'POST',redirect:'error',signal:AbortSignal.timeout(15000),headers:{Authorization:'Bearer '+await token(),'Content-Type':'application/json'},
    body:JSON.stringify({message:{token:device,notification:{title:note.title,body:note.body},data:{orderId:String(note.orderId||'')},android:{priority:'high'}}})})
   if(!r.ok){const t=await r.text();throw Object.assign(Error('FCM '+r.status),{gone:/UNREGISTERED/.test(t)})}
   return {ok:true}
@@ -120,19 +120,32 @@ function notify({store,dataDir=null,allowLocal=false,subject='mailto:support@dak
  try{if(fcmConf)fcm=fcmClient(fcmConf,fetchImpl)}catch(e){log('FCM config',e.message)}
  const q={
   add:db.prepare('INSERT OR REPLACE INTO push_subs VALUES(?,?,?,?,?,?)'),
-  del:db.prepare('DELETE FROM push_subs WHERE endpoint=?'),
+  del:db.prepare('DELETE FROM push_subs WHERE endpoint=? AND uid=? AND auth=? AND created=?'),
+  hasSub:db.prepare('SELECT 1 FROM push_subs WHERE endpoint=? AND uid=? AND auth=? AND created=?'),
+  restricted:db.prepare("SELECT 1 FROM docs WHERE k=? AND c IN ('blocked','pending')"),
   delMine:db.prepare('DELETE FROM push_subs WHERE endpoint=? AND uid=?'),
   subs:db.prepare('SELECT * FROM push_subs WHERE uid=?'),
   devices:db.prepare("SELECT k,v FROM docs WHERE c='dispatchDevices' AND json_extract(v,'$.uid')=?"),
-  dropDevice:db.prepare("DELETE FROM docs WHERE c='dispatchDevices' AND k=?"),
+  hasDevice:db.prepare("SELECT 1 FROM docs WHERE c='dispatchDevices' AND k=? AND v=?"),
+  dropDevice:db.prepare("DELETE FROM docs WHERE c='dispatchDevices' AND k=? AND v=?"),
   profile:db.prepare("SELECT v FROM docs WHERE c='fleetProfiles' AND k=?"),
   managers:db.prepare("SELECT k FROM docs WHERE c='fleetProfiles' AND json_extract(v,'$.org')=? AND json_extract(v,'$.role')='manager'"),
   pool:db.prepare("SELECT k FROM docs WHERE c='fleetProfiles' AND json_extract(v,'$.role')='courier' AND json_extract(v,'$.org') IS NULL AND json_extract(v,'$.available')=1 AND json_extract(v,'$.zone')=?"),
   log:db.prepare('INSERT INTO push_log(uid,channel,kind,ok,at,message) VALUES(?,?,?,?,?,?)')
  }
+ function approvedEndpoint(value){
+  if(typeof value!=='string'||value.length>2048||/\s/.test(value))return false
+  let url
+  try{url=new URL(value)}catch{return false}
+  if(url.username||url.password||url.hash||url.pathname.length<2)return false
+  if(allowLocal&&url.protocol==='http:'&&url.hostname==='127.0.0.1'&&url.port==='4362'&&url.pathname.startsWith('/push/'))return true
+  if(url.protocol!=='https:'||url.port)return false
+  const h=url.hostname
+  return h==='fcm.googleapis.com'||h==='updates.push.services.mozilla.com'||h.endsWith('.push.apple.com')||h.endsWith('.notify.windows.com')
+ }
  function subscribe(user,d){
   const s=d.subscription||{}
-  if(typeof s.endpoint!=='string'||!/^https:\/\/[^\s]{10,800}$/.test(s.endpoint)&&!(allowLocal&&/^http:\/\/127\.0\.0\.1:\d+\//.test(s.endpoint)))throw Error('Invalid subscription')
+  if(!approvedEndpoint(s.endpoint))throw Error('Invalid subscription')
   const {p256dh,auth}=s.keys||{}
   if(!/^[\w-]{80,100}$/.test(p256dh||'')||!/^[\w-]{16,32}$/.test(auth||''))throw Error('Invalid subscription')
   q.add.run(s.endpoint,user.uid,p256dh,auth,d.lang==='en'?'en':'he',Date.now())
@@ -140,24 +153,29 @@ function notify({store,dataDir=null,allowLocal=false,subject='mailto:support@dak
  }
  function unsubscribe(user,d){q.delMine.run(String(d.endpoint||''),user.uid);return {}}
  async function webPush(sub,note){
+  if(!approvedEndpoint(sub.endpoint))throw Error('Invalid subscription')
   const body=encrypt(JSON.stringify(note),sub.p256dh,sub.auth)
-  const r=await fetchImpl(sub.endpoint,{method:'POST',headers:{'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream',TTL:'3600',Urgency:'high',
+  const r=await fetchImpl(sub.endpoint,{method:'POST',redirect:'error',headers:{'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream',TTL:'3600',Urgency:'high',
    Authorization:vapidAuth(keys,sub.endpoint,subject)},body,signal:AbortSignal.timeout(10000)})
-  if(r.status===404||r.status===410){q.del.run(sub.endpoint);throw Error('subscription expired')}
+  if(r.status===404||r.status===410){q.del.run(sub.endpoint,sub.uid,sub.auth,sub.created);throw Error('subscription expired')}
   if(!r.ok)throw Error('push '+r.status)
  }
  async function send(uid,kind,orderId){
   const out=[]
   for(const sub of q.subs.all(uid)){
+   if(q.restricted.get(uid))return out
+   if(!q.hasSub.get(sub.endpoint,uid,sub.auth,sub.created))continue
    const [title,body]=[sub.lang==='en'?'Dakka':'דקה',TEXT[kind][sub.lang==='en'?1:0]]
    try{await webPush(sub,{title,body,orderId,tag:'order-'+orderId});q.log.run(uid,'web',kind,1,Date.now(),'');out.push('web')}
    catch(e){q.log.run(uid,'web',kind,0,Date.now(),e.message)}
   }
   for(const {k,v} of q.devices.all(uid)){
+   if(q.restricted.get(uid))return out
+   if(!q.hasDevice.get(k,v))continue
    const dev=JSON.parse(v),client=dev.platform==='ios'?apns:fcm,en=dev.lang==='en'
    if(!client)continue
    try{await client.send(dev.token,{title:en?'Dakka':'דקה',body:TEXT[kind][en?1:0],orderId});q.log.run(uid,dev.platform,kind,1,Date.now(),'');out.push(dev.platform)}
-   catch(e){if(e.gone)q.dropDevice.run(k);q.log.run(uid,dev.platform,kind,0,Date.now(),e.message)}
+   catch(e){if(e.gone)q.dropDevice.run(k,v);q.log.run(uid,dev.platform,kind,0,Date.now(),e.status?'Push status '+Number(e.status):'Push unavailable')}
   }
   return out
  }
@@ -165,11 +183,15 @@ function notify({store,dataDir=null,allowLocal=false,subject='mailto:support@dak
  const seen=new Map()
  const profile=uid=>JSON.parse(q.profile.get(uid)?.v||'null')
  function targets(id,o){
-  const prev=seen.get(id);seen.set(id,{status:o.status,courier:o.courier})
+  const prev=seen.get(id);seen.set(id,{status:o.status,courier:o.courier,offerTo:o.offerTo})
   if(seen.size>20000)seen.delete(seen.keys().next().value)
   const out=[]
-  if(!prev||prev.status==='scheduled'&&o.status==='open'){ // new order, or a scheduled order released for dispatch
-   if(o.status==='open'&&o.channel==='market'&&o.pool)for(const {k} of q.pool.all(o.pool))out.push([k,'market'])
+  if(!prev||o.status==='open'&&(prev.status==='scheduled'||o.channel==='market'&&(prev.status!=='open'||prev.offerTo&&!o.offerTo))){
+   if(o.status==='open'&&o.channel==='market'&&o.pool)for(const {k} of q.pool.all(o.pool)){
+    if(o.offerTo&&o.offerUntil>Date.now()&&k!==o.offerTo)continue
+    if(prev?.offerTo===k&&!o.offerTo)continue
+    out.push([k,'market'])
+   }
    if(o.status==='open'&&o.channel==='fleet'&&o.org)for(const {k} of q.managers.all(o.org))out.push([k,'created'])
   }
   if(o.courier&&o.courier!==prev?.courier&&o.status==='assigned')out.push([o.courier,'assigned'])

@@ -1,7 +1,7 @@
 # Dakka · App Store and Google Play submission pack
 
 Nothing here is submitted automatically. Submission for review and public release happen **only after the owner's final approval**.
-Images: `Desktop\Dakka-Store\` (generated from the real app, sample demo data). Privacy answers: `STORE-PRIVACY.md`. Lawyer checklist: `../LEGAL-REVIEW.md`.
+RC20 browser drafts are in evidence/rc17/rc20-store on the preparation PC. The five Android emulator images in evidence/rc17/android-rc19-screens show staging. Inspect actual native captures before submission. See STORE-PRIVACY.md and LEGAL-REVIEW.md.
 
 ## 1. Identity
 
@@ -96,26 +96,21 @@ The app is iPhone-only (`TARGETED_DEVICE_FAMILY=1`), so no iPad screenshots are 
 
 ## 4. App Review information (App Store Connect → App Information → App Review)
 
-- **Ready-to-paste text in English, with the demo logins:** `local\secrets\APP-REVIEW-NOTES.txt` (private, not in Git).
-  - "Sign-in information": the restaurant account.
-  - "Notes": the full block, including the company and courier accounts.
-- The three accounts belong to an isolated demo company ("Dakka Review (demo)") that already has delivered demo orders and a published menu.
-- Login is email + password only (no OTP); this was checked live on production on 16/12/2026.
-- **Contact**: the owner's name, phone and support@dakka.co.il.
-- Export compliance: `ITSAppUsesNonExemptEncryption = false` is already in the build (standard HTTPS only).
-- Sign in with Apple is **not required**: the app has no third-party or social login.
+- Retest the dedicated review accounts in the approved distribution environment. Provide access only through the store review form. Keep credentials out of documentation and logs.
+- Verify the isolated review company contains synthetic completed orders and a published menu. Check login, permissions, delivery, deletion and account reset before inviting reviewers.
+- Confirm the support contact, export answers and sign-in options against the actual release build.
 
 ## 5. Apple requirements status
 
 | Requirement | Status |
 |---|---|
-| Signed build with Apple Distribution, App Store profile | Done (GitHub Actions, profile created via the API, certificate revoked after each run) |
-| Built with the iOS 26 SDK (Xcode 26) | Done in the workflow |
+| Apple Distribution and App Store profile | Pending a successful Codemagic archive and entitlement checks. |
+| iOS SDK and Xcode version | Record versions from the successful archive. The first unsigned attempt failed while building dependencies. |
 | Privacy manifest (`PrivacyInfo.xcprivacy`) | Done |
 | Permission texts: location (when in use + always), camera, photos | Done (Hebrew + English) |
 | In-app account deletion | Done (password required, see features test) |
-| Privacy nutrition label | Answers in `STORE-PRIVACY.md`, entered by the owner in App Store Connect |
-| Demo accounts for review | Done (`local\secrets\app-review-accounts.txt`) |
+| Privacy nutrition label | Draft under review. Confirm final App Store Connect answers. |
+| Demo accounts for review | Revalidate before submission. |
 | Guideline 4.2 (minimum functionality) | Risk: the app loads the Dakka web app. Mitigation: native background location, push and camera. If Apple asks, we answer with the reviewer notes above |
 | Legal pages final (not draft) | **Waiting for the lawyer**. Apple accepts the pages, but the "draft" banner should be removed before public release |
 
@@ -125,7 +120,7 @@ The app is iPhone-only (`TARGETED_DEVICE_FAMILY=1`), so no iPad screenshots are 
 |---|---|
 | Developer account ($25 one-time) | **Needs the owner's approval and payment** |
 | Personal account rule | New personal accounts must run a **closed test with at least 12 testers for 14 days** before production. An organization account needs a D-U-N-S number and skips that rule |
-| Signed AAB (`app.dakka.delivery`, target SDK 35) | Done (`Desktop\Dakka-Android`). Rebuild with the next version code before upload |
+| Signed AAB | Version 1.0.12, code 12 under evidence/rc17/api36v12. APK target 36 verified. Confirm unused version code and Play upload certificate before any upload. |
 | Play App Signing | Use the existing upload key (backup: `Desktop\Dakka-Signing-Backup`) |
 | Data safety form | Answers in `STORE-PRIVACY.md` |
 | Background location declaration | Text below plus a short video of the courier shift (record on a phone during the device test) |

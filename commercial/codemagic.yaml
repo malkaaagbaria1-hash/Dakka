@@ -1,0 +1,102 @@
+# Manual builds only. Works at repository root and in the standalone commercial package.
+workflows:
+  ios-simulator:
+    name: Dakka simulator check
+    instance_type: mac_mini_m2
+    max_build_duration: 25
+    environment:
+      vars:
+        DAKKA_SIMULATOR_SMOKE: "1"
+      node: 24
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Compile and verify simulator app
+        script: |
+          set -eu
+          if [ -d commercial/mobile ]; then cd commercial; fi
+          bash mobile/codemagic.sh simulator
+    artifacts:
+      - build/ios/*.zip
+      - build/ios/Dakka-staging-launch.png
+  ios-signing-check:
+    name: Dakka signed archive check without publishing
+    instance_type: mac_mini_m2
+    max_build_duration: 35
+    environment:
+      node: 24
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: app.dakka.delivery
+    scripts:
+      - name: Validate installed signing files and inspect the signed archive
+        script: |
+          set -eu
+          if [ -d commercial/mobile ]; then cd commercial; fi
+          bash mobile/codemagic.sh signing-check
+    artifacts:
+      - build/ios/*.ipa
+      - build/ios/*.dSYM.zip
+  ios-testflight:
+    # Uploads to App Store Connect only. Internal testers (App Store Connect users) can install it from TestFlight
+    # after Apple's processing, without beta review. External testing or App Store review needs the owner's approval.
+    name: Dakka TestFlight internal upload
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: Dakka iOS Build
+    environment:
+      node: 24
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: app.dakka.delivery
+      vars:
+        # Starting this manual workflow is the approval for an internal TestFlight upload.
+        # The build number is read from App Store Connect (latest + 1) unless DAKKA_IOS_BUILD is set for the run.
+        DAKKA_APPROVED_CHANNEL: testflight
+    scripts:
+      - name: Sign and verify testflight archive
+        script: |
+          set -eu
+          if [ -d commercial/mobile ]; then cd commercial; fi
+          bash mobile/codemagic.sh testflight
+    artifacts:
+      - build/ios/*.ipa
+      - build/ios/*.dSYM.zip
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        submit_to_app_store: false
+  ios-app-store:
+    name: Dakka App Store review with manual release
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: Dakka iOS Build
+    environment:
+      node: 24
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: app.dakka.delivery
+    scripts:
+      - name: Sign and verify app-store archive
+        script: |
+          set -eu
+          if [ -d commercial/mobile ]; then cd commercial; fi
+          bash mobile/codemagic.sh app-store
+    artifacts:
+      - build/ios/*.ipa
+      - build/ios/*.dSYM.zip
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        submit_to_app_store: true
+        release_type: MANUAL

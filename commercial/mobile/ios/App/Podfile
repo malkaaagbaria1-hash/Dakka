@@ -22,4 +22,13 @@ end
 
 post_install do |installer|
   assertDeploymentTarget(installer)
+  # Keep every generated pod compatible with the app's iOS 15 deployment floor.
+  installer.pods_project.targets.each do |target|
+    target.build_configurations.each do |config|
+      value = config.build_settings['IPHONEOS_DEPLOYMENT_TARGET']
+      if value.nil? || (value.to_s.match?(/\A\d+(\.\d+)*\z/) && Gem::Version.new(value.to_s) < Gem::Version.new('15.0'))
+        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+      end
+    end
+  end
 end

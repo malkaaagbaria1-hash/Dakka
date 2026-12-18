@@ -8,7 +8,7 @@ const dataDir=path.resolve(process.env.DAKKA_DATA_DIR||path.resolve(__dirname,'.
 if(pilot)fs.mkdirSync(dataDir,{recursive:true})
 const apple=require('./apple.cjs')
 let appleConfig=null
-try{appleConfig=apple.loadConfig()}catch(e){console.warn('Apple Maps config:',e.message)}
+if(pilot)try{appleConfig=apple.loadConfig()}catch(e){console.warn('Apple Maps config:',e.message)}
 const appleServer=appleConfig?apple.server(appleConfig):null
 // Real road distance/ETA from Apple when keys are configured; straight-line fallback if Apple is unreachable.
 const router=appleServer?async r=>{try{return await appleServer.directions(r.from,r.to,r.vehicle)}catch{console.warn('Apple directions unavailable, using direct distance');return null}}:null
@@ -25,23 +25,34 @@ const localDir=path.resolve(__dirname,'../operations')
 const publicOrigins=String(process.env.DAKKA_PUBLIC_ORIGIN||'').split(',').map(x=>x.trim().replace(/\/$/,'')).filter(Boolean)
 const publicOrigin=publicOrigins[0]||''
 const publicHosts=new Map(publicOrigins.map(o=>[new URL(o).host,o]))
-const notifier=require('./notify.cjs').notify({store,dataDir:pilot?dataDir:null,allowLocal:!pilot,subject:process.env.DAKKA_PUSH_CONTACT||'mailto:support@dakka.co.il'})
+const notifier=require('./notify.cjs').notify({store,dataDir:pilot?dataDir:null,allowLocal:!pilot,
+ ...(!pilot?{secrets:path.join(__dirname,'sample-no-credentials')}:{}),subject:process.env.DAKKA_PUSH_CONTACT||'mailto:support@dakka.co.il'})
 // Grow card payments (optional; enabled when secrets/grow.json exists)
 const growLib=require('./grow.cjs')
 let growPay=null
-try{const c=growLib.loadConfig();if(c)growPay=growLib.grow(c)}catch(e){console.warn('Grow config:',e.message)}
+if(pilot)try{const c=growLib.loadConfig();if(c)growPay=growLib.grow(c)}catch{console.warn('Invalid Grow configuration')}
 db.exec('CREATE TABLE IF NOT EXISTS grow_payments(key TEXT PRIMARY KEY, orderId TEXT, processId TEXT, processToken TEXT, amount INTEGER, state TEXT, at INTEGER, reference TEXT)')
+// The transaction token is required by Grow for refunds. Added in place for databases created before refunds.
+if(!db.prepare("SELECT 1 FROM pragma_table_info('grow_payments') WHERE name='token'").get())db.exec('ALTER TABLE grow_payments ADD COLUMN token TEXT')
+if(!db.prepare("SELECT 1 FROM pragma_table_info('grow_payments') WHERE name='checkout'").get())db.exec('ALTER TABLE grow_payments ADD COLUMN checkout TEXT')
+const pendingPages=new Map(),pendingNotifications=new Map()
+function singlePayment(map,key,fn){
+ if(!map.has(key))map.set(key,Promise.resolve().then(fn).finally(()=>map.delete(key)))
+ return map.get(key)
+}
 async function growNotify(raw,type){
  const n=growLib.parseNotify(raw,type)
  const row=db.prepare('SELECT * FROM grow_payments WHERE processId=?').get(String(n.processId||''))
  if(!row||n.cField1&&n.cField1!==row.key)return {status:200,body:{ok:false}}
- if(row.state==='captured')return {status:200,body:{ok:true,duplicate:true}}
+ if(['captured','refunding','refunded','refund-review'].includes(row.state))return {status:200,body:{ok:true,duplicate:true}}
+ return singlePayment(pendingNotifications,row.key,async()=>{
  const v=await growPay.verify(row.processId,row.processToken) // ask Grow directly; the notification itself is not trusted
  if(!v.paid||v.sum!==row.amount){db.prepare('UPDATE grow_payments SET state=? WHERE key=?').run(v.paid?'sum-mismatch':'unpaid',row.key);return {status:200,body:{ok:false}}}
  await run({uid:'grow',verified:true,provider:true},{action:'captured',id:row.orderId,key:row.key,method:'card',amount:row.amount,reference:'grow:'+v.transactionId})
- db.prepare('UPDATE grow_payments SET state=?,reference=? WHERE key=?').run('captured',v.transactionId,row.key)
- growPay.approve({...n,...v.raw,processId:row.processId,processToken:row.processToken}).catch(e=>console.warn('Grow approve',e.message))
+ db.prepare('UPDATE grow_payments SET state=?,reference=?,token=?,checkout=NULL WHERE key=?').run('captured',v.transactionId,v.transactionToken||null,row.key)
+ growPay.approve({...v.raw,processId:row.processId,processToken:row.processToken}).catch(()=>console.warn('Grow approval requires reconciliation'))
  return {status:200,body:{ok:true}}
+ })
 }
 // Staff accounts: a contractor's dispatchers and a restaurant's cashiers act on behalf of the owner (principal),
 // limited to an explicit list of actions. Every change they make is logged in staff_log.
@@ -50,19 +61,52 @@ CREATE INDEX IF NOT EXISTS staff_principal ON staff(principal);
 CREATE TABLE IF NOT EXISTS staff_invites(code TEXT PRIMARY KEY, principal TEXT NOT NULL, role TEXT NOT NULL, expires INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS staff_log(at INTEGER, staff TEXT, principal TEXT, action TEXT, target TEXT);
 CREATE TABLE IF NOT EXISTS signups(uid TEXT PRIMARY KEY, at INTEGER, data TEXT);
+CREATE TABLE IF NOT EXISTS leads(id INTEGER PRIMARY KEY, at INTEGER, data TEXT);
+CREATE TABLE IF NOT EXISTS lead_status(lead INTEGER PRIMARY KEY, state TEXT NOT NULL, revision INTEGER NOT NULL, actor TEXT NOT NULL, at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS lead_history(lead INTEGER, state TEXT, actor TEXT, at INTEGER);
+CREATE TABLE IF NOT EXISTS manager_invites(digest TEXT PRIMARY KEY, lead INTEGER, email TEXT NOT NULL, company TEXT NOT NULL, issuer TEXT NOT NULL, expires INTEGER NOT NULL, used TEXT, revoked INTEGER);
+CREATE INDEX IF NOT EXISTS manager_invite_lead ON manager_invites(lead);
 CREATE TABLE IF NOT EXISTS consents(uid TEXT, at INTEGER, version TEXT, documents TEXT)`)
-const LEGAL_VERSION='2026-12-16-draft-2'
+function leadStatus(id,state,actor){
+ const now=Date.now()
+ db.prepare('INSERT INTO lead_status VALUES(?,?,1,?,?) ON CONFLICT(lead) DO UPDATE SET state=excluded.state,revision=revision+1,actor=excluded.actor,at=excluded.at').run(id,state,actor,now)
+ db.prepare('INSERT INTO lead_history VALUES(?,?,?,?)').run(id,state,actor,now)
+}
+const LEGAL_VERSION='2026-12-17-draft-4'
 const consent=(uid,docs)=>db.prepare('INSERT INTO consents VALUES(?,?,?,?)').run(uid,Date.now(),LEGAL_VERSION,docs)
+// A scoped role is stored as one value so older releases deny it on rollback.
+const inviteHandle=digest=>crypto.createHash('sha256').update('manage:'+digest).digest('hex')
+function staffScope(row){
+ if(!row?.role?.startsWith('zone:'))return row
+ const [id,name]=JSON.parse(row.role.slice(5))
+ return {...row,role:'zoneDispatcher',zone:{id,name}}
+}
 const STAFF={
+ zoneDispatcher:{of:'manager',allow:['board','assign','release']},
  dispatcher:{of:'manager',allow:['board','chat','trackLink','mapSnapshot','quote','confirm','cancel','assign','auto','release','resolve','schedule','support','claim','workload','proof']},
  cashier:{of:'business',allow:['board','chat','trackLink','mapSnapshot','quote','confirm','cancel','rate','support','kitchenStep','storeStatus','proof']}
 }
 const profileOf=uid=>JSON.parse(db.prepare("SELECT v FROM docs WHERE c='fleetProfiles' AND k=?").get(uid)?.v||'null')
-const posHub=require('./pos.cjs')({store,geocode:appleServer?q=>appleServer.geocode(q):null})
+const posHub=require('./pos.cjs')({store,geocode:appleServer?q=>appleServer.geocode(q):null,
+ callbackOrigins:pilot?(process.env.DAKKA_POS_CALLBACK_ORIGINS||'').split(','):[],
+ testCallback:!pilot&&process.env.DAKKA_LOOPBACK_TEST==='1'})
+let telegramHook
+if(pilot&&process.env.DAKKA_TELEGRAM_ENABLED==='1'){
+ try{
+  const file=path.join(process.env.DAKKA_SECRETS_DIR||path.join(__dirname,'secrets'),'telegram.json')
+  const {secret,bindings}=JSON.parse(fs.readFileSync(file,'utf8'))
+  telegramHook=require('./telegram.cjs')({db,pos:posHub,secret,bindings})
+ }catch{console.warn('Telegram disabled due to invalid configuration')}
+}
 // Tracking links are signed; the secret persists in pilot mode so links survive restarts.
 const secretFile=path.join(dataDir,'link-secret')
 const linkSecret=pilot?(fs.existsSync(secretFile)?fs.readFileSync(secretFile,'utf8'):(fs.writeFileSync(secretFile,crypto.randomBytes(32).toString('hex')),fs.readFileSync(secretFile,'utf8'))):crypto.randomBytes(32).toString('hex')
-const trackSig=id=>crypto.createHmac('sha256',linkSecret).update('track:'+id).digest('base64url').slice(0,22)
+const {deliveryDeadline}=require('../functions/operations.js')
+const trackingVersion=db.prepare("SELECT json_extract(v,'$.version') version FROM docs WHERE c='dispatchTracking' AND k=?")
+function trackSig(id){
+ const version=trackingVersion.get(id)?.version
+ return crypto.createHmac('sha256',linkSecret).update('track:'+id+(version?':'+version:'')).digest('base64url').slice(0,22)
+}
 // Login throttling: 8 attempts / 10 minutes per address+email.
 const attempts=new Map()
 function throttled(key){
@@ -124,14 +168,33 @@ async function handler(req,res){
     if(!appleConfig)return send({configured:false})
     return send({token:apple.mapkitToken(appleConfig,origin)})
    }
+   // Public menu item images (only images referenced by a published menu are shown on the ordering page).
+   if(/^menu-img\/[0-9a-f]{24}$/.test(name)){
+    const row=db.prepare(`SELECT i.v FROM docs i
+      JOIN docs m ON m.c='pickupMenus' AND json_extract(m.v,'$.owner')=json_extract(i.v,'$.owner')
+      JOIN docs b ON b.c='dispatchBranches' AND b.k=json_extract(m.v,'$.branch')
+      WHERE i.c='menuImages' AND i.k=? AND json_extract(m.v,'$.published')=1
+      AND coalesce(json_extract(m.v,'$.hidden'),0)=0
+      AND json_extract(b.v,'$.active')=1 AND json_extract(b.v,'$.owner')=json_extract(i.v,'$.owner')
+      AND NOT EXISTS (SELECT 1 FROM docs WHERE c IN ('blocked','pending') AND k=json_extract(i.v,'$.owner'))
+      AND EXISTS (SELECT 1 FROM json_each(m.v,'$.items') WHERE json_extract(value,'$.img')=i.k)
+      LIMIT 1`).get(name.slice(9))
+    if(!row)return send({},404)
+    const img=Buffer.from(JSON.parse(row.v).image.split(',')[1],'base64')
+    res.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin','Content-Length':img.length})
+    return res.end(img)
+   }
    if(name==='track-data'){
-    const [id,sig]=String(new URLSearchParams(query).get('t')||'').split('.')
-    if(!/^[\w-]{8,64}$/.test(id||'')||typeof sig!=='string'||sig.length!==22||!crypto.timingSafeEqual(Buffer.from(sig),Buffer.from(trackSig(id))))return send({},404)
+    // Current clients keep the link out of the request URL. Legacy clients can still use t.
+    const link=req.headers['x-dakka-track']??new URLSearchParams(query).get('t')
+    const match=/^([\w-]{8,64})\.([\w-]{22})$/.exec(link||'')
+    if(!match||!crypto.timingSafeEqual(Buffer.from(match[2]),Buffer.from(trackSig(match[1]))))return send({},404)
+    const id=match[1]
     const o=JSON.parse(db.prepare("SELECT v FROM docs WHERE c='dispatchOrders' AND k=?").get(id)?.v||'null')
     if(!o)return send({},404)
     // Only what a recipient needs: no names, phone numbers, PIN, prices or courier identity.
     const live=o.status==='picked'&&o.courier?JSON.parse(db.prepare("SELECT v FROM docs WHERE c='fleetProfiles' AND k=?").get(o.courier)?.v||'null'):null
-    return send({status:o.status,created:o.created,picked:o.picked||null,delivered:o.delivered||null,eta:o.eta,
+    return send({status:o.status,created:o.created,picked:o.picked||null,delivered:o.delivered||null,eta:o.eta,deliverBy:deliveryDeadline(o),serverTime:Date.now(),
      scheduledFor:o.scheduledFor||null,courier:live?.location&&Date.now()-live.seen<300000?live.location:null})
    }
    if(!/^[a-zA-Z0-9_.-]+$/.test(name)||!fs.existsSync(path.join(localDir,name))||!fs.statSync(path.join(localDir,name)).isFile())return send({},404)
@@ -139,6 +202,11 @@ async function handler(req,res){
   }
   // POS / ordering-channel webhooks: authenticated by per-connection HMAC signature, not by session.
   const posRoute=/^\/pos\/(pos_[0-9a-f]{24})$/.exec(req.url)
+  if(req.method==='POST'&&req.url==='/telegram/orders'){
+   if(!telegramHook)return send({},404)
+   const r=await telegramHook(req.headers['x-telegram-bot-api-secret-token'],await readBody(16000))
+   return send(r.body,r.status)
+  }
   if(req.method==='POST'&&posRoute){
    const r=await posHub.inbound(posRoute[1],await readBody(64000),req.headers)
    return send(r.body,r.status)
@@ -151,15 +219,15 @@ async function handler(req,res){
   const nativeGPS=pilot&&/^gps_[\w-]{43}$/.test(String(req.headers.authorization||''))&&!req.headers.origin
   if(req.method!=='POST'||req.url!=='/api'||req.headers.origin!==origin&&!nativeGPS)return send({},403)
   if(!pilot&&!desktop&&req.headers['x-room']!==room)return send({error:'scanAgain'},403)
-  // Delivery proof photos are the only large API bodies (compressed JPEG, under ~500 KB).
+  // Large API bodies: delivery proof photo/signature and menu item images (compressed, under ~500 KB).
   const big=req.headers['x-dakka-proof']==='1'
-  const d=JSON.parse(await readBody(big?720000:16000)),a=d.action
-  if(big&&a!=='deliver')return send({error:'Too large'},413)
+  const d=JSON.parse(await readBody(big?920000:16000)),a=d.action
+  if(big&&!['deliver','menuImage'].includes(a))return send({error:'Too large'},413)
   // New passwords (sign-up, change) are stored without leading/trailing spaces; login keeps the exact-then-trimmed check.
   if(a!=='login'&&typeof d.password==='string')d.password=d.password.trim()
-  if(pilot&&['viewMenu','pickupQuote','pickupOrder','pickupStatus'].includes(a)){
-   if(a==='pickupOrder'||a==='pickupQuote'&&d.coupon){
-    const limit=client+'|pickup'
+  if(pilot&&['viewMenu','pickupQuote','pickupOrder','pickupStatus','reportMenu'].includes(a)){
+   if(a==='reportMenu'||a==='pickupOrder'||a==='pickupQuote'&&d.coupon){
+    const limit=client+(a==='reportMenu'?'|menuReport':'|pickup')
     if(throttled(limit))return send({error:'Too many attempts'},429)
     attempts.get(limit).push(Date.now())
    }
@@ -188,6 +256,7 @@ async function handler(req,res){
    const ok=pilot?passwordMatches(d.password,account)
     :!!account&&d.password==='Dakka-Show-24'
    if(!ok){attempts.get(limit).push(Date.now());return send({error:'Login'},401)}
+   if(pilot&&db.prepare("SELECT 1 FROM staff s JOIN docs b ON b.c='blocked' AND b.k=s.principal WHERE s.uid=?").get(account.uid))return send({error:'Denied'},403)
    const token=sessions.issue(account)
    const previous=sessions.find(req.headers.authorization)
    if(token&&previous){sessions.revoke(previous.id);hub.remove(previous.id)}
@@ -237,9 +306,39 @@ async function handler(req,res){
    if(!/^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(email)||!passwordOK(d.password)||!name||name.length>90)return send({error:'Invalid text'},400)
    if(!/^[0-9a-f]{40}$/.test(String(d.code||'')))return send({error:'Invalid ID'},400)
    if(d.terms!==true)return send({error:'Accept terms'},400)
-   const staffInvite=db.prepare('SELECT * FROM staff_invites WHERE code=?').get(crypto.createHash('sha256').update(d.code).digest('hex'))
+   const digest=crypto.createHash('sha256').update(d.code).digest('hex')
+   const managerInvite=db.prepare('SELECT * FROM manager_invites WHERE digest=?').get(digest)
+   if(managerInvite){
+    const now=Date.now()
+    if(managerInvite.email!==email||managerInvite.expires<=now||managerInvite.revoked||managerInvite.used||
+      !db.prepare("SELECT 1 FROM accounts WHERE uid=? AND admin=1 AND NOT EXISTS(SELECT 1 FROM docs WHERE c='blocked' AND k=accounts.uid)").get(managerInvite.issuer))
+     return send({error:'Invite expired'},400)
+    if(d.fleetTerms!==true)return send({error:'Accept terms'},400)
+    if(db.prepare('SELECT 1 FROM accounts WHERE email=?').get(email))return send({error:'Email exists'},409)
+    const salt=crypto.randomUUID(),uid=crypto.randomUUID(),org=crypto.randomUUID()
+    db.exec('BEGIN IMMEDIATE')
+    try{
+     if(db.prepare('UPDATE manager_invites SET used=? WHERE digest=? AND used IS NULL AND revoked IS NULL AND expires>?').run(uid,digest,now).changes!==1)throw Error('Invite unavailable')
+     db.prepare('INSERT INTO accounts VALUES(?,?,?,?,0)').run(email,uid,salt,hashPassword(d.password,salt))
+     const doc=db.prepare('INSERT INTO docs(c,k,v) VALUES(?,?,?)')
+     doc.run('fleetOrgs',org,JSON.stringify({owner:uid,name:managerInvite.company,createdAt:now}))
+     doc.run('fleetProfiles',uid,JSON.stringify({name,role:'manager',org,available:false}))
+     consent(uid,'terms,privacy,fleet-terms')
+     leadStatus(managerInvite.lead,'onboarded',uid)
+     db.exec('COMMIT')
+    }catch(e){db.exec('ROLLBACK');throw e}
+    return send({token:sessions.issue({uid,salt})})
+   }
+   const staffInvite=db.prepare('SELECT * FROM staff_invites WHERE code=?').get(digest)
    if(staffInvite){
-    if(staffInvite.expires<Date.now())return send({error:'Invite expired'},400)
+    const principal=profileOf(staffInvite.principal),scope=staffScope(staffInvite)
+    if(staffInvite.expires<=Date.now()||!principal||principal.deleted||STAFF[scope.role]?.of!==principal.role||
+      db.prepare("SELECT 1 FROM docs WHERE c='blocked' AND k=?").get(staffInvite.principal))return send({error:'Invite expired'},400)
+    if(scope.zone){
+     const area=JSON.parse(db.prepare("SELECT v FROM docs WHERE c='dispatchZones' AND k=?").get(scope.zone.id)?.v||'null')
+     if(!area?.active||area.name!==scope.zone.name||area.org!==principal.org)return send({error:'Invite expired'},400)
+    }
+    if(db.prepare('SELECT COUNT(*) n FROM staff WHERE principal=?').get(staffInvite.principal).n>=25)return send({error:'Too many'},400)
     if(db.prepare('SELECT 1 FROM accounts WHERE email=?').get(email))return send({error:'Email exists'},409)
     const salt=crypto.randomUUID(),uid=crypto.randomUUID()
     db.exec('BEGIN')
@@ -280,29 +379,82 @@ async function handler(req,res){
   const hold=db.prepare("SELECT 1 FROM docs WHERE c='pending' AND k=?").get(user.uid)
   if(hold&&!['logout','password','deleteAccount'].includes(a)){
    if(a!=='board'&&a!=='changes')return send({error:'Pending approval'},403)
-   if(a==='changes')return setTimeout(()=>send({changed:true}),20000).unref() // re-check approval every 20 s, no busy loop
+   if(a==='changes')return hub.wait(user.id,d.since,res,send)
    const me=JSON.parse(db.prepare("SELECT v FROM docs WHERE c='fleetProfiles' AND k=?").get(user.uid)?.v||'null')
-   return send({pending:true,me:{name:me?.name,role:me?.role}})
+   const cursor=hub.attach(user.id,{uid:user.uid,me:{},orders:[],offers:[]})
+   return send({pending:true,me:{name:me?.name,role:me?.role},cursor})
   }
-  const staffRow=db.prepare('SELECT * FROM staff WHERE uid=?').get(user.uid)
+  const staffRow=staffScope(db.prepare('SELECT * FROM staff WHERE uid=?').get(user.uid))
+  if(a==='leadList'||a==='leadUpdate'){
+   if(!pilot||!user.admin||staffRow)return send({error:'Denied'},403)
+   const selectLead="SELECT l.id,l.at,l.data,coalesce(s.state,'new') state,coalesce(s.revision,0) revision FROM leads l LEFT JOIN lead_status s ON l.id=s.lead"
+   if(a==='leadList'){
+    const before=Number.isSafeInteger(d.before)&&d.before>0?d.before:Number.MAX_SAFE_INTEGER
+    const rows=db.prepare(selectLead+' WHERE l.id<? ORDER BY l.id DESC LIMIT 26').all(before)
+    return send({more:rows.length>25,leads:rows.slice(0,25).map(({data,...row})=>({...row,contact:JSON.parse(data)}))})
+   }
+   const row=Number.isSafeInteger(d.id)&&db.prepare(selectLead+' WHERE l.id=?').get(d.id)
+   if(!row||row.revision!==d.revision||row.state==='onboarded')return send({error:'Refresh quote'},409)
+   if(!['contacted','closed','new','invited'].includes(d.state))return send({error:'Invalid selection'},400)
+   const lead=JSON.parse(row.data),email=String(d.email||'').trim().toLowerCase(),company=String(d.company||'').trim()
+   const issue=d.state==='invited'
+   if(issue&&(lead.kind!=='fleet'||d.verified!==true||!company||company.length>80||!/^\S{1,64}@[^@\s]{1,190}\.[a-z]{2,}$/i.test(email)||email.split('@').length!==2))
+    return send({error:'Invalid text'},400)
+   if(issue&&db.prepare('SELECT 1 FROM accounts WHERE email=?').get(email))return send({error:'Email exists'},409)
+   const code=issue?crypto.randomBytes(20).toString('hex'):null,now=Date.now()
+   db.exec('BEGIN IMMEDIATE')
+   try{
+    db.prepare('UPDATE manager_invites SET revoked=? WHERE lead=? AND used IS NULL AND revoked IS NULL').run(now,row.id)
+    if(issue)db.prepare('INSERT INTO manager_invites(digest,lead,email,company,issuer,expires) VALUES(?,?,?,?,?,?)')
+     .run(crypto.createHash('sha256').update(code).digest('hex'),row.id,email,company,user.uid,now+86400000)
+    leadStatus(row.id,d.state,user.uid)
+    db.exec('COMMIT')
+   }catch(e){db.exec('ROLLBACK');throw e}
+   return send({ok:true,code})
+  }
   if(staffRow&&!['logout','password','changes','deleteAccount'].includes(a)){
    const rule=STAFF[staffRow.role],principal=profileOf(staffRow.principal)
    const blockedPrincipal=db.prepare("SELECT 1 FROM docs WHERE c='blocked' AND k=?").get(staffRow.principal)
    if(!rule||principal?.role!==rule.of||blockedPrincipal||!rule.allow.includes(a))return send({error:'Denied'},403)
    if(!['board','mapSnapshot','trackLink'].includes(a))db.prepare('INSERT INTO staff_log VALUES(?,?,?,?,?)').run(Date.now(),user.uid,staffRow.principal,a,String(d.id||d.courier||'').slice(0,64))
-   user={...user,uid:staffRow.principal,staff:{uid:user.uid,role:staffRow.role,name:staffRow.name}}
+   user={...user,uid:staffRow.principal,staff:{uid:user.uid,role:staffRow.role,name:staffRow.name,zone:staffRow.zone}}
   }
-  if(!staffRow&&(a==='invite'&&['dispatcher','cashier'].includes(d.role)||a==='staffList'||a==='staffRemove')){
+  if(!staffRow&&pilot&&['inviteList','revokeInvite'].includes(a)){
+   const me=profileOf(user.uid)
+   if(!me||!['manager','business'].includes(me.role)||me.role==='manager'&&!me.org)return send({error:'Denied'},403)
+   const now=Date.now()
+   const open=db.prepare('SELECT code,role,expires FROM staff_invites WHERE principal=? AND expires>?').all(user.uid,now).map(staffScope)
+   if(me.role==='manager')open.push(...db.prepare("SELECT k code,json_extract(v,'$.role') role,json_extract(v,'$.expires') expires,1 fleet FROM docs WHERE c='fleetInvites' AND json_extract(v,'$.org')=? AND json_extract(v,'$.expires')>?").all(me.org,now))
+   // A management handle is distinct from both the credential and its stored digest.
+   const handle=row=>inviteHandle(row.code)
+   if(a==='inviteList')return send({invites:open.sort((x,y)=>y.expires-x.expires).map(row=>({id:handle(row),expires:row.expires,role:row.zone?'dispatcher':row.role,zone:row.zone?.name}))})
+   const row=open.find(x=>handle(x)===d.id)
+   if(!row)return send({error:'Invite expired'},409)
+   const changed=row.fleet?
+    db.prepare("UPDATE docs SET v=json_set(v,'$.expires',0,'$.revoked',?,'$.revokedBy',?) WHERE c='fleetInvites' AND k=? AND json_extract(v,'$.org')=? AND json_extract(v,'$.expires')>?").run(now,user.uid,row.code,me.org,now):
+    db.prepare('UPDATE staff_invites SET expires=0 WHERE code=? AND principal=? AND expires>?').run(row.code,user.uid,now)
+   if(!changed.changes)return send({error:'Invite expired'},409)
+   return send({ok:true})
+  }
+  if(!staffRow&&(a==='invite'&&['dispatcher','zoneDispatcher','cashier'].includes(d.role)||a==='staffList'||a==='staffRemove')){
    const me=profileOf(user.uid)
    if(!me||!['manager','business'].includes(me.role)||me.role==='manager'&&!me.org)return send({error:'Denied'},403)
    if(a==='invite'){
     if(STAFF[d.role].of!==me.role)return send({error:'Denied'},403)
     if(db.prepare('SELECT COUNT(*) n FROM staff WHERE principal=?').get(user.uid).n>=25)return send({error:'Too many'},400)
     const code=crypto.randomBytes(20).toString('hex')
-    db.prepare('INSERT INTO staff_invites VALUES(?,?,?,?)').run(crypto.createHash('sha256').update(code).digest('hex'),user.uid,d.role,Date.now()+86400000)
-    return send({code})
+    let role=d.role
+    if(role==='zoneDispatcher'){
+     const id=String(d.zoneId||'')
+     const z=JSON.parse(db.prepare("SELECT v FROM docs WHERE c='dispatchZones' AND k=?").get(id)?.v||'null')
+     if(!z?.active||z.org!==me.org)return send({error:'Denied'},403)
+     role='zone:'+JSON.stringify([id,z.name])
+    }
+    const digest=crypto.createHash('sha256').update(code).digest('hex')
+    db.prepare('INSERT INTO staff_invites VALUES(?,?,?,?)').run(digest,user.uid,role,Date.now()+86400000)
+    return send({code,handle:inviteHandle(digest)})
    }
-   if(a==='staffList')return send({staff:db.prepare('SELECT s.uid id,s.name,s.role,s.at,a.email,(SELECT MAX(at) FROM staff_log l WHERE l.staff=s.uid) last,(SELECT COUNT(*) FROM staff_log l WHERE l.staff=s.uid) actions FROM staff s JOIN accounts a ON a.uid=s.uid WHERE s.principal=? ORDER BY s.at').all(user.uid)})
+   if(a==='staffList')return send({staff:db.prepare('SELECT s.uid id,s.name,s.role,s.at,a.email,(SELECT MAX(at) FROM staff_log l WHERE l.staff=s.uid) last,(SELECT COUNT(*) FROM staff_log l WHERE l.staff=s.uid) actions FROM staff s JOIN accounts a ON a.uid=s.uid WHERE s.principal=? ORDER BY s.at').all(user.uid).map(staffScope)})
    const row=db.prepare('SELECT * FROM staff WHERE uid=? AND principal=?').get(String(d.id||''),user.uid)
    if(!row)return send({error:'Denied'},403)
    // Removing staff: revoke access immediately and lock the login; their action log is kept.
@@ -315,8 +467,9 @@ async function handler(req,res){
   if(a==='enableLocation'){
    if(!pilot||d.consent!==true)return send({error:'Denied'},403)
    const me=JSON.parse(db.prepare("SELECT v FROM docs WHERE c='fleetProfiles' AND k=?").get(user.uid)?.v||'null')
-   if(me?.role!=='courier'||!me.shift||me.shift!==d.shift)return send({error:'Denied'},403)
+   if(me?.role!=='courier'||!me.shift||me.gpsStopped||me.shift!==d.shift)return send({error:'Denied'},403)
    const locationToken=sessions.issueLocation(user,me.shift)
+   if(locationToken)consent(user.uid,'location,background-request')
    return locationToken?send({locationToken}):send({error:'Denied'},403)
   }
   if(!pilot){
@@ -376,17 +529,44 @@ async function handler(req,res){
   if(a==='payCard'){
    // Business pays a delivered, unpaid delivery by card on Grow's secure payment page.
    if(!growPay)return send({error:'Card payments not configured'},503)
-   const phone=String(d.phone||'').replace(/[^\d]/g,'')
-   if(!/^0\d{8,9}$/.test(phone))return send({error:'Invalid text'},400)
+   const phone=String(d.phone||'').replace(/[^\d]/g,'').replace(/^9725/,'05')
+   if(!growLib.israeliMobile(phone))return send({error:'Invalid text'},400)
    const {amount,key}=await run({...user,checkout:true},{action:'reservePayment',id:String(d.id||''),method:'card'})
    const me=JSON.parse(db.prepare("SELECT v FROM docs WHERE c='fleetProfiles' AND k=?").get(user.uid)?.v||'null')
    const id=String(d.id)
+   const page=await singlePayment(pendingPages,key,async()=>{
+   const prior=db.prepare('SELECT * FROM grow_payments WHERE key=?').get(key)
+   if(prior){
+    if(prior.orderId!==id||prior.amount!==amount||!prior.checkout||!['pending','unpaid'].includes(prior.state))return null
+    const saved=JSON.parse(prior.checkout)
+    return saved.sandbox===growPay.sandbox?saved:null
+   }
    const p=await growPay.createPayment({sum:amount,description:'Dakka delivery '+id.slice(0,8),fullName:me?.name||'Dakka',phone,key,orderId:id,
     successUrl:origin+'/#paid',cancelUrl:origin+'/',notifyUrl:origin+'/pay/grow/notify'})
-   db.prepare('INSERT OR REPLACE INTO grow_payments VALUES(?,?,?,?,?,?,?,?)').run(key,id,p.processId,p.processToken,amount,'pending',Date.now(),null)
-   return send({url:p.url,sandbox:growPay.sandbox})
+   const result={url:p.url,sandbox:growPay.sandbox}
+   db.prepare('INSERT INTO grow_payments(key,orderId,processId,processToken,amount,state,at,checkout) VALUES(?,?,?,?,?,?,?,?)').run(key,id,p.processId,p.processToken,amount,'pending',Date.now(),JSON.stringify(result))
+   return result
+   })
+   return page?send(page):send({error:'Payment requires review'},409)
+  }
+  if(a==='refundCard'){
+   // Contractor (or admin) refunds a delivery paid by card through Grow. Authorization and order state are checked
+   // by the business logic first; the row lock (captured → refunding) prevents a second refund of the same payment.
+   if(!growPay)return send({error:'Card payments not configured'},503)
+   const id=String(d.id||'')
+   await run(user,{action:'refundCheck',id})
+   const row=db.prepare("SELECT * FROM grow_payments WHERE orderId=? AND state='captured'").get(id)
+   if(!row?.token||db.prepare("UPDATE grow_payments SET state='refunding' WHERE key=? AND state='captured'").run(row.key).changes!==1)
+    return send({error:'Refund unavailable'},409)
+   let r
+   try{r=await growPay.refund({transactionId:row.reference,transactionToken:row.token,sum:row.amount})}
+   catch(e){db.prepare("UPDATE grow_payments SET state=? WHERE key=?").run(e.declined?'captured':'refund-review',row.key);console.warn('Grow refund unsuccessful');return send({error:'Refund failed'},502)}
+   db.prepare("UPDATE grow_payments SET state='refunded' WHERE key=?").run(row.key)
+   await run({uid:'grow',verified:true,provider:true},{action:'refunded',id,amount:row.amount,reference:'grow-refund:'+String(r?.transactionId||row.reference)})
+   return send({ok:true,amount:row.amount})
   }
   if(a==='trackLink'){
+   if(typeof d.id!=='string'||!/^[\w-]{8,64}$/.test(d.id))return send({error:'Denied'},403)
    const o=JSON.parse(db.prepare("SELECT v FROM docs WHERE c='dispatchOrders' AND k=?").get(String(d.id||''))?.v||'null')
    const me=JSON.parse(db.prepare("SELECT v FROM docs WHERE c='fleetProfiles' AND k=?").get(user.uid)?.v||'null')
    if(!o||!(o.owner===user.uid||me?.role==='manager'&&me.org&&me.org===o.org))return send({error:'Denied'},403)
@@ -394,17 +574,28 @@ async function handler(req,res){
   }
   const denied=pilot?['register','checkout','captured','reservePayment']:['register','device','removeDevice','gps','stopGPS','checkout','captured','reservePayment']
   if(denied.includes(a))return send({error:'Denied'},403)
-  const result=await run(user,d,undefined,a==='board'?b=>{b.cursor=hub.attach(user.id,b);b.staff=user.staff?{role:user.staff.role,name:user.staff.name}:null;b.capabilities={...(b.capabilities||{}),cardPay:!!growPay,push:notifier.channels.apns,androidPush:notifier.channels.fcm,webPush:true}}:undefined)
-  if(a==='block'&&d.enabled)for(const {id} of sessions.revokeUser(d.id))hub.remove(id)
+  if(pilot&&user.admin&&a==='block'&&d.enabled===false&&typeof d.id==='string'){
+   user.recheckSignup=!!db.prepare("SELECT 1 FROM signups s JOIN docs b ON b.c='blocked' AND b.k=s.uid WHERE s.uid=? AND NOT EXISTS(SELECT 1 FROM docs a WHERE a.c='dispatchAudit' AND json_extract(a.v,'$.target')=s.uid AND json_extract(a.v,'$.approved')=1)").get(d.id)
+  }
+  const result=await run(user,d,undefined,a==='board'?b=>{b.cursor=hub.attach(user.id,b);b.staff=user.staff?{role:user.staff.zone?'dispatcher':user.staff.role,name:user.staff.name,zone:user.staff.zone}:null;b.capabilities={...(b.capabilities||{}),shiftGPS:!!(pilot&&b.me?.role==='courier'&&!user.staff),cardPay:!!growPay,push:notifier.channels.apns,androidPush:notifier.channels.fcm,webPush:true}}:undefined)
+  if(pilot&&(a==='end'||a==='stopGPS'))sessions.stopLocation(user.uid)
+  if(a==='block'&&d.enabled){
+   for(const {id} of sessions.revokeUser(d.id))hub.remove(id)
+   db.prepare('UPDATE staff_invites SET expires=0 WHERE principal=? AND expires>0').run(d.id)
+   for(const {uid} of db.prepare('SELECT uid FROM staff WHERE principal=?').all(d.id)){
+    for(const {id} of sessions.revokeUser(uid))hub.remove(id)
+   }
+  }
   if(a==='admin'&&result){
    // Self sign-ups waiting for approval, with the contact details the admin needs to vet them.
    db.exec('CREATE TABLE IF NOT EXISTS signups(uid TEXT PRIMARY KEY, at INTEGER, data TEXT)')
-   result.signups=db.prepare("SELECT s.uid,s.at,s.data FROM signups s JOIN docs b ON b.c='pending' AND b.k=s.uid ORDER BY s.at").all().map(r=>({id:r.uid,at:r.at,...JSON.parse(r.data)}))
+   result.signups=db.prepare("SELECT s.uid,s.at,s.data FROM signups s JOIN docs b ON b.c='pending' AND b.k=s.uid WHERE NOT EXISTS(SELECT 1 FROM docs x WHERE x.c='blocked' AND x.k=s.uid) ORDER BY s.at").all().map(r=>({id:r.uid,at:r.at,...JSON.parse(r.data)}))
    // System health for the platform admin (written by deploy/monitor.sh every 5 minutes on the server).
    let monitor=null;try{monitor=JSON.parse(fs.readFileSync(path.join(dataDir,'monitor.json'),'utf8'))}catch{}
    result.system={monitor,uptime:Math.round(process.uptime()),rss:Math.round(process.memoryUsage().rss/1048576),
     db:Math.round((fs.statSync(path.join(dataDir,'dakka.sqlite'),{throwIfNoEntry:false})?.size||0)/1048576),release:path.basename(fs.realpathSync(path.resolve(__dirname,'..')))}
   }
+  if(pilot&&a==='invite'&&result?.code)result.handle=inviteHandle(crypto.createHash('sha256').update(result.code).digest('hex'))
   send(result)
  }catch(e){send({error:e instanceof Invalid?e.message:e.status===413?'Too large':'Request failed'},e.status||400)}
 }
@@ -416,6 +607,9 @@ async function dispatchLoop(){
  }
  for(const {k,v} of db.prepare("SELECT k,v FROM docs WHERE c='dispatchOrders' AND json_extract(v,'$.status') IN ('open','assigned')").all()){
   const order=JSON.parse(v)
+  if(order.channel==='market'&&((order.status==='open'&&order.offerUntil<=Date.now())||
+     (order.status==='assigned'&&order.fleet&&!order.accepted&&order.replyBy<=Date.now())))
+   try{await run(scheduler,{action:'retryMarket',id:k})}catch(e){console.warn('Market release',e.name)}
   if(order.auto&&!order.accepted&&!order.hold)try{await run(scheduler,{action:'retryFleet',id:k})}catch(e){console.warn('Dispatch',k,e.message)}
  }
 }

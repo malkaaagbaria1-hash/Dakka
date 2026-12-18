@@ -41,14 +41,16 @@ function mapPayload(m,b){
  for(const k of ['externalId','total','totalAgorot'])if(out[k]!=null&&typeof out[k]!=='object')out[k]=k==='externalId'?String(out[k]):out[k]
  return out
 }
-function pos({store,geocode=null,fetchImpl=fetch,log=console.warn}){
+function pos({store,geocode=null,fetchImpl=fetch,log=console.warn,callbackOrigins=[],testCallback=false}){
  const {db,run}=store
  db.exec(`CREATE TABLE IF NOT EXISTS pos_connections(id TEXT PRIMARY KEY,owner TEXT NOT NULL,provider TEXT NOT NULL,name TEXT NOT NULL,
    branch TEXT,zone TEXT,callback TEXT,secret TEXT NOT NULL,active INTEGER NOT NULL DEFAULT 1,created INTEGER,lastSeen INTEGER);
   CREATE TABLE IF NOT EXISTS pos_events(id INTEGER PRIMARY KEY AUTOINCREMENT,connection TEXT,owner TEXT,at INTEGER,kind TEXT,ok INTEGER,externalId TEXT,message TEXT);
   CREATE INDEX IF NOT EXISTS pos_events_owner ON pos_events(owner,at);
   CREATE TABLE IF NOT EXISTS pos_orders(orderId TEXT PRIMARY KEY,connection TEXT NOT NULL,externalId TEXT NOT NULL,status TEXT,UNIQUE(connection,externalId));
-  CREATE TABLE IF NOT EXISTS pos_outbox(id INTEGER PRIMARY KEY AUTOINCREMENT,connection TEXT,orderId TEXT,body TEXT,attempts INTEGER DEFAULT 0,next INTEGER,done INTEGER DEFAULT 0)`)
+  CREATE TABLE IF NOT EXISTS pos_outbox(id INTEGER PRIMARY KEY AUTOINCREMENT,connection TEXT,orderId TEXT,body TEXT,attempts INTEGER DEFAULT 0,next INTEGER,done INTEGER DEFAULT 0);
+  CREATE INDEX IF NOT EXISTS pos_pending_order ON pos_outbox(connection,orderId,id) WHERE done=0;
+  CREATE INDEX IF NOT EXISTS pos_pending_due ON pos_outbox(next,id) WHERE done=0`)
  for(const col of ['mapping TEXT','maxPrice INTEGER'])try{db.exec('ALTER TABLE pos_connections ADD COLUMN '+col)}catch{}
  const q={
   conn:db.prepare('SELECT * FROM pos_connections WHERE id=?'),
@@ -66,7 +68,11 @@ function pos({store,geocode=null,fetchImpl=fetch,log=console.warn}){
   link:db.prepare('INSERT OR IGNORE INTO pos_orders VALUES(?,?,?,?)'),
   setStatus:db.prepare('UPDATE pos_orders SET status=? WHERE orderId=?'),
   enqueue:db.prepare('INSERT INTO pos_outbox(connection,orderId,body,next) VALUES(?,?,?,?)'),
-  due:db.prepare('SELECT * FROM pos_outbox WHERE done=0 AND next<=? ORDER BY id LIMIT 20'),
+  // A retried event cannot overtake the previous status for the same delivery.
+  due:db.prepare(`SELECT o.* FROM pos_outbox o WHERE o.done=0 AND o.next<=?
+    AND NOT EXISTS (SELECT 1 FROM pos_outbox prior WHERE prior.done=0 AND prior.connection=o.connection AND prior.orderId=o.orderId AND prior.id<o.id)
+    ORDER BY o.next,o.id LIMIT 20`),
+  restricted:db.prepare("SELECT 1 FROM docs WHERE k=? AND c IN ('blocked','pending')"),
   retry:db.prepare('UPDATE pos_outbox SET attempts=?,next=?,done=? WHERE id=?'),
   profile:db.prepare("SELECT v FROM docs WHERE c='fleetProfiles' AND k=?"),
   branch:db.prepare("SELECT v FROM docs WHERE c='dispatchBranches' AND k=?"),
@@ -82,8 +88,17 @@ function pos({store,geocode=null,fetchImpl=fetch,log=console.warn}){
   return crypto.timingSafeEqual(want,Buffer.from(m[2],'hex'))
  }
  const profile=uid=>JSON.parse(q.profile.get(uid)?.v||'null')
+ const enabled=c=>c.active&&!q.restricted.get(c.owner)&&profile(c.owner)?.role==='business'
  const text=(x,n)=>typeof x==='string'&&x.trim()?x.trim().slice(0,n):''
- const isCallback=u=>!u||/^https:\/\/[^\s]{4,300}$/.test(u)||/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(u)
+ const origins=new Set(callbackOrigins.map(s=>s.trim()).filter(Boolean))
+ function isCallback(value){
+  if(!value)return true
+  if(testCallback&&value==='http://127.0.0.1:4312/cb')return true
+  try{
+   const u=new URL(value)
+   return u.protocol==='https:'&&!u.username&&!u.password&&!u.hash&&origins.has(u.origin)
+  }catch{return false}
+ }
 
  // ---- Management (called for an authenticated restaurant user) ----
  function owned(user,id){const c=q.conn.get(String(id||''));if(!c||c.owner!==user.uid)throw Error('Denied');return c}
@@ -99,7 +114,7 @@ function pos({store,geocode=null,fetchImpl=fetch,log=console.warn}){
   const maxPrice=p.org?null:Number.isSafeInteger(Number(d.maxPrice))&&d.maxPrice>=500&&d.maxPrice<=50000?Number(d.maxPrice):5000
   const mapping=d.provider==='mapped'||d.mapping?cleanMapping(d.mapping):null
   const name=text(d.name,60)||'POS',zone=text(d.zone,45).toLowerCase(),callback=text(d.callback,300)
-  if(!isCallback(callback))throw Error('Callback must be https://')
+  if(!isCallback(callback))throw Error('Use an approved HTTPS callback origin')
   const branch=text(d.branch,128)||null
   if(!branch)throw Error('Choose a branch')
   if(JSON.parse(q.branch.get(branch)?.v||'null')?.owner!==user.uid)throw Error('Denied')
@@ -131,9 +146,10 @@ function pos({store,geocode=null,fetchImpl=fetch,log=console.warn}){
   throw Error(info.note||'Provider adapter not available')
  }
  async function intake(c,payload){
-  if(!c.active)throw Object.assign(Error('Connection disabled'),{status:409})
+  if(!enabled(c))throw Object.assign(Error('Connection disabled'),{status:409})
   const o=adapt(c,payload)
-  const externalId=text(o.externalId,120)
+  const externalId=text(o.externalId,121)
+  if(externalId.length>120)throw Object.assign(Error('externalId too long'),{status:422})
   if(!externalId)throw Object.assign(Error('externalId required'),{status:422})
   const prior=q.byExternal.get(c.id,externalId)
   if(prior){event(c,'order',true,externalId,'duplicate ignored');return {status:200,body:{id:prior.orderId,duplicate:true}}}
@@ -173,20 +189,26 @@ function pos({store,geocode=null,fetchImpl=fetch,log=console.warn}){
   const c=q.conn.get(String(id||''))
   if(!c)return {status:404,body:{error:'Unknown connection'}}
   if(!verify(c.secret,raw,headers['x-dakka-signature'])){event(c,'auth',false,null,'bad signature');return {status:401,body:{error:'Bad signature'}}}
+  if(!enabled(c))return {status:409,body:{error:'Connection disabled'}}
+  if(!PROVIDERS[c.provider]?.live&&c.provider!=='simulator')return {status:409,body:{error:'Provider approval required'}}
   let payload
   try{payload=JSON.parse(raw)}catch{event(c,'order',false,null,'invalid JSON');return {status:400,body:{error:'Invalid JSON'}}}
-  if(c.provider==='mapped'&&payload&&typeof payload==='object'){const mp=mapPayload(JSON.parse(c.mapping||'{}'),payload);if(mp.type==='cancel')payload={type:'cancel',externalId:mp.externalId}}
+  if(!payload||typeof payload!=='object'||Array.isArray(payload))return {status:422,body:{error:'Order object required'}}
+  if(c.provider==='mapped'){const mp=mapPayload(JSON.parse(c.mapping||'{}'),payload);if(mp.type==='cancel')payload={type:'cancel',externalId:mp.externalId}}
   // Same endpoint, other operations: {"type":"cancel"|"status","externalId":"..."}
   if(payload?.type==='cancel'||payload?.type==='status'){
+   const id=text(payload.externalId,121)
+   if(!id||id.length>120)return {status:422,body:{error:'Invalid externalId'}}
    const link=q.byExternal.get(c.id,text(payload.externalId,120))
    if(!link){event(c,payload.type,false,payload.externalId,'unknown order');return {status:404,body:{error:'Unknown order'}}}
    if(payload.type==='status'){const o=JSON.parse(orderDoc.get(link.orderId)?.v||'null');return {status:200,body:{id:link.orderId,status:STATUS[o?.status]||'unknown',eta:o?.eta??null}}}
+   if(link.status==='cancelled')return {status:200,body:{id:link.orderId,status:'cancelled',duplicate:true}}
    try{await run({uid:c.owner,verified:true},{action:'cancel',id:link.orderId});event(c,'cancel',true,payload.externalId,'cancelled');return {status:200,body:{id:link.orderId,status:'cancelled'}}}
    catch(e){event(c,'cancel',false,payload.externalId,e.message==='Denied'?'too late to cancel (courier already on it)':e.message);return {status:409,body:{error:'Cannot cancel at this stage'}}}
   }
   try{return await intake(c,payload)}
   catch(e){
-   event(c,'order',false,payload?.externalId,e.message)
+   event(c,'order',false,text(payload?.externalId,120),e.message)
    return {status:e.status||422,body:{error:e.message}}
   }
  }
@@ -199,7 +221,8 @@ function pos({store,geocode=null,fetchImpl=fetch,log=console.warn}){
   if(!c.callback){event(c,'test',true,null,'inbound ready · no callback URL');return {ok:true,inboundOnly:true}}
   const body=JSON.stringify({type:'ping',connection:c.id,at:Date.now()})
   try{
-   const r=await fetchImpl(c.callback,{method:'POST',headers:{'Content-Type':'application/json','X-Dakka-Signature':signature(c.secret,body)},body,signal:AbortSignal.timeout(8000)})
+   if(!isCallback(c.callback))throw Error('Unapproved callback origin')
+   const r=await fetchImpl(c.callback,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json','X-Dakka-Signature':signature(c.secret,body)},body,signal:AbortSignal.timeout(8000)})
    event(c,'test',r.ok,null,'callback HTTP '+r.status);return {ok:r.ok,status:r.status}
   }catch(e){event(c,'test',false,null,'callback unreachable: '+e.message);return {ok:false,message:e.message}}
  }
@@ -235,9 +258,15 @@ function pos({store,geocode=null,fetchImpl=fetch,log=console.warn}){
    for(const row of q.due.all(Date.now())){
     const c=q.conn.get(row.connection)
     if(!c?.callback){q.retry.run(row.attempts,0,1,row.id);continue}
+    if(!enabled(c)){q.retry.run(row.attempts,Date.now()+60000,0,row.id);continue}
+    if(!isCallback(c.callback)){
+     q.retry.run(row.attempts,Date.now()+3600000,0,row.id)
+     event(c,'status',false,null,'Waiting for callback origin approval')
+     continue
+    }
     const status=JSON.parse(row.body).status
     try{
-     const r=await fetchImpl(c.callback,{method:'POST',headers:{'Content-Type':'application/json','X-Dakka-Signature':signature(c.secret,row.body)},body:row.body,signal:AbortSignal.timeout(8000)})
+     const r=await fetchImpl(c.callback,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json','X-Dakka-Signature':signature(c.secret,row.body)},body:row.body,signal:AbortSignal.timeout(8000)})
      if(!r.ok)throw Error('HTTP '+r.status)
      q.retry.run(row.attempts+1,0,1,row.id);event(c,'status',true,null,'→ '+status)
     }catch(e){

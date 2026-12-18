@@ -3,7 +3,7 @@
 //   accounts-file = output of pilot-admin setup/add-manager (two managers). Never point this at production data.
 const assert=require('node:assert/strict'),crypto=require('node:crypto'),fs=require('node:fs')
 const base=process.argv[2],accounts=fs.readFileSync(process.argv[3],'utf8')
-assert(/^https:\/\/staging-/.test(base),'online tests run only against a staging host')
+assert(base==='https://staging-188-191-147-129.sslip.io','online tests run only against a staging host')
 const managers=[...accounts.matchAll(/manager\s+(\S+@\S+)\s+(\S+)/g)].map(m=>({email:m[1],password:m[2]}))
 assert(managers.length>=2,'need two managers in the accounts file')
 const ok=m=>console.log('PASS '+m),run=crypto.randomBytes(3).toString('hex')
@@ -11,10 +11,10 @@ const ok=m=>console.log('PASS '+m),run=crypto.randomBytes(3).toString('hex')
 function client(){
  let token=''
  const call=async(action,data={},expect)=>{
-  const r=await fetch(base+'/api',{method:'POST',headers:{Origin:base,'Content-Type':'application/json',Authorization:token},body:JSON.stringify({...data,action})})
+  const r=await fetch(base+'/api',{method:'POST',redirect:'error',headers:{Origin:base,'Content-Type':'application/json',Authorization:token},body:JSON.stringify({...data,action})})
   const j=await r.json().catch(()=>({}))
   if(j.token)token=j.token
-  if(expect!==undefined)assert.equal(r.status,expect,action+' '+JSON.stringify(j))
+  if(expect!==undefined)assert.equal(r.status,expect,action+' response status')
   else if(!r.ok)throw Object.assign(Error(action+': '+(j.error||r.status)),{status:r.status})
   return j
  }
@@ -47,14 +47,17 @@ function client(){
  await A.call('login',managers[0]);await B.call('login',managers[1])
  const biz=client(),drv=client()
  const {code:bc}=await A.call('invite',{role:'business'}),{code:dc}=await A.call('invite',{role:'courier'})
- await biz.call('signupInvite',{terms:true,code:bc,name:'Staging Kitchen '+run,email:'kitchen-'+run+'@staging.test',password:'Kitchen-'+run+'-2026'})
- await drv.call('signupInvite',{terms:true,code:dc,name:'Staging Courier '+run,email:'courier-'+run+'@staging.test',password:'Courier-'+run+'-2026'})
- await client().call('signupInvite',{terms:true,code:bc,name:'Reuse',email:'reuse-'+run+'@staging.test',password:'Reuse-'+run+'-2026'},400)
+ await biz.call('signupInvite',{terms:true,code:bc,name:'Staging Kitchen '+run,email:'kitchen-'+run+'@staging.test',password:require('node:crypto').randomBytes(24).toString('base64url')+'B7a'})
+ await drv.call('signupInvite',{terms:true,code:dc,name:'Staging Courier '+run,email:'courier-'+run+'@staging.test',password:require('node:crypto').randomBytes(24).toString('base64url')+'B7a'})
+ await client().call('signupInvite',{terms:true,code:bc,name:'Reuse',email:'reuse-'+run+'@staging.test',password:require('node:crypto').randomBytes(24).toString('base64url')+'B7a'},400)
  ok('Contractor invites a restaurant and a courier; invite links are single-use')
 
  // 4. Restaurant branch, courier shift with GPS
  await biz.call('branch',{name:'Kitchen '+run,address:'Ahuza 100, Ra’anana',from:[32.1802,34.8773],zone:'sharon',active:true})
- await A.call('zonePolicy',{name:'sharon',active:true,extra:0}).catch(()=>{})
+ // Re-runnable against the same staging contractor: update the existing zone instead of creating a duplicate.
+ const known=(await A.call('board')).zones?.find(z=>z.name==='sharon')
+ const {id:area}=await A.call('zonePolicy',{...(known?{id:known.id}:{}),zone:'sharon',center:[32.1802,34.8773],radiusM:8000,active:true,extra:0})
+ assert((await A.call('board')).zones.some(z=>z.id===area&&z.active))
  await drv.call('start',{zone:'sharon',vehicle:'scooter',location:[32.181,34.876],radius:15})
  const shift=(await drv.call('board')).me.shift
  await drv.call('gps',{shift,location:[32.1805,34.877]})
@@ -87,26 +90,36 @@ function client(){
  const t=url.split('#')[1]||url.split('t=')[1]
  await drv.call('ack',{id});await drv.call('arrive',{id});await drv.call('pick',{id})
  await drv.call('gps',{shift,location:[32.185,34.876]})
- const track=await (await fetch(base+'/track-data?t='+t)).json()
+ const follow=key=>fetch(base+'/track-data',{headers:{'X-Dakka-Track':key},redirect:'error'})
+ const track=await (await follow(t)).json()
  assert.equal(track.status,'picked');for(const k of ['pin','phone','price','courierName'])assert(!(k in track))
+ assert.equal(track.deliverBy,track.created+track.eta*60000)
+ await B.call('revokeTracking',{id},400)
+ await biz.call('revokeTracking',{id})
+ assert.equal((await follow(t)).status,404)
+ const current=(await biz.call('trackLink',{id})).url.split('#')[1]
+ assert.equal((await follow(current)).status,200)
+ ok('Tracking link rotated, prior access rejected, replacement valid and isolated from other contractors')
  const pin=(await biz.call('board')).orders.find(o=>o.id===id).pin
  assert.equal((await drv.call('deliver',{id,pin:'0000'==pin?'1111':'0000'})).wrong,true)
- await drv.call('deliver',{id,pin},400).catch(()=>{})
+ await drv.call('deliver',{id,pin},400)
  await drv.call('deliver',{id,pin,collected:true})
+ const complete=await (await follow(current)).json()
+ assert.equal(complete.courier,null);assert.equal(complete.status,'delivered')
  assert.equal((await biz.call('board')).orders.find(o=>o.id===id).status,'delivered')
  ok('Courier: accept → arrive → pickup → live position on customer tracking page (no PII) → delivery with PIN + cash confirmation (wrong PIN refused)')
 
  // 8. Performance: 30 parallel board reads
  const t1=Date.now();await Promise.all(Array.from({length:30},()=>A.call('board')));const per=(Date.now()-t1)
  ok(`Performance: 30 concurrent dashboard loads in ${per} ms`)
- await drv.call('end',{shift}).catch(()=>{})
+ await drv.call('end',{shift})
  // 9. Open market with self-signed-up independents, approval, chat, scheduled order (needs admin in the accounts file)
  const adm=/admin\s+(\S+@\S+)\s+(\S+)/.exec(accounts)
  if(adm){
   const R=client();await R.call('login',{email:adm[1],password:adm[2]})
   const ib=client(),ic=client(),z='online-'+run
-  await ib.call('signupPublic',{role:'business',name:'Owner '+run,business:'Indie Kitchen '+run,phone:'050-1234567',zone:z,email:'ib-'+run+'@staging.test',password:'Indie-'+run+'-2026',terms:true})
-  await ic.call('signupPublic',{role:'courier',name:'Indie Rider '+run,phone:'052-7654321',zone:z,vehicle:'scooter',email:'ic-'+run+'@staging.test',password:'Rider-'+run+'-2026',terms:true})
+  await ib.call('signupPublic',{role:'business',name:'Owner '+run,business:'Indie Kitchen '+run,phone:'050-1234567',zone:z,email:'ib-'+run+'@staging.test',password:require('node:crypto').randomBytes(24).toString('base64url')+'B7a',terms:true})
+  await ic.call('signupPublic',{role:'courier',name:'Indie Rider '+run,phone:'052-7654321',zone:z,vehicle:'scooter',email:'ic-'+run+'@staging.test',password:require('node:crypto').randomBytes(24).toString('base64url')+'B7a',terms:true})
   assert.equal((await ib.call('board')).pending,true)
   await ib.call('quote',{channel:'market',from:[32.18,34.87],to:[32.19,34.89],pickup:'a',dropoff:'b',zone:z,vehicle:'any',payment:'cash'},403)
   for(const s of (await R.call('admin')).signups.filter(s=>s.email.endsWith(run+'@staging.test')))await R.call('approve',{id:s.id})
@@ -131,7 +144,7 @@ function client(){
   assert.equal((await ib.call('board')).orders.find(o=>o.id===sid).status,'scheduled')
   assert(!(await ic.call('board')).offers.some(o=>o.id===sid))
   await ib.call('cancel',{id:sid})
-  await ic.call('end',{shift:icShift}).catch(()=>{})
+  await ic.call('end',{shift:icShift})
   ok('Scheduled order online: saved as scheduled, hidden from couriers, cancellable')
  }
  console.log('online checks passed')

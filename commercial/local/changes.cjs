@@ -18,8 +18,14 @@ function changes(store,timeout=20000){
  function attach(id,board){
   const {uid,me,orders}=board
   const names=new Set(['self:'+uid])
-  if(me.org)names.add('zones:'+me.org)
-  if(me.role==='manager')names.add('manager:'+me.org)
+  if(me.org)names.add('policy:'+me.org)
+  if(board.dispatchZone){
+   names.add('dispatch:'+JSON.stringify([me.org,board.dispatchZone.name]))
+   names.add('zoneId:'+board.dispatchZone.id)
+  }else if(me.org)names.add('zones:'+me.org)
+  if(me.role==='manager'&&!board.dispatchZone)names.add('manager:'+me.org)
+  if(me.role==='manager'&&board.marketJoined)names.add('market:open')
+  for(const offer of board.marketPool||[])names.add('order:'+offer.id)
   if(me.role==='courier'&&!me.org&&me.available&&me.shift)names.add('pool:'+me.zone)
   for(const o of [...orders,...board.receiving||[]]){
    if(['assigned','picked'].includes(o.status)){
@@ -52,15 +58,22 @@ function changes(store,timeout=20000){
    if(value)for(const s of topics.get(name+':'+value)||[])changed.add(s)
   }
   for(const {c,k,x} of writes){
-   if(c==='blocked')mark('self',k)
+   if(c==='blocked'||c==='pending')mark('self',k)
+   if(c==='fleetOrgs')mark('policy',k)
+   if(c==='dispatchZones')mark('zoneId',k)
    if(!x)continue
+   if(x.org&&x.zone&&(c==='fleetProfiles'||c==='dispatchOrders'&&x.channel==='fleet'))mark('dispatch',JSON.stringify([x.org,x.zone]))
    if(c==='fleetProfiles'){
     mark('self',k);mark('gps',k);mark('manager',x.org)
    }else if(c==='menuRequests'||c==='pickupOrders'||c==='pickupMenus'){
     mark('self',x.owner);mark('self',x.recipient)
    }else if(c==='dispatchOrders'){
     mark('order',k);mark('self',x.owner);mark('self',x.courier);mark('self',x.recipient)
-    mark('manager',x.org);mark('pool',x.pool)
+    mark('manager',x.org);mark('manager',x.fleet)
+    if(x.pool&&x.offerTo&&x.offerUntil>Date.now())mark('self',x.offerTo)
+    else if(x.pool){mark('pool',x.pool);mark('market','open')}
+   }else if(c==='payAdjustments'){
+    mark('self',x.courier);mark('manager',x.org)
    }else if(c==='dispatchMessages'){
     mark('order',x.order);mark('self',x.owner);mark('self',x.courier);mark('manager',x.org)
    }else if(c==='dispatchPlans'||c==='dispatchShifts'){

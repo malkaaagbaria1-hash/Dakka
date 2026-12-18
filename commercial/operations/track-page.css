@@ -1,4 +1,5 @@
 :root{--bg:#0B0B0B;--card:#15141f;--line:#2e2840;--lime:#A3FF12;--violet:#9270F0;--text:#f1eef8;--muted:#a59fb5}
+[hidden]{display:none!important}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 90% 0,#24164a 0,transparent 45%),var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Arial,sans-serif;min-height:100vh}
 header{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}header b{font-size:24px}header b span{color:var(--lime)}header small{display:block;color:#b7a8ef;font-size:12px}
 header button{margin-inline-start:auto;background:#1c1a2a;color:var(--text);border:1px solid #4b4360;border-radius:30px;padding:7px 14px}

@@ -62,6 +62,7 @@ async function unit(){
  const fake=async(url,opt)=>{calls.push({url,opt});return url.includes('oauth2')?new Response(JSON.stringify({access_token:'ya29.test',expires_in:3600})):new Response('{}')}
  const fcm=fcmClient({client_email:'svc@dakka-prod.iam.gserviceaccount.com',project_id:'dakka-prod',private_key:rsa.privateKey.export({type:'pkcs8',format:'pem'})},fake)
  await fcm.send('device-token',{title:'Dakka',body:'New delivery',orderId:'o2'})
+ assert(calls.every(c=>c.opt.redirect==='error'&&c.opt.signal instanceof AbortSignal))
  const assertion=new URLSearchParams(calls[0].opt.body).get('assertion').split('.')
  assert(crypto.verify('sha256',Buffer.from(assertion[0]+'.'+assertion[1]),rsa.publicKey,Buffer.from(assertion[2],'base64url')))
  assert.equal(calls[1].url,'https://fcm.googleapis.com/v1/projects/dakka-prod/messages:send')
@@ -86,6 +87,8 @@ async function endToEnd(){
    const b=browser();browsers[who]=b
    await c('pushSubscribe',{subscription:{endpoint:'http://127.0.0.1:4362/push/'+who,keys:b.keys},lang:'he'})
    await assert.rejects(c('pushSubscribe',{subscription:{endpoint:'http://10.0.0.5/x',keys:b.keys}}),e=>e.status===400)
+   for(const endpoint of ['https://unrelated.example/push','https://fcm.googleapis.com.invalid/test','https://127.0.0.1/push'])
+    await assert.rejects(c('pushSubscribe',{subscription:{endpoint,keys:b.keys}}),e=>e.status===400)
   }
   const key=await (await fetch(origin+'/push-key')).json();assert.match(key.publicKey,/^[\w-]{87}$/)
   const board=await biz('board')
@@ -102,4 +105,43 @@ async function endToEnd(){
   assert.equal((await (await fetch(origin+'/healthz')).json()).ok,true)
  }finally{child.kill();svc.close()}
 }
-;(async()=>{await unit();await endToEnd();console.log('notification checks passed')})().catch(e=>{console.error(e);process.exitCode=1})
+
+async function reassignment(){
+ const db=new (require('node:sqlite').DatabaseSync)(':memory:')
+ db.exec('CREATE TABLE docs(c TEXT,k TEXT,v TEXT)')
+ const endpoint='http://127.0.0.1:4362/push/shared'
+ let finish
+ const network=new Promise(resolve=>{finish=resolve})
+ const push=require('../local/notify.cjs').notify({store:{db,subscribe:()=>{}},allowLocal:true,secrets:path.join(__dirname,'no-config'),fetchImpl:()=>network})
+ const add=uid=>push.subscribe({uid},{subscription:{endpoint,keys:browser().keys}})
+ add('former')
+ const pending=push.send('former','chat','first')
+ add('new')
+ finish(new Response('',{status:410}))
+ await pending
+ assert.equal(push.status({uid:'former'}).subscriptions,0)
+ assert.equal(push.status({uid:'new'}).subscriptions,1)
+ db.close()
+ ok('Expired push response cannot remove a reassigned shared device')
+}
+async function exclusive(){
+ const db=new (require('node:sqlite').DatabaseSync)(':memory:')
+ db.exec('CREATE TABLE docs(c TEXT,k TEXT,v TEXT)')
+ const sent=[]
+ let write
+ const push=require('../local/notify.cjs').notify({store:{db,subscribe:f=>write=f},allowLocal:true,secrets:path.join(__dirname,'no-config'),fetchImpl:async url=>{sent.push(url.split('/').pop());return new Response('',{status:201})}})
+ for(const uid of ['first','second','outside','busy','staff','blocked','pending']){
+  if(['blocked','pending'].includes(uid))db.prepare('INSERT INTO docs VALUES(?,?,?)').run(uid,uid,'{}')
+  db.prepare('INSERT INTO docs VALUES(?,?,?)').run('fleetProfiles',uid,JSON.stringify({role:'courier',org:uid==='staff'?'company':null,available:uid!=='busy',zone:uid==='outside'?'other':'z'}))
+  push.subscribe({uid},{subscription:{endpoint:'http://127.0.0.1:4362/push/'+uid,keys:browser().keys}})
+ }
+ const event=x=>write([{c:'dispatchOrders',k:'one',x:{status:'open',channel:'market',pool:'z',...x}}])
+ const tick=()=>new Promise(r=>setTimeout(r,750))
+ event({offerTo:'first',offerUntil:Date.now()+60000});await tick()
+ assert.deepEqual(sent,['first'])
+ event({});event({});await tick()
+ assert.deepEqual(sent,['first','second'])
+ db.close()
+ ok('Exclusive market push then one pool release, excluding busy, fleet and out-of-zone couriers')
+}
+;(async()=>{await unit();await reassignment();await exclusive();await endToEnd();console.log('notification checks passed')})().catch(e=>{console.error(e);process.exitCode=1})

@@ -2,13 +2,13 @@
 // Creates its own restaurant + courier via invites from the "fleet-a" contractor, then measures under load.
 const assert=require('node:assert/strict'),fs=require('node:fs')
 const [base,file]=process.argv.slice(2)
-if(!/^https:\/\/staging-/.test(base||''))throw Error('Staging URL only')
+if(base!=='https://staging-188-191-147-129.sslip.io')throw Error('Staging URL only')
 const accounts=fs.readFileSync(file,'utf8'),run=Date.now().toString(36)
 const pct=(a,p)=>{const s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(s.length*p))]}
 function client(){
  let token=''
  const call=async(action,data={})=>{
-  const r=await fetch(base+'/api',{method:'POST',headers:{Origin:base,'Content-Type':'application/json',Authorization:token},body:JSON.stringify({...data,action})})
+  const r=await fetch(base+'/api',{method:'POST',redirect:'error',headers:{Origin:base,'Content-Type':'application/json',Authorization:token},body:JSON.stringify({...data,action})})
   const j=await r.json().catch(()=>({}));if(j.token)token=j.token
   if(!r.ok)throw Object.assign(Error(action+' '+r.status+' '+j.error),{status:r.status})
   return j
@@ -26,8 +26,10 @@ async function timed(n,conc,fn){
  const M=client();await M.call('login',{email,password})
  const {code:bc}=await M.call('invite',{role:'business'}),{code:cc}=await M.call('invite',{role:'courier'})
  const R=client(),C=client()
- await R.call('signupInvite',{terms:true,code:bc,name:'Load Kitchen '+run,email:'load-k-'+run+'@staging.test',password:'Load-'+run+'-2026'})
- await C.call('signupInvite',{terms:true,code:cc,name:'Load Rider '+run,email:'load-c-'+run+'@staging.test',password:'Load-'+run+'-2026r'})
+ await R.call('signupInvite',{terms:true,code:bc,name:'Load Kitchen '+run,email:'load-k-'+run+'@staging.test',password:require('node:crypto').randomBytes(24).toString('base64url')+'B7a'})
+ await C.call('signupInvite',{terms:true,code:cc,name:'Load Rider '+run,email:'load-c-'+run+'@staging.test',password:require('node:crypto').randomBytes(24).toString('base64url')+'B7a'})
+ const zone='load-'+run
+ await M.call('zonePolicy',{zone,center:[32.1802,34.8773],radiusM:8000,active:true,extra:0})
  await R.call('branch',{name:'Load '+run,address:'Ahuza 100, Ra’anana',from:[32.1802,34.8773],zone:'load-'+run,active:true})
  await C.call('start',{zone:'load-'+run,vehicle:'scooter',location:[32.181,34.876],radius:15})
  const shift=(await C.call('board')).me.shift
@@ -47,12 +49,12 @@ async function timed(n,conc,fn){
  // 4. GPS burst from the courier
  out.gps=await timed(200,20,k=>C.call('gps',{shift,location:[32.181+k*1e-5,34.876]}))
  // cleanup
- await timed(ids.length,8,k=>R.call('cancel',{id:ids[k]}))
- await C.call('end',{shift}).catch(()=>{})
+ out.cancel=await timed(ids.length,8,k=>R.call('cancel',{id:ids[k]}))
+ await C.call('end',{shift})
  const h=await (await fetch(base+'/healthz')).json()
  console.log(JSON.stringify(out,null,1))
  assert.equal(h.ok,true)
- for(const k of ['boards','orders','gps'])assert.equal(out[k].errors,0,k+' errors')
+ for(const k of ['boards','orders','gps','cancel'])assert.equal(out[k].errors,0,k+' errors')
  assert(out.liveSync.allWoken,'all live connections woken')
  assert(out.boards.p95<1500&&out.orders.p95<3000&&out.gps.p95<1500,'latency budget')
  console.log('load test passed')

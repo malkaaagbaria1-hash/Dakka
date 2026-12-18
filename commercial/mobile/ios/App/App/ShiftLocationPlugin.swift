@@ -2,6 +2,15 @@ import Foundation
 import Capacitor
 import CoreLocation
 
+private final class ShiftNetworkPolicy: NSObject, URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession, task: URLSessionTask,
+                    willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest,
+                    completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(nil)
+    }
+}
+
 /// Background courier location during a shift.
 /// The web app calls start({origin, token, shift, lang}) after the courier consents; the token is shift-scoped
 /// and can only post GPS for that shift (server: enableLocation / gps_ tokens). Stops on stop() or when the server
@@ -21,18 +30,35 @@ public class ShiftLocationPlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManager
     private var shift = ""
     private var lastSent = Date.distantPast
     private var pendingCall: CAPPluginCall?
+    private var inFlight: URLSessionDataTask?
+    private let transport: URLSession = {
+        let config = URLSessionConfiguration.ephemeral
+        config.httpShouldSetCookies = false
+        config.urlCache = nil
+        config.timeoutIntervalForRequest = 10
+        config.timeoutIntervalForResource = 14
+        return URLSession(configuration: config, delegate: ShiftNetworkPolicy(), delegateQueue: nil)
+    }()
+    deinit {
+        transport.invalidateAndCancel()
+    }
 
     public override func load() {
         manager.delegate = self
         manager.desiredAccuracy = kCLLocationAccuracyNearestTenMeters
-        manager.distanceFilter = 25
+        manager.distanceFilter = kCLDistanceFilterNone
         manager.activityType = .automotiveNavigation
         manager.pausesLocationUpdatesAutomatically = false
     }
 
     @objc func start(_ call: CAPPluginCall) {
+        #if targetEnvironment(simulator)
+        let allowed = ["https://staging-188-191-147-129.sslip.io"]
+        #else
+        let allowed = ["https://dakka.co.il", "https://188-191-147-129.sslip.io"]
+        #endif
         guard let origin = call.getString("origin"),
-              ["https://dakka.co.il", "https://188-191-147-129.sslip.io"].contains(origin),
+              allowed.contains(origin),
               let url = URL(string: origin + "/api"),
               let token = call.getString("token"), token.range(of: "^gps_[A-Za-z0-9_-]{43}$", options: .regularExpression) != nil,
               let shift = call.getString("shift"), shift.range(of: "^[A-Za-z0-9_-]{1,128}$", options: .regularExpression) != nil else {
@@ -40,6 +66,7 @@ public class ShiftLocationPlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManager
         }
         DispatchQueue.main.async {
             guard self.pendingCall == nil else { call.reject("locationPending"); return }
+            self.inFlight?.cancel()
             self.endpoint = url; self.token = token; self.shift = shift
             self.lastSent = .distantPast
             switch self.manager.authorizationStatus {
@@ -72,6 +99,8 @@ public class ShiftLocationPlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManager
 
     private func halt() {
         manager.stopUpdatingLocation()
+        inFlight?.cancel()
+        inFlight = nil
         endpoint = nil; token = ""; shift = ""
     }
 
@@ -89,20 +118,22 @@ public class ShiftLocationPlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManager
 
     public func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard let loc = locations.last, let url = endpoint, Date().timeIntervalSince(lastSent) >= 15,
-              loc.horizontalAccuracy >= 0, loc.horizontalAccuracy < 200 else { return }
+              loc.timestamp.timeIntervalSinceNow >= -60, loc.timestamp.timeIntervalSinceNow <= 10,
+              loc.horizontalAccuracy >= 0, loc.horizontalAccuracy <= 200 else { return }
         lastSent = Date()
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue(token, forHTTPHeaderField: "Authorization")
-        let body: [String: Any] = ["action": "gps", "shift": shift, "at": Int(Date().timeIntervalSince1970 * 1000),
+        let body: [String: Any] = ["action": "gps", "shift": shift, "at": Int(loc.timestamp.timeIntervalSince1970 * 1000),
                                    "location": [loc.coordinate.latitude, loc.coordinate.longitude]]
         req.httpBody = try? JSONSerialization.data(withJSONObject: body)
         let sentToken = token
-        URLSession.shared.dataTask(with: req) { [weak self] _, response, _ in
+        inFlight = transport.dataTask(with: req) { [weak self] _, response, _ in
             if let http = response as? HTTPURLResponse, http.statusCode == 401 || http.statusCode == 403 {
                 DispatchQueue.main.async { if self?.token == sentToken { self?.halt() } }
             }
-        }.resume()
+        }
+        inFlight?.resume()
     }
 }

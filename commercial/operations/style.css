@@ -145,6 +145,18 @@ body:not(:has(.portal)) #app>.row:first-child{background:linear-gradient(118deg,
 .devices{clip-path:polygon(0 0,100% 0,100% 58%,94% 100%,0 100%)}
 .quick .choice:nth-child(3){background:linear-gradient(145deg,#f2ebff,#e4d5ff);color:#32147b}
 .printsheet{display:none}
+@media print{
+ body:has(.kitchenSlip){background:white;color:black}
+ .printsheet[data-paper="58"]{width:48mm}
+ .printsheet[data-paper="80"]{width:72mm}
+ .printsheet[data-paper]{max-width:100%;padding:0;margin:0 auto}
+ .kitchenSlip{color:black;overflow-wrap:anywhere;white-space:normal;line-height:1.35}
+ .kitchenSlip+.kitchenSlip{break-before:page}
+ .kitchenSlip h2{font-size:1.2em;margin:0 0 2mm}
+ .kitchenSlip strong{display:block;padding:1mm 0;border-block:1px dashed black}
+ .kitchenSlip p{margin:1.5mm 0}
+ .printsheet[data-paper="58"] .kitchenSlip,.printsheet[data-paper="80"] .kitchenSlip{font: bold 10pt/1.4 Arial,sans-serif}
+}
 @media print{body:has(.printsheet)>:not(.printsheet){display:none!important}.printsheet{display:block}.printsheet p{break-inside:avoid}}
 header{padding-top:env(safe-area-inset-top)}
 :lang(ar) .wordmark strong,:lang(ar) .wordmark small,:lang(ar) .lead h1{letter-spacing:normal}

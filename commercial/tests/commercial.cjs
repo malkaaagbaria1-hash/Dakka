@@ -37,7 +37,7 @@ async function sampleChecks(){
  const received=[]
  let cbSecret=''
  const cb=http.createServer((req,res)=>{let b='';req.on('data',d=>b+=d);req.on('end',()=>{received.push({sig:req.headers['x-dakka-signature'],body:b});res.end('ok')})}).listen(4312)
- const {child}=await server(port)
+ const {child}=await server(port,[],{DAKKA_LOOPBACK_TEST:'1'})
  try{
   const biz=client(port),mgr=client(port),drv=client(port)
   await biz.call('login',{email:'business@example.test',password:'Dakka-Show-24'})
@@ -57,6 +57,7 @@ async function sampleChecks(){
 
   // Real webhook connection: signature, replay window, duplicates, validation.
   const branch=board.branches[0].id
+  await biz.call('posSave',{provider:'webhook',name:'Unapproved',branch,callback:'https://unapproved.example/hooks'},400)
   const conn=await biz.call('posSave',{provider:'webhook',name:'Front POS',branch,callback:'http://127.0.0.1:4312/cb'})
   assert.match(conn.secret,/^[0-9a-f]{64}$/);cbSecret=conn.secret
   const url=biz.origin+'/pos/'+conn.id
@@ -109,6 +110,16 @@ async function sampleChecks(){
   assert.equal((await fetch(biz.origin+'/track-data?t='+t2.slice(0,-1)+(t2.endsWith('A')?'B':'A'))).status,404)
   await assert.rejects(drv.call('trackLink',{id:created.id}),e=>e.status===403)
   assert.equal((await fetch(biz.origin+'/track.html')).status,200)
+  const trackStatus=async token=>(await fetch(biz.origin+'/track-data',{headers:{'X-Dakka-Track':token}})).status
+  assert.equal(await trackStatus(t2),200)
+  assert.equal(await trackStatus(t2+'.other'),404)
+  await drv.call('revokeTracking',{id:created.id},400)
+  await biz.call('revokeTracking',{id:created.id})
+  assert.equal(await trackStatus(t2),404)
+  assert.equal((await fetch(biz.origin+'/track-data?t='+t2)).status,404)
+  const replacement=(await biz.call('trackLink',{id:created.id})).url.split('#')[1]
+  assert.equal(await trackStatus(replacement),200)
+  ok('Tracking signatures rotate on request. Earlier header and URL links cease working')
   ok('Customer tracking link: signed, tamper-proof, no PIN/phone/price, issued only to sender or company')
   const mk=await (await fetch(biz.origin+'/mapkit-token',{headers:{Origin:biz.origin}})).json()
   assert(mk.configured===false||typeof mk.token==='string'&&mk.token.split('.').length===3,'mapkit-token shape')
@@ -159,17 +170,33 @@ async function pilotChecks(){
   ok('Pilot: invite links create restaurant/courier accounts; invites are single-use; weak passwords refused')
   // Restaurant branch + order; courier shift with real GPS from the phone session.
   await biz.call('branch',{name:'Kitchen · Center',address:'Ahuza 50, Ra’anana',from:[32.18,34.87],zone:'Sharon',active:true})
-  await a.call('zonePolicy',{name:'Sharon',active:true,extra:0}).catch(()=>{})
+  await a.call('zonePolicy',{zone:'Sharon',center:[32.18,34.87],radiusM:9000,active:true,extra:0})
   await drv.call('start',{zone:'Sharon',vehicle:'scooter',location:[32.181,34.871],radius:15})
   const shift=(await drv.call('board')).me.shift
   await drv.call('gps',{shift,location:[32.182,34.872]})
   ok('Pilot: courier phone session can send live GPS during a shift')
+  assert.equal((await drv.call('board')).capabilities.shiftGPS,true)
+  assert.equal((await biz.call('board')).capabilities.shiftGPS,false)
+  await drv.call('enableLocation',{shift,consent:false},403)
   const {locationToken}=await drv.call('enableLocation',{shift,consent:true})
   const native=(body,tok=locationToken)=>fetch(drv.origin+'/api',{method:'POST',headers:{'Content-Type':'application/json',Authorization:tok},body:JSON.stringify(body)})
   assert.equal((await native({action:'gps',shift,location:[32.183,34.873],at:Date.now()})).status,200)
   assert.equal((await native({action:'board',shift})).status,401)
   assert.equal((await native({action:'gps',shift:'other',location:[32.183,34.873],at:Date.now()})).status,401)
   await biz.call('enableLocation',{shift,consent:true},403)
+  await drv.call('stopGPS')
+  const update={action:'gps',shift,location:[32.183,34.873],at:Date.now()}
+  assert.equal((await native(update)).status,401)
+  await drv.call('enableLocation',{shift,consent:true},403)
+  await drv.call('gps',{location:update.location},400)
+  await drv.call('gps',{resume:true,location:update.location},400)
+  await drv.call('gps',{shift,resume:true,location:update.location})
+  await drv.call('pause')
+  const next=await drv.call('enableLocation',{shift,consent:true})
+  await drv.call('end',{shift})
+  assert.equal((await native(update,next.locationToken)).status,401)
+  await drv.call('start',{zone:'Sharon',vehicle:'scooter',location:update.location,radius:15})
+  ok('Stopping GPS and ending a shift revoke prior tokens. Resume requires an explicit current shift')
   ok('Pilot: native background GPS token posts location only, only for its own shift, only for couriers')
   const br=(await biz.call('board')).branches[0].id
   const q=await biz.call('quote',{channel:'fleet',branch:br,to:[32.19,34.89],dropoff:'HaPalmach 8',vehicle:'any',payment:'cash'})

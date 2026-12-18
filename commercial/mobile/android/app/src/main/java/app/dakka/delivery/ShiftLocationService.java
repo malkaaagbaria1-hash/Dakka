@@ -42,28 +42,40 @@ public class ShiftLocationService extends Service implements LocationListener {
             .setContentTitle(he ? "דקה · משמרת פעילה" : "Dakka · Shift active")
             .setContentText(he ? "המיקום משותף עם חברת המשלוחים עד סיום המשמרת" : "Location is shared with your delivery company until the shift ends")
             .setSmallIcon(android.R.drawable.ic_menu_mylocation).setOngoing(true).build();
-        if (Build.VERSION.SDK_INT >= 29) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
-        else startForeground(1, n);
-        manager = (LocationManager) getSystemService(LOCATION_SERVICE);
         try {
-            manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 10000, 25, this, Looper.getMainLooper());
-            manager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 15000, 50, this, Looper.getMainLooper());
-        } catch (SecurityException | IllegalArgumentException e) { stopSelf(); }
+            if (Build.VERSION.SDK_INT >= 29) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
+            else startForeground(1, n);
+            manager = (LocationManager) getSystemService(LOCATION_SERVICE);
+            if (p.getString("token", null) == null || manager == null) {
+                stopSelf(); return START_NOT_STICKY;
+            }
+            boolean listening = false;
+            for (String provider : new String[]{LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER}) {
+                if (!manager.getAllProviders().contains(provider)) continue;
+                manager.requestLocationUpdates(provider, 15000, 0, this, Looper.getMainLooper());
+                listening = true;
+            }
+            if (!listening) { clear(this); stopSelf(); return START_NOT_STICKY; }
+        } catch (SecurityException | IllegalArgumentException | IllegalStateException e) {
+            clear(this); stopSelf(); return START_NOT_STICKY;
+        }
         return START_STICKY;
     }
 
     @Override
     public void onLocationChanged(Location loc) {
         long now = System.currentTimeMillis();
-        if (now - lastSent < 15000 || loc.getAccuracy() > 200) return;
+        if (now - lastSent < 15000 || !loc.hasAccuracy()
+            || !ShiftRequest.freshFix(now, loc.getTime(), loc.getAccuracy())) return;
         lastSent = now;
         SharedPreferences p = getSharedPreferences(ShiftLocationPlugin.PREFS, MODE_PRIVATE);
         String endpoint = p.getString("endpoint", null), token = p.getString("token", null), shift = p.getString("shift", null);
         if (endpoint == null || token == null || shift == null) { stopSelf(); return; }
         String body = String.format(Locale.US, "{\"action\":\"gps\",\"shift\":\"%s\",\"at\":%d,\"location\":[%.6f,%.6f]}",
-            shift.replaceAll("[^\\w-]", ""), now, loc.getLatitude(), loc.getLongitude());
+            shift.replaceAll("[^\\w-]", ""), loc.getTime(), loc.getLatitude(), loc.getLongitude());
         new Thread(() -> {
             try {
+                if (!token.equals(p.getString("token", null))) return;
                 HttpURLConnection c = (HttpURLConnection) new URL(endpoint).openConnection();
                 c.setInstanceFollowRedirects(false);
                 c.setRequestMethod("POST"); c.setDoOutput(true); c.setConnectTimeout(10000); c.setReadTimeout(10000);

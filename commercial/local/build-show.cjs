@@ -51,7 +51,7 @@ async function connect(){
  }
 }
 `
-const js=transport+"\nwindow.dakkaAppleToken='';\n"+['lang','finance','tracking','fleet-map','apple','shop','pos','site','app'].map(name=>read('operations/'+name+'.js').replace(/^export /gm,'').replace(/^import .*$/gm,'')).join('\n')
+const js=transport+"\nwindow.dakkaAppleToken='';\n"+['lang','finance','tracking','fleet-map','apple','zones','crew','signature','shop','pos','site','app'].map(name=>read('operations/'+name+'.js').replace(/^export /gm,'').replace(/^import .*$/gm,'')).join('\n')
 const css=['style','presentation','tracking','fleet-map','shop','stage'].map(name=>read('operations/'+name+'.css')).join('\n')
 const html=read('operations/index.html').split('<script')[0].replace(/<link [^>]+>/g,'').replace('</head>',()=>'<style>'+css+'</style></head>')
 fs.writeFileSync('Dakka-Presentation.html',html+'<script type="module">'+js+'</script></body></html>')

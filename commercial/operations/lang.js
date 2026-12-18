@@ -15,6 +15,13 @@ closed|مغلقة|סגורה|Closed
 missed|لم تبدأ بالموعد|טרם התחילה|Late start
 overtime|تجاوز وقت النهاية|חריגה משעת סיום|Overdue checkout
 delays|متابعة التأخير|מעקב עיכובים|Delay watch
+deliveryLate|تأخر التوصيل|איחור במסירה|Delivery overdue
+replyLate|تأخر رد المندوب|חריגה מזמן התגובה|Courier reply overdue
+waitingDispatch|بانتظار التعيين|ממתין לשיבוץ|Awaiting assignment
+estimatedDelivery|موعد التسليم المتوقع|מסירה משוערת|Estimated delivery
+revokeTracking|إلغاء رابط التتبع|ביטול קישור מעקב|Revoke tracking link
+revokeTrackingConfirm|إيقاف جميع روابط التتبع السابقة لهذا الطلب؟|לבטל את כל קישורי המעקב הקודמים להזמנה זו?|Invalidate all previous tracking links for this order?
+trackingRevoked|تم إلغاء الرابط. يمكن إنشاء رابط جديد.|הקישור בוטל. אפשר ליצור קישור חדש.|Tracking link revoked. You can create a new one.
 replyBy|القبول قبل|אישור עד|Accept before
 expired|انتهت مهلة التكليف|זמן השיבוץ פג|Offer expired
 paymentReview|مطابقة المدفوعات المعلّقة|התאמת תשלומים ממתינים|Pending payment reconciliation
@@ -243,6 +250,11 @@ deliveryTime|وقت التسليم|זמן מסירה|Delivery time
 deliveryFees|رسوم التوصيل|דמי משלוח|Delivery fees
 planID|معرّف الوردية|מזהה משמרת|Shift ID
 closeTime|وقت الإغلاق|מועד סגירה|Closing time
+refundCard|Refund card payment|החזר תשלום בכרטיס|Refund card payment
+refunded|Refunded|הוחזר לכרטיס|Refunded to card
+refundConfirm|Refund to the card:|להחזיר לכרטיס את מלוא הסכום:|Refund the full amount to the card:
+Refund unavailable|Refund unavailable|לא ניתן להחזיר את התשלום הזה|This payment cannot be refunded
+Refund failed|Refund failed|ההחזר נכשל אצל חברת הסליקה. נסו שוב מאוחר יותר|The payment provider refused the refund. Try again later
 requestError|تعذّر إتمام الطلب|לא ניתן להשלים את הבקשה|Could not complete the request
 deleteAccount|حذف الحساب|מחיקת חשבון|Delete account
 deleteAccountText|حذف|מחיקת החשבון היא סופית: הכניסה תיחסם, הפרטים האישיים יימחקו וכל המכשירים ינותקו. רשומות הזמנות נשמרות ללא פרטים מזהים כנדרש בדין.|Deleting your account is final: sign-in is blocked, personal details are erased and all devices are signed out. Order records are kept without identifying details as required by law.
@@ -294,6 +306,11 @@ Invalid signature|Invalid signature|חתימה לא תקינה|Invalid signature
 Invalid amount|Invalid amount|סכום לא תקין|Invalid amount
 Invalid rule|Invalid rule|כלל לא תקין: צריך שעות שונות ותוספת|Invalid rule: different hours and a surcharge are needed
 signatureProof|Signature proof|חתימת מקבל חובה|Recipient signature required
+freeKm|Km included in base price|ק״מ כלולים במחיר הבסיס|Km included in base price
+maxPrice|Max price per delivery ₪ (0 = none)|מחיר מקסימלי למשלוח ₪ (0 = ללא)|Max price per delivery ₪ (0 = none)
+managerShifts|Shifts only as scheduled by the contractor|משמרות רק לפי שיבוץ הקבלן|Shifts only as scheduled by the contractor
+Scheduled shift required|A scheduled shift is required|אפשר לפתוח משמרת רק בזמן משמרת ששובצה ע״י הקבלן|You can start a shift only during a shift scheduled by the contractor
+Invalid stop order|Invalid stop order|סדר עצירות לא תקין: איסוף חייב לבוא לפני המסירה|Invalid stop order: pickup must come before drop-off
 Zone in use|A courier is on shift in this zone|יש שליח במשמרת באזור הזה. סיימו את המשמרת לפני המחיקה|A courier is on shift in this zone. End the shift before deleting
 Zone not assigned|This zone is not assigned to you|האזור הזה לא משויך אליך. בחרו אחד מהאזורים שלך|This zone is not assigned to you. Choose one of your zones
 outsideZone|Outside the delivery zones|⚠ מחוץ לאזורי החלוקה|⚠ Outside the delivery zones
@@ -310,6 +327,29 @@ Use scheduled zone|اختر منطقة الوردية|בחרו את אזור ה�
 appName|دقيقة|דקה|Dakka
 tagline|توصيل ذكي|משלוחים חכמים|SMART DELIVERY
 instant|مزامنة مباشرة أثناء فتح الصفحة · الموقع أثناء الوردية|סנכרון חי כשהדף פתוח · מיקום במשמרת|Live updates while open · Location during shifts
+merchantCash|نقد للمطعم|מזומן עבור העסק|Cash for merchant
+transferPending|بانتظار تأكيد المطعم|ממתין לאישור העסק|Awaiting merchant confirmation
+transferReceived|أكّد المطعم الاستلام|העסק אישר קבלה|Merchant confirmed receipt
+transferDisputed|يوجد اعتراض|במחלוקת|Disputed
+transferOpen|نقد غير مؤكّد للمطعم|מזומן שטרם אושר לעסק|Unconfirmed merchant cash
+transferPaid|نقد أكّد المطعم استلامه|מזומן שאושר על ידי העסק|Confirmed merchant cash
+transferNote|سجّل فقط تسليمًا تم خارج التطبيق. لا يتم تحويل أي أموال هنا.|יש לתעד רק העברה שכבר בוצעה מחוץ לאפליקציה. הפעולה אינה מעבירה כסף.|Record only an external handoff that already happened. This action moves no money.
+recordTransfer|تسجيل التسليم للمطعم|תיעוד העברה לעסק|Record merchant handoff
+reviewTransfer|مراجعة استلام المطعم|בדיקת קבלה בעסק|Merchant receipt review
+confirmTransfer|أؤكد استلام المبلغ كاملاً|קיבלתי את מלוא הסכום|I received the full amount
+disputeTransfer|اعتراض على التسليم|דיווח על אי התאמה|Dispute handoff
+transferReason|سبب الاعتراض|סיבת אי התאמה|Dispute reason
+transferHistory|سجل تسليم النقد|היסטוריית העברות לעסק|Merchant handoff history
+pendingInvites|دعوات لم تستخدم|הזמנות הצטרפות שטרם נוצלו|Unused invitations
+revokeInvite|إبطال رابط الدعوة|ביטול קישור הצטרפות|Revoke invitation
+revokeConfirm|إبطال هذا الرابط الآن؟|לבטל את הקישור הזה עכשיו?|Revoke this invitation now?
+inviteUntil|صالح حتى|בתוקף עד|Valid until
+printStations|طباعة بطاقة لكل محطة|הדפסת כרטיס לכל עמדה|Print a slip per station
+exportKitchen|تنزيل بطاقة المحطة ESC/POS|הורדת כרטיס עמדה ESC/POS|Download station slip (ESC/POS)
+notReceived|لم يصل المبلغ|הסכום לא התקבל|Amount not received
+amountMismatch|المبلغ غير مطابق|סכום שגוי|Wrong amount
+incorrectReference|مرجع غير صحيح|אסמכתא שגויה|Incorrect reference
+cashTip|إكرامية نقدية مباشرة|טיפ במזומן לשליח|Cash tip paid directly to courier
 available|متاح|זמין|Available
 live|تحديث تلقائي كل 5 ثوانٍ عند فتح الصفحة · GPS أثناء الوردية|רענון כל 5 שניות בדף פתוח · GPS במשמרת|Refresh every 5s while open · GPS during shifts`
 export const labels=Object.fromEntries(rows.split('\n').map(line=>{const [k,...v]=line.split('|');return [k,v]}))

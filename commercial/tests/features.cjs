@@ -8,7 +8,7 @@ const until=async(fn,ms=10000)=>{const end=Date.now()+ms;for(;;){const v=await f
 function client(port){
  const origin='http://127.0.0.1:'+port,ip='10.'+[1,2,3].map(()=>Math.floor(Math.random()*250)).join('.');let token=''
  const call=async(action,data={},expect)=>{
-  const r=await fetch(origin+'/api',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',Authorization:token,'X-Forwarded-For':ip},body:JSON.stringify({...data,action})})
+  const r=await fetch(origin+'/api',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',Authorization:token,'X-Forwarded-For':ip,...(action==='menuImage'||action==='deliver'&&(data.photo||data.signature)?{'X-Dakka-Proof':'1'}:{})},body:JSON.stringify({...data,action})})
   const j=await r.json().catch(()=>({}));if(j.token)token=j.token
   if(expect!==undefined)assert.equal(r.status,expect,action+' '+JSON.stringify(j))
   else if(!r.ok)throw Object.assign(Error(action+': '+j.error),{status:r.status})
@@ -28,6 +28,10 @@ function fakeGrow(port){
   if(method==='createPaymentProcess'){const id=String(1000+calls.length);paid.set(id,{sum:f.sum,token:'tok'+id,cField1:f.cField1});return out({url:'https://sandbox.example/pay/'+id,processId:id,processToken:'tok'+id})}
   if(method==='getPaymentProcessInfo'){const p=paid.get(f.processId);if(!p||p.token!==f.processToken)return out({});return p.done?out({transactions:[{transactionId:'777'+f.processId,transactionToken:'tt',statusCode:'2',sum:p.paidSum??p.sum,asmachta:'0123'}]}):out({statusCode:'1'})}
   if(method==='approveTransaction')return out({})
+  if(method==='refundTransaction'){
+   if(calls.refuseNext){calls.refuseNext=false;res.setHeader('content-type','application/json');return res.end(JSON.stringify({status:'0',err:{id:701,message:'declined'},data:''}))}
+   return out({status:'Refunded',transactionId:'R'+f.transactionId,refundedTransactionId:f.transactionId})
+  }
   res.statusCode=404;res.end('{}')
  })
  return new Promise(r=>srv.listen(port,'127.0.0.1',()=>r({srv,calls,paid})))
@@ -38,6 +42,7 @@ function fakeGrow(port){
  fs.writeFileSync(path.join(secrets,'grow.json'),JSON.stringify({userId:'u1',pageCode:'p1',sandbox:true}))
  const g=await fakeGrow(4392)
  const env={...process.env,DAKKA_DATA_DIR:dir,DAKKA_SECRETS_DIR:secrets,DAKKA_GROW_BASE:'http://127.0.0.1:4392/api/light/server/1.0',PORT:'4391',DAKKA_PUBLIC_ORIGIN:'http://127.0.0.1:4391'}
+ env.DAKKA_POS_CALLBACK_ORIGINS='https://approved.example'
  const admin=a=>execFileSync(process.execPath,['local/pilot-admin.cjs',...a],{cwd:root,env}).toString()
  const adminPw=/@\S+\s+(\S+)/.exec(admin(['setup','root@feat.test']))[1]
  const mgrPw=/@\S+\s+(\S+)/.exec(admin(['add-manager','Staff Fleet','boss@feat.test']))[1]
@@ -46,6 +51,33 @@ function fakeGrow(port){
   await until(()=>/127\.0\.0\.1/.test(log))
   const port=4391,A=client(port)
   await A.call('login',{email:'root@feat.test',password:adminPw})
+  {
+   const prospect=client(port),lead={name:'Verified Operator',company:'Fleet Three',kind:'fleet',email:'invite@operator.test',phone:'0500000000'}
+   await prospect.call('contactRequest',lead)
+   await prospect.call('leadList',{},401)
+   const row=async()=> (await A.call('leadList')).leads[0]
+   const {id}=await row()
+   const invitation={...lead,id,revision:0,verified:true,state:'invited'}
+   await A.call('leadUpdate',{...invitation,verified:false},400)
+   const first=await A.call('leadUpdate',invitation)
+   await A.call('leadUpdate',invitation,409)
+   await A.call('leadUpdate',{id,state:'contacted',revision:1})
+   const enter={code:first.code,email:lead.email,name:lead.name,password:crypto.randomBytes(16).toString('hex')+'Q1',terms:true,fleetTerms:true}
+   await prospect.call('signupInvite',enter,400)
+   enter.code=(await A.call('leadUpdate',{...invitation,revision:2})).code
+   await prospect.call('signupInvite',{...enter,email:'other@operator.test'},400)
+   await prospect.call('signupInvite',{...enter,fleetTerms:false},400)
+   await prospect.call('signupInvite',enter)
+   await client(port).call('signupInvite',enter,400)
+   const b=await prospect.call('board')
+   assert.equal(b.me.role,'manager');assert.equal(b.team.length,1);assert.equal(b.orders.length,0)
+   await prospect.call('leadList',{},403)
+   await prospect.call('leadUpdate',invitation,403)
+   await prospect.call('admin',{},400)
+   assert.equal((await row()).state,'onboarded')
+   await A.call('leadUpdate',{...invitation,revision:4},409)
+   ok('Contractor onboarding requires operator confirmation, bound email and fleet terms. Revocation, single use, stale updates and organization isolation checked')
+  }
 
   // 1. Self sign-up → pending → approval
   const biz=client(port),drv=client(port),bad=client(port)
@@ -59,14 +91,48 @@ function fakeGrow(port){
   const adm=await A.call('admin')
   const ids=Object.fromEntries(adm.signups.map(s=>[s.email,s.id]))
   assert(ids['mk@feat.test']&&ids['rider@feat.test']);assert.equal(adm.signups.find(s=>s.email==='mk@feat.test').phone,'050-1112233')
-  await A.call('approve',{id:ids['mk@feat.test']});await A.call('approve',{id:ids['rider@feat.test']})
+  const independentId=ids['rider@feat.test']
+  await A.call('block',{id:independentId,enabled:true})
+  await drv.call('board',{},401)
+  assert(!(await A.call('admin')).signups.some(s=>s.id===independentId))
+  await A.call('approve',{id:independentId},400)
+  await A.call('block',{id:independentId,enabled:false})
+  await drv.call('login',{email:'rider@feat.test',password:'Rider-2026-xx'})
+  assert.equal((await drv.call('board')).pending,true)
+  await drv.call('start',{zone:'sharon',vehicle:'scooter',location:[32.18,34.87],radius:10},403)
+  const pendingBoard=await biz.call('board')
+  assert(pendingBoard.cursor&&!pendingBoard.orders&&!pendingBoard.offers)
+  const wake=biz.call('changes',{since:pendingBoard.cursor})
+  await new Promise(resolve=>setTimeout(resolve,100))
+  const approvedAt=Date.now()
+  await A.call('approve',{id:ids['mk@feat.test']})
+  assert.deepEqual(await wake,{changed:true})
+  assert(Date.now()-approvedAt<3000)
+  console.log('PASS pending private cursor woke after approval in',Date.now()-approvedAt,'ms')
+  await A.call('approve',{id:independentId})
+  await A.call('block',{id:independentId,enabled:true})
+  await A.call('block',{id:independentId,enabled:false})
+  await drv.call('login',{email:'rider@feat.test',password:'Rider-2026-xx'})
+  assert(!(await drv.call('board')).pending)
+  ok('Unblocking a declined applicant restores pending review, not access. Approved accounts retain approval')
   const bb=await biz.call('board');assert(!bb.pending);assert.equal(bb.me.name,'Market Kitchen');assert.equal(bb.me.org,null)
   assert.equal((await A.call('admin')).signups.length,0)
   ok('Self sign-up: independent restaurant + courier start pending (no actions), admin sees contact details, approves; managers cannot self-register')
   {
   const branch=await biz.call('branch',{name:'Kitchen',address:'Example 42',zone:'sharon',from:[32.18,34.87]})
   const config={branch:branch.id,published:true,coupon:'SAVE10',percent:10,items:[{he:'סלט',en:'Salad',price:2500,station:'Cold'}]}
-  const {slug}=await biz.call('saveMenu',config)
+  const photo=await biz.call('menuImage',{image:'data:image/jpeg;base64,/9j/'+ 'A'.repeat(48000)})
+  const photoStatus=async()=> (await fetch('http://127.0.0.1:'+port+'/menu-img/'+photo.id)).status
+  assert.equal(await photoStatus(),404)
+  assert((await biz.call('menuPreview',{id:photo.id})).image.length>48000)
+  await drv.call('menuPreview',{id:photo.id},400)
+  config.items[0].img=photo.id
+  await biz.call('saveMenu',config)
+  assert.equal(await photoStatus(),200)
+  await biz.call('saveMenu',{...config,published:false,version:(await biz.call('board')).pickupMenu.version})
+  assert.equal(await photoStatus(),404)
+  ok('Menu photos available only while published')
+  const {slug}=await biz.call('saveMenu',{...config,version:(await biz.call('board')).pickupMenu.version})
   const guest=client(port),menu=await guest.call('viewMenu',{menu:slug})
   assert(!menu.coupon&&!menu.owner&&!menu.items[0].station)
   const request={menu:slug,revision:menu.revision,receipt:crypto.randomUUID(),lines:[{id:menu.items[0].id,qty:2}],terms:true,coupon:'save10',total:4500}
@@ -126,6 +192,28 @@ function fakeGrow(port){
    await page.reload();await page.getByText('Declined by the business').waitFor()
    ok('Mobile Chrome pickup kiosk: Hebrew, English, coupon, submit and resume status')
   }finally{await browser.close()}
+  await guest.call('reportMenu',{menu:slug,reason:'invalid'},400)
+  for(let i=0;i<2;i++)await guest.call('reportMenu',{menu:slug,reason:'privacy'})
+  const reports=async()=> (await A.call('admin')).menuReports
+  assert.equal((await reports()).length,1)
+  const r=(await reports())[0]
+  const hide={id:slug,revision:r.revision,decision:'hide'}
+  await biz.call('moderateMenu',hide,400)
+  await A.call('moderateMenu',hide)
+  await guest.call('viewMenu',{menu:slug},400)
+  assert.equal(await photoStatus(),404)
+  await drv.call('reviewMenu',{id:slug},400)
+  assert((await A.call('reviewMenu',{id:slug,photo:photo.id})).image.length>48000)
+  await A.call('reviewMenu',{id:slug,photo:'unrelated'},400)
+  assert.equal((await guest.call('pickupStatus',{receipt:request.receipt})).state,'collected')
+  const restore={id:slug,decision:'restore',revision:(await reports())[0].revision}
+  await biz.call('saveMenu',{...config,version:(await biz.call('board')).pickupMenu.version})
+  await guest.call('viewMenu',{menu:slug},400)
+  await A.call('moderateMenu',restore,400)
+  await A.call('moderateMenu',{...restore,revision:(await reports())[0].revision})
+  assert.equal((await reports()).length,0)
+  assert.equal(await photoStatus(),200)
+  ok('Menu moderation deduplicates reports, hides images, preserves receipts, refuses stale review and allows admin restoration')
   }
 
   // 2. Open market end-to-end
@@ -156,10 +244,16 @@ function fakeGrow(port){
   await drv.call('deliver',{id,pin})
   assert.equal((await biz.call('board')).capabilities.cardPay,true)
   await biz.call('payCard',{id,phone:'abc'},400)
-  const pay=await biz.call('payCard',{id,phone:'050-1112233'})
+  await biz.call('payCard',{id,phone:'03-1234567'},400) // Grow accepts Israeli mobile numbers only
+  const checkout=()=>biz.call('payCard',{id,phone:'050-1112233'})
+  const [pay,retry]=await Promise.all([checkout(),checkout()])
+  assert.deepEqual(retry,pay)
+  assert.deepEqual(await checkout(),pay)
+  assert.equal(g.calls.filter(c=>c[0]==='createPaymentProcess').length,1)
   assert.match(pay.url,/^https:\/\/sandbox\.example\/pay\//)
   const [,create]=g.calls.find(c=>c[0]==='createPaymentProcess')
   assert.equal(create.pageCode,'p1');assert.equal(create['pageField[phone]'],'0501112233');assert.match(create.notifyUrl,/\/pay\/grow\/notify$/)
+  assert(create['pageField[fullName]'].trim().split(/\s+/).length>=2,'Grow needs two names');assert.equal(create.maxPaymentNum,undefined);assert.equal(create.paymentNum,'1')
   const pid=pay.url.split('/').pop()
   const notify=body=>fetch('http://127.0.0.1:4391/pay/grow/notify',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams(body)})
   // forged "paid" notification before Grow has the payment → ignored
@@ -170,15 +264,37 @@ function fakeGrow(port){
   await notify({'data[processId]':pid,'data[cField1]':create.cField1})
   assert(!(await biz.call('board')).orders.find(o=>o.id===id).receipt)
   g.paid.get(pid).paidSum=undefined
-  await notify({'data[processId]':pid,'data[cField1]':create.cField1,'data[transactionId]':'777'+pid})
+  const repeat=()=>notify({'data[processId]':pid,'data[cField1]':create.cField1,'data[transactionId]':'777'+pid,'data[payerEmail]':'ignored@example.test'})
+  await Promise.all([repeat(),repeat()])
   const receipt=await until(async()=>(await biz.call('board')).orders.find(o=>o.id===id).receipt)
   assert.equal(receipt.reference,'grow:777'+pid);assert.equal(receipt.method,'card')
   await until(()=>g.calls.some(c=>c[0]==='approveTransaction'))
+  assert.equal(g.calls.filter(c=>c[0]==='approveTransaction').length,1)
+  assert(!g.calls.find(c=>c[0]==='approveTransaction')[1].payerEmail)
   ok('Grow card payment: payment page created, forged and wrong-amount notifications ignored, verified payment marks the order paid and is approved')
+  // Card refund: only the contractor or an administrator; Grow failure keeps the payment refundable; exactly one refund.
+  await biz.call('refundCard',{id},400)
+  g.calls.refuseNext=true;await A.call('refundCard',{id},502)
+  assert(!(await biz.call('board')).orders.find(o=>o.id===id).refund)
+  const refund=await A.call('refundCard',{id})
+  await repeat()
+  assert.equal(g.calls.filter(c=>c[0]==='approveTransaction').length,1)
+  assert.equal(refund.amount,receipt.amount)
+  const [,rf]=g.calls.filter(c=>c[0]==='refundTransaction').pop()
+  assert.equal(rf.transactionId,'777'+pid);assert.equal(rf.transactionToken,'tt');assert.equal(rf.userId,'u1');assert.equal(Math.round(rf.refundSum*100),receipt.amount)
+  const refunded=(await biz.call('board')).orders.find(o=>o.id===id).refund
+  assert.equal(refunded.amount,receipt.amount);assert.match(refunded.reference,/^grow-refund:/)
+  await A.call('refundCard',{id},400)
+  assert.equal(g.calls.filter(c=>c[0]==='refundTransaction').length,2)
+  ok('Grow card refund: restaurant refused, provider decline keeps it refundable, refund sends the stored transaction token, second refund refused')
 
   // 7. POS for an independent restaurant: custom field mapping → open market, auto-approved up to the limit
   await biz.call('branch',{name:'Indie Main',address:'Ahuza 100',from:[32.18,34.87],zone:'sharon',active:true})
   const ib=(await biz.call('board')).branches.find(x=>x.name==='Indie Main').id
+  for(const callback of ['http://127.0.0.1:4312/cb','https://approved.example.invalid/status','https://unapproved.example/status'])
+   await biz.call('posSave',{provider:'webhook',branch:ib,name:'Other',callback},400)
+  await biz.call('posSave',{provider:'webhook',branch:ib,name:'Approved',callback:'https://approved.example/status'})
+  ok('Pilot POS callbacks require an exact operator-approved origin, no requests sent to test domains')
   await biz.call('posSave',{provider:'mapped',branch:ib,name:'Tabit-like',mapping:'{"externalId":"order.id","bad":"x"}'},400)
   const mp={externalId:'order.id',addressText:'order.delivery.address',lat:'order.delivery.lat',lon:'order.delivery.lng',customerPhone:'order.customer.phone',items:'order.items',itemName:'title',itemQty:'quantity',total:'order.total',payment:'order.paymentType',cashValue:'CASH',type:'event',cancelValue:'ORDER_CANCELLED'}
   const conn=await biz.call('posSave',{provider:'mapped',branch:ib,name:'Tabit-like',mapping:JSON.stringify(mp),maxPrice:20000})
@@ -192,6 +308,12 @@ function fakeGrow(port){
   const po=(await biz.call('board')).orders.find(o=>o.id===r1.body.id)
   assert.equal(po.channel,'market');assert.equal(po.payment,'cash');assert.match(po.notes||'',/2× Pizza/)
   assert.equal((await sendPos({event:'ORDER_CANCELLED',order:{id:'T-1001'}})).body.status,'cancelled')
+  assert.equal((await sendPos({event:'ORDER_CANCELLED',order:{id:'T-1001'}})).body.duplicate,true)
+  assert.equal((await sendPos({type:'status',externalId:'T-1001'})).body.status,'cancelled')
+  assert.equal((await sendPos({type:'cancel',externalId:'x'.repeat(121)})).status,422)
+  await biz.call('posSave',{id:conn.id,branch:ib,name:'Tabit-like',active:false})
+  for(const data of [tabitLike,{type:'status',externalId:'T-1001'},{event:'ORDER_CANCELLED',order:{id:'T-1001'}}])
+   assert.equal((await sendPos(data)).status,409)
   await biz.call('posSave',{id:conn.id,branch:ib,name:'Tabit-like',maxPrice:500})
   const r2=await sendPos({...tabitLike,order:{...tabitLike.order,id:'T-1002'}});assert.equal(r2.status,409);assert.match(r2.body.error,/auto-approve limit/)
   ok('POS: independent restaurant connects a POS with custom field mapping; signed orders go to the open market, duplicates ignored, cancel mapped, price limit enforced')
@@ -203,6 +325,19 @@ function fakeGrow(port){
   const D=client(port);await D.call('signupInvite',{terms:true,code:dcode,name:'Dana Dispatcher',email:'disp@feat.test',password:'Dispatch-2026-x'})
   await client(port).call('signupInvite',{terms:true,code:dcode,name:'Again',email:'again@feat.test',password:'Dispatch-2026-x'},400)
   const db0=await D.call('board');assert.equal(db0.staff.role,'dispatcher');assert.equal(db0.me.role,'manager');assert.equal(db0.staff.name,'Dana Dispatcher')
+  const managerId=(await M.call('board')).uid
+  const priorLinks=await Promise.all(['dispatcher','courier'].map(role=>M.call('invite',{role})))
+  assert.equal((await M.call('inviteList')).invites.length,2)
+  await A.call('block',{id:managerId,enabled:true})
+  await D.call('board',{},401)
+  await D.call('login',{email:'disp@feat.test',password:'Dispatch-2026-x'},403)
+  await A.call('block',{id:managerId,enabled:false})
+  await D.call('board',{},401)
+  await M.call('login',{email:'boss@feat.test',password:mgrPw})
+  await D.call('login',{email:'disp@feat.test',password:'Dispatch-2026-x'})
+  assert.equal((await M.call('inviteList')).invites.length,0)
+  for(const {code} of priorLinks)await client(port).call('signupInvite',{terms:true,code,name:'Expired',email:'blocked@feat.test',password:'Dispatch-2026-x'},400)
+  ok('Suspending a principal ends delegated sessions and invalidates outstanding fleet and staff invitations')
   for(const [act,data] of [['invite',{role:'business'}],['invite',{role:'dispatcher'}],['fleetLimits',{maxJobs:3}],['settings',{id:'x'}],['staffList',{}],['posList',{}],['settle',{id:'x'}],['pushSubscribe',{}]])await D.call(act,data,403)
   const {code:rc}=await M.call('invite',{role:'business'}),{code:cc}=await M.call('invite',{role:'courier'})
   const R=client(port),C=client(port)
@@ -237,7 +372,7 @@ function fakeGrow(port){
   const fails=async(pr,re)=>{try{await pr}catch(e){assert.match(e.message,re);return}throw Error('expected '+re)}
   await C.call('fleetRules',{reply:60,noDecline:true,radius:300,photo:true},400)
   await M.call('fleetRules',{reply:5,radius:0},400)
-  assert.deepEqual((await M.call('fleetRules',{reply:60,noDecline:true,radius:300,photo:true})).rules,{reply:60,noDecline:true,radius:300,photo:true})
+  assert.deepEqual((await M.call('fleetRules',{reply:60,noDecline:true,radius:300,photo:true})).rules,{reply:60,noDecline:true,radius:300,photo:true,signature:false,managerShifts:false})
   assert.equal((await C.call('board')).rules.photo,true)
   await R.call('storeStatus',{open:false})
   await fails(R.call('quote',{channel:'fleet',branch,to:[32.1905,34.8751],dropoff:'HaPalmach 8',vehicle:'any',payment:'cash'}),/Business closed/)
@@ -264,7 +399,10 @@ function fakeGrow(port){
   await client(port).call('signupInvite',{code:nc,name:'No Terms',email:'nt@feat.test',password:'NoTerms-2026-x'},400)
   await other.call('deleteAccount',{current:'wrong-password-1'},401)
   await M.call('deleteAccount',{current:mgrPw},409)
+  const deletedUid=(await other.call('board')).uid
   assert.equal((await other.call('deleteAccount',{current:'Other-2026-xx'})).deleted,true)
+  await A.call('block',{id:deletedUid,enabled:false},400)
+  assert(!(await A.call('admin')).accounts.some(x=>x.id===deletedUid))
   await other.call('board',{},401)
   await client(port).call('login',{email:'other@feat.test',password:'Other-2026-xx'},401)
   ok('Legal consent required on invite sign-up; account deletion needs the password, is refused while a team/orders are active, and ends access immediately')
@@ -287,6 +425,11 @@ function fakeGrow(port){
   const cs=(await store.run(c1,{action:'board'},now)).me.shift
   await store.run(c1,{action:'gps',shift:cs,location:[32.181,34.871]},at-25*60000)
   assert.equal(r.released,true);assert.equal(await look(at-25*60000),true)
+  const scheduled=(await store.run(u,{action:'board'},at)).orders.find(o=>o.id===sid)
+  assert.equal(scheduled.releasedAt,at-25*60000)
+  assert.equal(scheduled.deliverBy,at+(scheduled.eta-scheduled.prep)*60000)
+  assert(scheduled.deliverBy>at)
+  ok('Scheduled orders count travel after pickup and use the actual dispatch release time')
   const sq2=await store.run(u,{action:'quote',channel:'market',from:[32.18,34.87],to:[32.19,34.89],pickup:'Ahuza 1',dropoff:'Herzl 2',zone:'z',vehicle:'any',payment:'cash',scheduleAt:at},now)
   const {id:sid2}=await store.run(u,{action:'confirm',id:sq2.id,consent:true},now)
   await store.run(u,{action:'cancel',id:sid2},now)

@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+mode=${1:-}
+case "$mode" in
+  simulator)
+    simulator_dir=$(mktemp -d)
+    node ios-simulator.cjs "$simulator_dir"
+    cd "$simulator_dir"
+    ;;
+  signing-check)
+    # Local artifact only. This number is never submitted to App Store Connect.
+    DAKKA_IOS_BUILD=1
+    ;;
+  testflight|app-store)
+    [[ "${DAKKA_APPROVED_CHANNEL:-}" == "$mode" ]] || { echo "Set the approved channel for this manual run"; exit 1; }
+    # Next unused build number from App Store Connect unless set explicitly for this run.
+    if [[ -z "${DAKKA_IOS_BUILD:-}" ]]; then DAKKA_IOS_BUILD=$(bash ./ios-build-number.sh); echo "Build number $DAKKA_IOS_BUILD"; fi
+    [[ "${DAKKA_IOS_BUILD:-}" =~ ^[1-9][0-9]{0,8}$ ]] || { echo "Set an unused positive App Store build number"; exit 1; }
+    ;;
+  *) exit 2 ;;
+esac
+out="${CM_BUILD_DIR:?}/build/ios"
+mkdir -p "$out"
+npm ci --no-audit --no-fund
+expected_origin=https://dakka.co.il
+if [[ "$mode" == simulator ]]; then expected_origin=https://staging-188-191-147-129.sslip.io; fi
+node -e "require('assert').strictEqual(require('./capacitor.config.json').server.url,process.argv[1])" "$expected_origin"
+./node_modules/.bin/cap sync ios
+if [[ "$mode" == simulator ]]; then node preflight.cjs --ios --simulator
+else node preflight.cjs --ios
+fi
+cd ios/App
+cmp <(node -p "require('../../capacitor.config.json').server.url") <(node -p "require('./App/capacitor.config.json').server.url")
+for file in App/Info.plist App/PrivacyInfo.xcprivacy App/App.entitlements; do plutil -lint "$file"; done
+if [[ "$mode" == simulator ]]; then
+  xcodebuild -workspace App.xcworkspace -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath "$CM_BUILD_DIR/Derived" CODE_SIGNING_ALLOWED=NO build
+  app="$CM_BUILD_DIR/Derived/Build/Products/Debug-iphonesimulator/App.app"
+  test -s "$app/App"
+  node -e "require('assert').strictEqual(require(process.argv[1]).server.url,process.argv[2])" "$app/capacitor.config.json" "$expected_origin"
+  ditto -c -k --keepParent "$app" "$out/Dakka-simulator.zip"
+  if [[ "${DAKKA_SIMULATOR_SMOKE:-0}" == 1 ]]; then
+    # Use a fresh simulator only. No real accounts or customer data.
+    runtime=$(xcrun simctl list runtimes -j | node -e '
+      let s=""; process.stdin.on("data",d=>s+=d).on("end",()=>{
+        const rows=JSON.parse(s).runtimes.filter(r=>r.isAvailable&&r.identifier.includes(".iOS-"))
+        rows.sort((a,b)=>b.version.localeCompare(a.version,"en",{numeric:true}))
+        if(!rows.length)process.exit(1);console.log(rows[0].identifier)
+      })')
+    device=$(xcrun simctl create "Dakka QA $$" "com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro" "$runtime")
+    [[ "$device" =~ ^[0-9A-Fa-f-]{36}$ ]]
+    trap 'xcrun simctl shutdown "$device" >/dev/null 2>&1 || true' EXIT
+    xcrun simctl bootstatus "$device" -b
+    xcrun simctl install "$device" "$app"
+    xcrun simctl launch "$device" app.dakka.delivery
+    sleep 12
+    xcrun simctl io "$device" screenshot "$out/Dakka-staging-launch.png"
+    test -s "$out/Dakka-staging-launch.png"
+  fi
+  exit 0
+fi
+# Only use previously provisioned signing files. No certificate creation or revocation.
+/usr/bin/sed -i '' -E "s/CURRENT_PROJECT_VERSION = [0-9]+;/CURRENT_PROJECT_VERSION = $DAKKA_IOS_BUILD;/g" App.xcodeproj/project.pbxproj
+xcode-project use-profiles --project App.xcodeproj
+xcode-project build-ipa --workspace App.xcworkspace --scheme App --archive-directory "$CM_BUILD_DIR/archives" --ipa-directory "$out"
+shopt -s nullglob
+ipas=("$out"/*.ipa)
+[[ ${#ipas[@]} == 1 ]]
+check=$(mktemp -d)
+unzip -q "${ipas[0]}" -d "$check"
+app="$check/Payload/App.app"
+codesign --verify --deep --strict "$app"
+node -e "require('assert').strictEqual(require(process.argv[1]).server.url,process.argv[2])" "$app/capacitor.config.json" "$expected_origin"
+[[ "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" == app.dakka.delivery ]]
+[[ "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" == "$DAKKA_IOS_BUILD" ]]
+codesign -d --entitlements :- "$app" > "$check/entitlements.plist" 2>/dev/null
+[[ "$(plutil -extract aps-environment raw "$check/entitlements.plist")" == production ]]
+security cms -D -i "$app/embedded.mobileprovision" > "$check/profile.plist"
+node ../../verify-profile.cjs "$check/profile.plist" "$check/entitlements.plist"
+test -s "$app/PrivacyInfo.xcprivacy"
+for dsym in "$CM_BUILD_DIR"/archives/*.xcarchive/dSYMs/*.dSYM; do
+  ditto -c -k --keepParent "$dsym" "$out/$(basename "$dsym").zip"
+done

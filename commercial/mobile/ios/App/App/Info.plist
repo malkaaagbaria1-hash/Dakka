@@ -3,11 +3,11 @@
 <plist version="1.0">
 <dict>
 	<key>NSCameraUsageDescription</key>
-	<string>דקה משתמשת במצלמה רק כשהשליח מצלם הוכחת מסירה. Dakka uses the camera only when a courier takes a proof-of-delivery photo.</string>
+	<string>אפשר לצלם הוכחת מסירה או תמונה לתפריט העסק. Take a proof-of-delivery photo or photograph a menu item.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>אפשר לבחור תמונה קיימת כהוכחת מסירה. You can choose an existing photo as proof of delivery.</string>
+	<string>אפשר לבחור תמונת מנה לתפריט או הוכחת מסירה. Choose an item photo for a menu or a delivery proof photo.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>דקה משתמשת במיקום שלך כדי לשבץ משלוחים קרובים ולהציג ללקוח את מיקום השליח במהלך משמרת בלבד. / Dakka uses your location to assign nearby deliveries and show customers the courier position, during shifts only.</string>
+	<string>בחירת יעד או מיקום במפה, ובמשמרת שליח גם שיבוץ ומעקב משלוחים. Choose a destination or center a map. During courier shifts, location also supports dispatch and delivery tracking.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>כדי שהמשלוח ימשיך להתעדכן כשהמסך כבוי, דקה שולחת מיקום ברקע רק בזמן משמרת פעילה שאישרת. / To keep deliveries updated while the screen is off, Dakka shares location in the background only during a shift you started.</string>
 	<key>UIBackgroundModes</key>

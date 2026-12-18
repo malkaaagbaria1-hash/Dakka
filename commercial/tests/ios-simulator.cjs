@@ -1,0 +1,27 @@
+// Windows-compatible checks. No Apple connection, macOS runner, signing or submissions.
+'use strict'
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),cp=require('node:child_process')
+const mobile=path.resolve(__dirname,'../mobile')
+const {prepare}=require('../mobile/ios-simulator.cjs')
+const work=fs.mkdtempSync(path.join(os.tmpdir(),'dakka-ios-sim-'))
+const original=fs.readFileSync(path.join(mobile,'capacitor.config.json'),'utf8')
+const check=(cwd,...args)=>cp.spawnSync(process.execPath,['preflight.cjs','--ios',...args],{
+ cwd,env:{PATH:process.env.PATH,NODE_PATH:path.join(mobile,'node_modules')},encoding:'utf8'
+})
+prepare(work)
+assert.throws(()=>prepare(work),/empty/)
+const config=JSON.parse(fs.readFileSync(path.join(work,'capacitor.config.json'),'utf8'))
+assert.equal(config.server.url,'https://staging-188-191-147-129.sslip.io')
+assert.deepEqual(config.server.allowNavigation,['staging-188-191-147-129.sslip.io'])
+assert(!fs.readFileSync(path.join(work,'www/index.html'),'utf8').includes('https://dakka.co.il'))
+assert(!fs.existsSync(path.join(work,'ios/App/App/public')))
+assert(!fs.existsSync(path.join(work,'ios/App/App/capacitor.config.json')))
+assert(!fs.existsSync(path.join(work,'android')))
+assert.equal(fs.readFileSync(path.join(mobile,'capacitor.config.json'),'utf8'),original)
+for(const [dir,args] of [[mobile,[]],[work,['--simulator']]]){
+ const result=check(dir,...args)
+ assert.equal(result.status,0,result.stderr)
+}
+assert.equal(check(mobile,'--simulator').status,1)
+assert.equal(check(work).status,1)
+console.log('PASS isolated iOS simulator copy, release URL unchanged, staging-only fallback and cross-mode rejection')

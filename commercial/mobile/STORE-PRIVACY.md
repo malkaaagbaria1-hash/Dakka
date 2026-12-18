@@ -19,29 +19,30 @@ Tracking: **No** (no data is used to track across apps or websites; no ad SDKs).
 
 | Data type | Collected | Linked to user | Tracking | Purpose |
 |---|---|---|---|---|
-| Precise Location | Yes (couriers, during shift) | Yes | No | App Functionality |
+| Precise Location | Yes (courier shifts and optional destination selection) | Yes | No | App Functionality |
 | Name | Yes | Yes | No | App Functionality |
 | Email Address | Yes | Yes | No | App Functionality |
 | Phone Number | Yes | Yes | No | App Functionality |
 | Physical Address (pickup/drop-off) | Yes | Yes | No | App Functionality |
 | User ID | Yes | Yes | No | App Functionality |
 | Device ID (push token) | Yes | Yes | No | App Functionality |
-| Other User Content (chat messages) | Yes | Yes | No | App Functionality |
-| Photos or Videos (optional proof-of-delivery photo, taken by the courier, stored with the order) | Yes | Yes | No | App Functionality |
+| Emails or Text Messages (order chat) | Yes | Yes | No | App Functionality |
+| Other User Content (recipient signatures and delivery instructions) | Yes | Yes | No | App Functionality |
+| Photos or Videos (publishing menu photos and retaining proof of delivery, which may be required by a fleet) | Yes | Yes | No | App Functionality |
 | Purchase History (delivery orders, amounts) | Yes | Yes | No | App Functionality |
-| Payment info (card) | **No**: entered on Grow's page, never reaches Dakka | — | — | — |
+| Payment information | Review | Yes for order-linked records | No | Hosted checkout is intended to collect card details. Dakka stores payment references, process and transaction tokens and a pending checkout URL. Inspect actual Grow callbacks and SDK behavior before classifying this field. |
 | Crash / analytics data | No | — | — | — |
 
-The same data types are declared in `ios/App/App/PrivacyInfo.xcprivacy`.
+Compare final answers against `ios/App/App/PrivacyInfo.xcprivacy`. The existing manifest covers purchase history. Resolve the payment classification and any SDK disclosures before submission.
 
 App Review notes (draft):
 - Background location is used only by couriers during an active delivery shift, to dispatch the nearest courier and show live tracking to the business and customer. It stops when the shift ends.
 - Provide a demo courier account and a demo business account with an approved status, plus test addresses in Ra'anana.
 
-Export compliance: `ITSAppUsesNonExemptEncryption = false` (HTTPS only).
+Export compliance review. Check the built Info.plist, native dependencies, web push encryption and actual use of cryptography before confirming the export question.
 
 ## Google Play: Data safety form
-- Does the app collect or share user data? **Yes, collects. Not shared** with third parties for their own purposes. Service providers that process data on our behalf (hosting, Apple Maps, Grow) do not count as "sharing" under Play's definition.
+- Data is collected. Leave the sharing answer open until the operator verifies contracts, processor roles and actual transfers. Include deliveries between independent merchants, fleets and couriers, public menu publication, recipient tracking links, map providers, notifications and hosted payments.
 - Is data encrypted in transit? **Yes** (HTTPS only, cleartext disabled).
 - Can users request deletion? **Yes**, in the app and at /account-deletion.html.
 
@@ -50,15 +51,25 @@ Export compliance: `ITSAppUsesNonExemptEncryption = false` (HTTPS only).
 | Location | Precise location | Yes | Required for couriers only | App functionality |
 | Personal info | Name, Email, Phone, Address, User IDs | Yes | Required | App functionality, Account management |
 | Messages | Other in-app messages (order chat) | Yes | Optional | App functionality |
-| Photos and videos | Photos (proof-of-delivery photo, only when the courier takes one) | Yes | Optional | App functionality |
+| Photos and videos | Menu images and proof photos | Yes | Depends on fleet rules | App functionality |
+| App activity | Signatures and other user-generated content | Yes | Depends on fleet rules | App functionality |
 | Financial info | Purchase history (orders) | Yes | Required for businesses | App functionality |
 | Device or other IDs | Push token | Yes | Optional | App functionality (notifications) |
-| App activity / Analytics / Ads | — | No | — | — |
+| App activity | Shift activity, dispatch actions, status history, ratings and staff audit events | Yes | Depends on role | App functionality, operations and reports |
 
 **Background location permission declaration (Play Console).** Needed because the manifest has `ACCESS_BACKGROUND_LOCATION`:
 - Feature: "Live delivery tracking for couriers during an active shift."
 - Video: record about 30 s on a phone. Show: start shift → the permission dialog → lock the screen → the business sees the courier moving → end shift → tracking stops.
 - Foreground service type: `location` (ShiftLocationService), with a visible notification during the shift.
 
-Content rating: Utility/Productivity. No user-generated public content; the chat is private between the parties to an order.
+Review content rating and moderation. Merchant menu descriptions and images can be public. Chat stays within the order. Review reporting and takedown procedures before opening publication.
 Target audience: 18+.
+
+## RC20 review evidence to collect
+
+Use synthetic reviewers and record device, OS, build number, language, consent choice and observed result. Keep credentials, tracking URLs and customer identifiers outside the release packet.
+
+1. Decline location and notifications separately, then enable each feature. Verify background updates stop after opt-out, logout, revoked access and shift end. Confirm what recipients can see after link rotation.
+2. Check status notifications on a locked screen. Verify another signed-in user on the same handset cannot receive alerts for the previous account.
+3. Trace one test deletion through authentication, active sessions, retained financial records, order chat, photos and backups. Document retained fields, reasons, access rights and expiry before finalizing the deletion notice.
+4. Review manual ESC/POS downloads as local files. Station slips contain the branch, order number, timestamp, station and ordered items. Confirm storage, access and disposal practices at each merchant.

@@ -76,3 +76,7 @@
 .sigImg{background:#fff;max-width:320px}
 .crewTable{width:100%;border-collapse:collapse;font-size:14px}
 .crewTable th,.crewTable td{padding:6px 8px;border-bottom:1px solid #39384a;text-align:start}
+.stopList{display:grid;gap:6px;padding-inline-start:22px}
+.stopList li{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.stopList li span{flex:1;min-width:140px}
+.stopList .zmBtn{min-height:34px;padding:4px 10px}
