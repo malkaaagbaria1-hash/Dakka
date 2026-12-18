@@ -21,7 +21,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
 
       - uses: actions/setup-java@v4
         with:
@@ -29,10 +29,10 @@ jobs:
           java-version: '21'
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Syntax checks
         run: npm test
 
       - name: Firebase security and delivery tests
-        run: npx --yes firebase-tools@13 emulators:exec --only firestore --project demo-dakka "node tests/roles.cjs"
+        run: npx --yes firebase-tools@15.37.0 emulators:exec --only firestore --project demo-dakka "node tests/roles.cjs && node --no-warnings tests/geohash-rules.cjs"
