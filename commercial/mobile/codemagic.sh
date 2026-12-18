@@ -47,10 +47,16 @@ if [[ "$mode" == simulator ]]; then
     trap 'xcrun simctl shutdown "$device" >/dev/null 2>&1 || true' EXIT
     xcrun simctl bootstatus "$device" -b
     xcrun simctl install "$device" "$app"
-    xcrun simctl launch "$device" app.dakka.delivery
-    sleep 12
+    SIMCTL_CHILD_DAKKA_SMOKE=1 xcrun simctl launch "$device" app.dakka.delivery
+    data=$(xcrun simctl get_app_container "$device" app.dakka.delivery data)
+    for n in {1..55}; do
+      [[ -s "$data/tmp/dakka-ready" ]] && break
+      sleep 1
+    done
     xcrun simctl io "$device" screenshot "$out/Dakka-staging-launch.png"
     test -s "$out/Dakka-staging-launch.png"
+    test -s "$data/tmp/dakka-ready" || { echo "Foreground staging login not confirmed"; exit 1; }
+    echo "PASS foreground staging login visible"
   fi
   exit 0
 fi
