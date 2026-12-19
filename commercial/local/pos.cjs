@@ -52,6 +52,11 @@ function pos({store,geocode=null,fetchImpl=fetch,log=console.warn,callbackOrigin
   CREATE INDEX IF NOT EXISTS pos_pending_order ON pos_outbox(connection,orderId,id) WHERE done=0;
   CREATE INDEX IF NOT EXISTS pos_pending_due ON pos_outbox(next,id) WHERE done=0`)
  for(const col of ['mapping TEXT','maxPrice INTEGER'])try{db.exec('ALTER TABLE pos_connections ADD COLUMN '+col)}catch{}
+ // Keep the full callback path and query private, and bind retries to the
+ // destination approved at intake. Legacy orders retain the pre-edit endpoint.
+ const destination=url=>crypto.createHash('sha256').update(url).digest('hex')
+ // A separate table preserves compatibility with the previous four-value INSERT.
+ db.exec('CREATE TABLE IF NOT EXISTS pos_destinations(orderId TEXT PRIMARY KEY,destination TEXT NOT NULL)')
  const q={
   conn:db.prepare('SELECT * FROM pos_connections WHERE id=?'),
   mine:db.prepare('SELECT id,provider,name,branch,zone,callback,active,created,lastSeen,mapping,maxPrice FROM pos_connections WHERE owner=? ORDER BY created'),
@@ -63,9 +68,12 @@ function pos({store,geocode=null,fetchImpl=fetch,log=console.warn,callbackOrigin
   seen:db.prepare('UPDATE pos_connections SET lastSeen=? WHERE id=?'),
   event:db.prepare('INSERT INTO pos_events(connection,owner,at,kind,ok,externalId,message) VALUES(?,?,?,?,?,?,?)'),
   events:db.prepare('SELECT connection,at,kind,ok,externalId,message FROM pos_events WHERE owner=? ORDER BY id DESC LIMIT 80'),
-  order:db.prepare('SELECT * FROM pos_orders WHERE orderId=?'),
+  order:db.prepare('SELECT p.*,d.destination FROM pos_orders p LEFT JOIN pos_destinations d USING(orderId) WHERE p.orderId=?'),
   byExternal:db.prepare('SELECT * FROM pos_orders WHERE connection=? AND externalId=?'),
   link:db.prepare('INSERT OR IGNORE INTO pos_orders VALUES(?,?,?,?)'),
+  pin:db.prepare('INSERT OR IGNORE INTO pos_destinations(orderId,destination) VALUES(?,?)'),
+  pinLegacy:db.prepare('INSERT OR IGNORE INTO pos_destinations(orderId,destination) SELECT orderId,? FROM pos_orders WHERE connection=?'),
+  resume:db.prepare('UPDATE pos_outbox SET next=0 WHERE connection=? AND done=0 AND orderId IN (SELECT orderId FROM pos_orders JOIN pos_destinations USING(orderId) WHERE connection=? AND destination=?)'),
   setStatus:db.prepare('UPDATE pos_orders SET status=? WHERE orderId=?'),
   enqueue:db.prepare('INSERT INTO pos_outbox(connection,orderId,body,next) VALUES(?,?,?,?)'),
   // A retried event cannot overtake the previous status for the same delivery.
@@ -120,7 +128,9 @@ function pos({store,geocode=null,fetchImpl=fetch,log=console.warn,callbackOrigin
   if(JSON.parse(q.branch.get(branch)?.v||'null')?.owner!==user.uid)throw Error('Denied')
   if(d.id){
    const c=owned(user,d.id)
+   if(c.callback!==callback)q.pinLegacy.run(destination(c.callback||''),c.id)
    q.update.run(name,branch,zone,callback,d.active===false?0:1,c.id,user.uid)
+   if(c.callback!==callback&&callback)q.resume.run(c.id,c.id,destination(callback))
    q.extra.run(c.provider==='mapped'&&mapping?JSON.stringify(mapping):c.mapping,maxPrice,c.id)
    event(c,'config',true,null,'updated');return {id:c.id}
   }
@@ -176,7 +186,7 @@ function pos({store,geocode=null,fetchImpl=fetch,log=console.warn,callbackOrigin
   const guard=()=>{
    const live=q.conn.get(c.id)
    const current=JSON.parse(q.branch.get(c.branch)?.v||'null')
-   if(!live||!enabled(live)||['owner','provider','secret','zone','branch','mapping','maxPrice'].some(k=>live[k]!==c[k])||
+   if(!live||!enabled(live)||['owner','provider','secret','zone','branch','mapping','maxPrice','callback'].some(k=>live[k]!==c[k])||
       profile(c.owner)?.org!==p?.org||!current?.active||current.owner!==c.owner||
       ['zone','address','name','from'].some(k=>JSON.stringify(current[k])!==JSON.stringify(branch[k])))
     throw Object.assign(Error('POS configuration changed. Review before retrying.'),{status:409})
@@ -189,6 +199,7 @@ function pos({store,geocode=null,fetchImpl=fetch,log=console.warn,callbackOrigin
   if(market&&quote.price>(c.maxPrice||5000))throw Object.assign(Error('Delivery price ₪'+(quote.price/100).toFixed(2)+' is above the auto-approve limit ₪'+((c.maxPrice||5000)/100).toFixed(2)),{status:409})
   const done=quote.confirmed?{id:quote.id}:await run(user,{action:'confirm',id:quote.id,externalId,...(market?{consent:true}:{})},undefined,undefined,guard)
   q.link.run(done.id,c.id,externalId,null)
+  q.pin.run(done.id,destination(c.callback||''))
   push(done.id,JSON.parse(orderDoc.get(done.id)?.v||'null'))
   q.seen.run(Date.now(),c.id)
   event(c,'order',true,externalId,'accepted · ₪'+(quote.price/100).toFixed(2)+' delivery')
@@ -257,7 +268,7 @@ function pos({store,geocode=null,fetchImpl=fetch,log=console.warn,callbackOrigin
   if(!conn)return
   const body=JSON.stringify({type:'status',externalId:link.externalId,orderId:k,status:STATUS[x.status],eta:x.eta,at:Date.now()})
   if(conn.provider==='simulator'){event(conn,'status',true,link.externalId,'→ '+STATUS[x.status]+' (simulated POS)');return}
-  if(conn.callback)q.enqueue.run(conn.id,k,body,Date.now())
+  if(link.destination?link.destination!==destination(''):conn.callback)q.enqueue.run(conn.id,k,body,Date.now())
  }
  store.subscribe(writes=>{for(const {c,k,x} of writes)if(c==='dispatchOrders')push(k,x)})
  let busy=false
@@ -266,7 +277,13 @@ function pos({store,geocode=null,fetchImpl=fetch,log=console.warn,callbackOrigin
   try{
    for(const row of q.due.all(Date.now())){
     const c=q.conn.get(row.connection)
-    if(!c?.callback){q.retry.run(row.attempts,0,1,row.id);continue}
+    if(!c){q.retry.run(row.attempts,0,1,row.id);continue}
+    const link=q.order.get(row.orderId)
+    if(!c.callback||!link||link.connection!==c.id||link.destination&&link.destination!==destination(c.callback)){
+     q.retry.run(row.attempts,Date.now()+3600000,0,row.id)
+     event(c,'status',false,null,'Status held until the original callback is restored')
+     continue
+    }
     if(!enabled(c)){q.retry.run(row.attempts,Date.now()+60000,0,row.id);continue}
     if(!isCallback(c.callback)){
      q.retry.run(row.attempts,Date.now()+3600000,0,row.id)
