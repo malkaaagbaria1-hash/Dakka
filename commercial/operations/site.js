@@ -1,6 +1,6 @@
 // Public product site (pilot/production home page). Hebrew default, English second. No Arabic.
 // Honest by design: no invented customers, logos, statistics or testimonials; features not live yet are labelled "soon".
-export function siteSections(host,{lang,api,onLogin}){
+export function siteSections(host,{lang,api,onLogin,openMap}){
  const T=(he,en)=>lang==='en'?en:he
  const h=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e}
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
@@ -57,23 +57,38 @@ export function siteSections(host,{lang,api,onLogin}){
   tabs.append(b);panes.append(p)
  })
 
- // 2. Live operations showcase (code-drawn dashboard, no real names)
+ // 2. Live operations showcase (public landmarks only, never customer locations)
  const ops=h('section','s-ops');site.append(ops)
  const opsText=h('div','s-ops-text',`<span class="s-eyebrow">${T('לוח בקרה חי','Live control board')}</span>
   <h2>${T('רואים הכול. בזמן אמת.','See everything. Live.')}</h2>
   <p>${T('כל הזמנה, כל שליח וכל עיכוב — על מפה אחת. שינוי במסעדה מופיע אצל השליח ואצל המנהל תוך שבריר שנייה.','Every order, courier and delay on one map. A change at the restaurant reaches the courier and the manager in a fraction of a second.')}</p>
   <ul class="s-checks"><li>${T('מפות Apple אמיתיות, חיפוש כתובות בעברית','Real Apple Maps with Hebrew address search')}</li><li>${T('זמני הגעה לפי כבישים, לא קו אווירי','ETAs by road, not straight line')}</li><li>${T('סנכרון מיידי בין מחשב לטלפונים','Instant sync between desktop and phones')}</li></ul>`)
  const board=h('div','s-board','',)
- board.setAttribute('aria-hidden','true')
- const rows=[['open',T('ממתינה לשיבוץ','Awaiting dispatch'),'3′'],['assigned',T('שליח בדרך לאיסוף','Courier to pickup'),'6′'],['picked',T('בדרך ללקוח','On the way'),'11′'],['picked',T('בדרך ללקוח','On the way'),'4′']]
- board.innerHTML=`<div class="sb-top"><b>${T('משלוחים פעילים','Active deliveries')}</b><span class="sb-live">${T('חי','Live')}</span></div>
- <div class="sb-body"><svg class="sb-map" viewBox="0 0 320 220"><rect width="320" height="220" rx="16" fill="#12111d"/>
-  <g stroke="#23202f" stroke-width="9" fill="none"><path d="M-10 60H330M-10 150H330M70-10V230M200-10V230M260-10V230"/><path d="M0 220L320 10" stroke-width="6"/></g>
-  <path d="M70 150C120 150 150 100 200 60" stroke="#A3FF12" stroke-width="3.5" fill="none" stroke-dasharray="8 6"/>
-  <path d="M260 150C230 120 230 90 200 150" stroke="#9270F0" stroke-width="3" fill="none" stroke-dasharray="6 6"/>
-  ${[[70,150,'#9270F0'],[200,60,'#A3FF12'],[260,150,'#9270F0'],[150,190,'#A3FF12']].map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="9" fill="${c}"/>`).join('')}
-  ${[[130,112],[232,118],[100,40]].map(([x,y])=>`<g transform="translate(${x} ${y})"><circle r="11" fill="#fff"/><path d="M-5 2l3-6h5l3 6z" fill="#0B0B0B"/></g>`).join('')}
- </svg><ol class="sb-list">${rows.map(([s,l,m],i)=>`<li><span class="sb-dot ${s}"></span><div><b>${T('הזמנה','Order')} ${i+1}</b><small>${l}</small></div><em>${m}</em></li>`).join('')}</ol></div>`
+ const head=h('div','sb-top')
+ head.append(h('b','',T('מסלול לדוגמה · תל אביב','Sample route · Tel Aviv')),h('span','sb-live','Apple Maps'))
+ const area=h('div','sb-area'),status=h('p','sb-status',T('המפה בטעינה…','Loading map…'))
+ status.setAttribute('role','status')
+ area.append(status)
+ const pickup=T('כיכר הבימה','Habima Square'),drop=T('כיכר דיזנגוף','Dizengoff Square')
+ const legend=h('div','sb-legend')
+ legend.append(h('span','sb-origin',pickup),h('span','sb-destination',drop))
+ board.append(head,area,legend)
+ const from=[32.07275,34.77911],to=[32.07785,34.77409]
+ const unavailable=()=>{
+  status.textContent=T('המפה אינה זמינה כעת','Map currently unavailable')
+  const link=h('a','',T('פתיחת המסלול במפות Apple','Open route in Apple Maps'))
+  link.href='https://maps.apple.com/?saddr='+from.join(',')+'&daddr='+to.join(',')+'&dirflg=d'
+  link.target='_blank';link.rel='noopener noreferrer'
+  area.replaceChildren(status,link)
+ }
+ Promise.resolve(window.dakkaAppleReady).then(()=>{
+  if(!board.isConnected)return
+  const view=openMap?.('public-landing',lang)
+  if(!view)return unavailable()
+  view.onfail=unavailable
+  area.replaceChildren(view.box)
+  view.update({points:[{key:'start',title:pickup,kind:'pickup',at:from,glyph:'A'},{key:'end',title:drop,kind:'destination',at:to,glyph:'B'}],route:{from,to}})
+ }).catch(unavailable)
  ops.append(opsText,board)
 
  // 3. Product modules

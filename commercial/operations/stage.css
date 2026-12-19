@@ -179,3 +179,14 @@ button.danger{background:#3a1420;color:#ff8a9a;border-color:#6b2433}
 .menuThumb{width:72px;height:72px;object-fit:cover;border-radius:10px}
 .menuPhoto{display:block;width:100%;max-width:260px;aspect-ratio:4/3;object-fit:cover;border-radius:12px;margin:6px 0}
 .itemOff{opacity:.55}
+
+/* Public MapKit view. Keep attribution and map controls unobstructed. */
+.site .s-board{min-width:0;direction:inherit}
+.sb-area{min-height:320px;background:#16141f;border-radius:16px;overflow:hidden;display:grid;align-content:center;text-align:center}
+.sb-area .liveMap{height:clamp(320px,43vh,460px);direction:ltr;text-align:start}
+.sb-area a{color:#a3ff12}
+.sb-status{color:#eceaf5}
+.sb-legend{display:flex;gap:18px;flex-wrap:wrap;padding:15px 4px 2px;color:#f7f6fc;font-size:14px}
+.sb-legend span{display:inline-flex;gap:8px;align-items:center}
+.sb-legend span:before{content:"A";background:#7446ce;color:white;border-radius:50%;width:23px;line-height:23px;text-align:center;font-weight:800}
+.sb-legend .sb-destination:before{content:"B";background:#398600}

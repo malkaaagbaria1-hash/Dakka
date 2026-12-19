@@ -220,7 +220,7 @@ export function liveMap(id,lang){
  box.className='liveMap'
  box.setAttribute('role','region')
  box.setAttribute('aria-label','Apple Maps')
- const colors={courier:'#71c400',courierBusy:'#ff8a00',courierOff:'#9ca3af',pickup:'#7446ce',drop:'#171721'}
+ const colors={destination:'#398600',courier:'#71c400',courierBusy:'#ff8a00',courierOff:'#9ca3af',pickup:'#7446ce',drop:'#171721'}
  let kit=null,map=null,data=null,marks=new Map(),line=null,lineKey='',framed='',started=false,zoneKey='',zoneLayers=[]
  const view={box,failed:false,update(next){data=next;if(map)paint()},destroy(){io.disconnect();map?.destroy();liveViews.delete(id)}}
  liveViews.set(id,view)
@@ -228,6 +228,7 @@ export function liveMap(id,lang){
   if(started||!entries.some(e=>e.isIntersecting))return
   started=true;io.disconnect()
   loadAppleKit(token.trim(),locale).then(k=>{
+   if(liveViews.get(id)!==view||!box.isConnected)return
    kit=k
    map=new k.Map(box,{showsUserLocationControl:false,showsMapTypeControl:false,isRotationEnabled:false,colorScheme:k.Map.ColorSchemes?.Dark})
    if(data)paint()
@@ -263,7 +264,7 @@ export function liveMap(id,lang){
   lineKey=key
   if(line){map.removeOverlay(line);line=null}
   if(!key)return
-  const draw=poly=>{if(lineKey!==key||!poly)return;line=new kit.PolylineOverlay(poly.points,{style:new kit.Style({lineWidth:5,strokeColor:'#a6ff1a',strokeOpacity:.9,lineCap:'round'})});map.addOverlay(line);map.showItems([...marks.values(),line],{animate:true,padding:new kit.Padding(48,48,48,48)})}
+  const draw=poly=>{if(liveViews.get(id)!==view||lineKey!==key||!poly)return;line=new kit.PolylineOverlay(poly.points,{style:new kit.Style({lineWidth:5,strokeColor:'#a6ff1a',strokeOpacity:.9,lineCap:'round'})});map.addOverlay(line);map.showItems([...marks.values(),line],{animate:true,padding:new kit.Padding(48,48,48,48)})}
   if(roadCache.has(key))return draw(roadCache.get(key))
   new kit.Directions().route({origin:new kit.Coordinate(...r.from),destination:new kit.Coordinate(...r.to),transportType:kit.Directions.Transport.Automobile},(err,res)=>{
    const poly=!err&&res?.routes?.[0]?.polyline

@@ -29,7 +29,7 @@ document.title=appName+' · '+t('tagline')
 $('.wordmark strong').firstChild.nodeValue=appName
 $('.wordmark strong').dir=document.documentElement.dir
 $('.wordmark small').textContent=t('tagline')
-if(!window.offlineShow&&!window.dakkaAppleToken)fetch('/mapkit-token',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(x=>{if(x?.token){window.dakkaAppleToken=x.token;if(state)render(state)}}).catch(()=>{})
+if(!window.offlineShow&&!window.dakkaAppleToken)window.dakkaAppleReady=fetch('/mapkit-token',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(x=>{if(x?.token){window.dakkaAppleToken=x.token;if(state)render(state)}}).catch(()=>{})
 let api,state,revision=0,adminView=false,watch=null,lastGPS=0
 function el(parent,tag,text='',cls=''){
  const e=document.createElement(tag);e.textContent=text;e.className=cls;parent.append(e);return e
@@ -374,7 +374,7 @@ function login(){
  }
  const area=sample?panel(f,'login',true):f
  // Public product site below the sign-in box (production/pilot only; the presentation build keeps its own landing).
- if(pilot&&!window.offlineShow)siteSections(root,{lang,api,onLogin:()=>{window.scrollTo({top:0,behavior:'smooth'});setTimeout(()=>email.focus(),400)}})
+ if(pilot&&!window.offlineShow)siteSections(root,{lang,api,openMap:liveMap,onLogin:()=>{window.scrollTo({top:0,behavior:'smooth'});setTimeout(()=>email.focus(),400)}})
  const email=input(area,'email','','email'),password=input(area,'password','','password')
  for(const k of (pilot?['login']:['login','signup']))button(area,k,async()=>{
   const r=await api(k,{email:email.value,password:password.value})
