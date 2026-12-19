@@ -2,3 +2,27 @@ node_modules/
 ios/
 android/
 .firebase/
+
+# Local and generated data
+*.log
+*.sqlite*
+*.db
+*.dpapi
+*.dakkabk
+*.p8
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.mobileprovision
+*.pem
+*.key
+.env
+.env.*
+!.env.example
+google-services.json
+GoogleService-Info.plist
+service-account*.json
+**/secrets/
+commercial/data/
+commercial/evidence/
