@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "engines": {"node": ">=24"},
   "scripts": {
-    "test:providers": "node --test tests/pos-sequence.cjs tests/telegram.cjs && node tests/grow-check.cjs && node tests/features.cjs",
+    "test:providers": "node --test tests/pos-sequence.cjs tests/pos-recovery.cjs tests/telegram.cjs && node tests/grow-check.cjs && node tests/features.cjs",
     "start": "node local/server.cjs --lan",
     "desktop": "node local/server.cjs",
     "offline": "node local/build-show.cjs",
