@@ -171,14 +171,23 @@ function pos({store,geocode=null,fetchImpl=fetch,log=console.warn,callbackOrigin
   const prep=Number.isSafeInteger(o.prepMinutes)&&o.prepMinutes>=0&&o.prepMinutes<=180?o.prepMinutes:undefined
   const user={uid:c.owner,verified:true,pos:true}
   const branch=c.branch?JSON.parse(q.branch.get(c.branch)?.v||'null'):null
-  if(!branch?.active)throw Object.assign(Error('Branch inactive'),{status:409})
+  if(!branch?.active||branch.owner!==c.owner)throw Object.assign(Error('Branch inactive'),{status:409})
+  // Geocoding and routing yield control. Never approve using a stale merchant policy.
+  const guard=()=>{
+   const live=q.conn.get(c.id)
+   const current=JSON.parse(q.branch.get(c.branch)?.v||'null')
+   if(!live||!enabled(live)||['owner','provider','secret','zone','branch','mapping','maxPrice'].some(k=>live[k]!==c[k])||
+      profile(c.owner)?.org!==p?.org||!current?.active||current.owner!==c.owner||
+      ['zone','address','name','from'].some(k=>JSON.stringify(current[k])!==JSON.stringify(branch[k])))
+    throw Object.assign(Error('POS configuration changed. Review before retrying.'),{status:409})
+  }
   const market=!p?.org
   const data=market?{channel:'market',externalId,from:branch.from,pickup:branch.address||branch.name,to,dropoff,zone:branch.zone||c.zone,vehicle:'any',payment:o.payment==='cash'?'cash':'unpaid',phone,item:items[0]?.slice(0,80)||'',notes,prep}
    :{channel:'fleet',externalId,branch:c.branch,to,dropoff,zone:branch.zone||c.zone,vehicle:'any',payment:o.payment==='cash'?'cash':'unpaid',phone,item:items[0]?.slice(0,80)||'',notes,prep}
   for(const k of Object.keys(data))if(data[k]===undefined||data[k]==='')delete data[k]
-  const quote=await run(user,{action:'quote',...data})
+  const quote=await run(user,{action:'quote',...data},undefined,undefined,guard)
   if(market&&quote.price>(c.maxPrice||5000))throw Object.assign(Error('Delivery price ₪'+(quote.price/100).toFixed(2)+' is above the auto-approve limit ₪'+((c.maxPrice||5000)/100).toFixed(2)),{status:409})
-  const done=quote.confirmed?{id:quote.id}:await run(user,{action:'confirm',id:quote.id,externalId,...(market?{consent:true}:{})})
+  const done=quote.confirmed?{id:quote.id}:await run(user,{action:'confirm',id:quote.id,externalId,...(market?{consent:true}:{})},undefined,undefined,guard)
   q.link.run(done.id,c.id,externalId,null)
   push(done.id,JSON.parse(orderDoc.get(done.id)?.v||'null'))
   q.seen.run(Date.now(),c.id)

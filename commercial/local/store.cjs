@@ -25,29 +25,32 @@ module.exports=function store(path=':memory:',router=null){
   listeners.add(listener)
   return ()=>listeners.delete(listener)
  }
- async function run(user,data,now,onSnapshot){
+ async function run(user,data,now,onSnapshot,guard){
   if(router&&data.action==='quote'){
-   const probe=await transaction({...user,routeProbe:true},data,now)
+   const probe=await transaction({...user,routeProbe:true},data,now,undefined,guard)
    if(!probe.routing)return probe // existing POS quote
    const input=JSON.stringify(probe.routing)
    const road=await router(probe.routing)
    if(road)user={...user,road:{input,meters:road.meters,seconds:road.seconds}}
    else user={...user,directInput:input}
   }
-  return transaction(user,data,now,onSnapshot)
+  return transaction(user,data,now,onSnapshot,guard)
  }
- function transaction(user,data,now,onSnapshot){
+ function transaction(user,data,now,onSnapshot,guard){
   const job=queue.then(async()=>{
    db.exec(user.routeProbe||['board','admin','status','balance'].includes(data.action)?'BEGIN':'BEGIN IMMEDIATE')
    const writes=[]
    let result
    try{
+    // Recheck caller-owned policy inside the transaction, including after routing.
+    guard?.()
     result=await execute({
      get:(c,k)=>JSON.parse(read.get(c,k)?.v||'null'),
      list,
      put:(c,k,x)=>writes.push({c,k,x}),
      del:(c,k)=>writes.push({c,k})
     },user,data,now)
+    if(writes.length)guard?.()
     for(const {c,k,x} of writes){
      if(x===undefined)remove.run(c,k)
      else write.run(c,k,JSON.stringify(x))
