@@ -7,7 +7,7 @@
     "app:sync": "npx cap sync",
     "app:ios": "npx cap open ios",
     "app:android": "npx cap open android",
-    "test": "node tests/check-syntax.cjs && node --no-warnings tests/geo.test.mjs && node --no-warnings tests/feed-rank.test.mjs && node tests/i18n.test.cjs",
+    "test": "node tests/check-syntax.cjs && node --no-warnings tests/geo.test.mjs && node --no-warnings tests/feed-rank.test.mjs && node tests/i18n.test.cjs && node tests/legacy-feed.cjs",
     "bench:feed": "node --no-warnings tests/feed-bench.mjs",
     "test:rules": "firebase emulators:exec --only firestore --project demo-dakka \"node tests/roles.cjs && node --no-warnings tests/geohash-rules.cjs\"",
     "bench:geohash": "firebase emulators:exec --only firestore --project demo-dakka \"node --no-warnings tests/geohash-bench.cjs\"",

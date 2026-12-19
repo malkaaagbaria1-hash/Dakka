@@ -6,7 +6,7 @@ const start = html.indexOf('const L={'), end = html.indexOf("let LANG='ar'");
 assert.ok(start > 0 && end > start, 'translation block not found');
 const L = vm.runInNewContext(html.slice(start, end).replace('const L=', 'var L=') + '\nL;', {});
 const KEYS = {
-  geohash: ['nearMe', 'all', 'km', 'nearNote', 'nearMore', 'locOk', 'locNo'],
+  geohash: ['nearMe', 'all', 'km', 'nearNote', 'nearMore', 'legacyNearby', 'legacyLimit', 'locOk', 'locNo'],
   smart: ['fmLabel', 'fmNearest', 'fmSmart', 'fmPrice', 'fmSmartHint', 'fmScore', 'bRevenue', 'bNear', 'bUrgent', 'bWaiting'],
 };
 const ph = s => (String(s).match(/\{[a-z]\}/g) || []).sort().join('');

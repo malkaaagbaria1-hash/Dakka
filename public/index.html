@@ -1921,6 +1921,9 @@ Object.assign(L.en,{hr:"h ago",day:"d ago",th_light:"☀️ Light mode",th_dark:
 Object.assign(L.he,{fmLabel:"סדר המשלוחים",fmNearest:"📍 הכי קרוב",fmSmart:"✨ חכם",fmPrice:"₪ מחיר",fmSmartHint:"דירוג חכם: הכנסה לק״מ {r}% · קרבה לאיסוף {p}% · זמן המתנה {w}% · דחיפות {u}%",fmScore:"ציון חכם {s}/100",bRevenue:"₪{v} לק״מ",bNear:"קרוב לאיסוף",bUrgent:"דחוף",bWaiting:"ממתין {v} דק׳"});
 Object.assign(L.ar,{fmLabel:"ترتيب الطلبات",fmNearest:"📍 الأقرب",fmSmart:"✨ ذكي",fmPrice:"₪ السعر",fmSmartHint:"الترتيب الذكي: الدخل لكل كم {r}% · قرب الاستلام {p}% · مدة الانتظار {w}% · الاستعجال {u}%",fmScore:"التقييم الذكي {s}/100",bRevenue:"₪{v} لكل كم",bNear:"قريب من الاستلام",bUrgent:"مستعجل",bWaiting:"ينتظر منذ {v} د"});
 Object.assign(L.en,{fmLabel:"Order of deliveries",fmNearest:"📍 Nearest",fmSmart:"✨ Smart",fmPrice:"₪ Price",fmSmartHint:"Smart ranking: revenue per km {r}% · pickup proximity {p}% · waiting time {w}% · urgency {u}%",fmScore:"Smart score {s}/100",bRevenue:"₪{v}/km",bNear:"Near pickup",bUrgent:"Urgent",bWaiting:"Waiting {v} min"});
+Object.assign(L.he,{legacyNearby:"כלול גם משלוחים ישנים",legacyLimit:"החיפוש מוגבל ל־100 משלוחים פתוחים. ייתכן שחלק מהמשלוחים לא יוצגו."});
+Object.assign(L.ar,{legacyNearby:"تضمين الطلبات القديمة أيضًا",legacyLimit:"يقتصر البحث على 100 طلب مفتوح. قد لا تظهر بعض الطلبات."});
+Object.assign(L.en,{legacyNearby:"Include older orders",legacyLimit:"Search is limited to 100 open orders. Some orders may be missing."});
 let LANG='ar',langSaved=false;try{const s=localStorage.getItem('shlihli-lang');if(L[s]){LANG=s;langSaved=true;}}catch(e){}
 if(!langSaved){const n=(navigator.language||'').slice(0,2);if(n==='he'||n==='iw')LANG='he';else if(n==='en')LANG='en';}
 let ROLE='rest';try{const s=localStorage.getItem('shlihli-role');if(s==='drv')ROLE='drv';}catch(e){}
@@ -2546,10 +2549,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-clear-deli
 
 // Open-orders feed: nearby (Geohash queries around myPos) or all. Re-subscribes only when the radius
 // changes or the courier leaves the area the active queries still cover (each new query re-reads documents).
+let includeLegacy=false;
 let openMeta=null,openUnsub=null,openQuery=null,openFresh=false,onOpenData=null,onOpenErr=null,nearBroken=false;
 function refreshOpenFeed(force){
   if(!api||!onOpenData)return;
-  const near=ROLE==='drv'&&radius>0&&!nearBroken&&validCoord(myPos)&&typeof api.listenNear==='function';
+  const near=ROLE==='drv'&&radius>0&&!includeLegacy&&!nearBroken&&validCoord(myPos)&&typeof api.listenNear==='function';
   if(!force){
     if(!openQuery)return;
     if(near?(openQuery.mode==='near'&&openQuery.radius===radius&&stillCovered(openQuery.center,openQuery.qr,myPos,radius)):openQuery.mode==='all')return;
@@ -3041,7 +3045,34 @@ function renderFeedMode(){const el=$('feedMode');if(!el)return;if(ROLE!=='drv'){
   const html=FEED_MODES.map(m=>`<button type="button" class="chip ${feedMode===m?'on':''}" data-feed="${m}" aria-pressed="${feedMode===m}">${T({nearest:'fmNearest',smart:'fmSmart',price:'fmPrice'}[m])}</button>`).join('')
    +(feedMode==='smart'?`<small class="feed-hint">${T('fmSmartHint').replace('{r}',pct('revenue')).replace('{p}',pct('proximity')).replace('{w}',pct('waiting')).replace('{u}',pct('urgency'))}</small>`:'');
   if(el.dataset.html!==html){el.innerHTML=html;el.dataset.html=html;}}
-function renderNear(){if(!$('near'))return;
+function renderNear(){
+  const bar=$('near');
+  if(!bar)return;
+  renderRadiusChoices();
+  if(ROLE!=='drv'||!myPos)return;
+  if(radius>0&&!nearBroken&&typeof api?.listenNear==='function'){
+    const toggle=document.createElement('button');
+    toggle.type='button';
+    toggle.className='chip'+(includeLegacy?' on':'');
+    toggle.setAttribute('aria-pressed',String(includeLegacy));
+    toggle.textContent=T('legacyNearby');
+    toggle.onclick=()=>{
+      includeLegacy=!includeLegacy;
+      refreshOpenFeed(true);
+      render();
+      bar.querySelector('[aria-pressed]')?.focus();
+    };
+    bar.insertBefore(toggle,bar.querySelector('small'));
+  }
+  if(['all','all-fallback'].includes(openMeta?.mode)&&openMeta.docs>=100){
+    const warning=document.createElement('small');
+    warning.className='near-note';
+    warning.style.flexBasis='100%';
+    warning.textContent=T('legacyLimit');
+    bar.append(warning);
+  }
+}
+function renderRadiusChoices(){
   $('near').innerHTML=`<button class="chip ${myPos?'on':''}" data-loc="1">${T('nearMe')}</button>`+(myPos?RADIUS_CHOICES.map(r=>`<button class="chip ${radius===r?'on':''}" data-rad="${r}">${r?r+' '+T('km'):T('all')}</button>`).join('')+(radius?`<small class="near-note" style="flex-basis:100%;font-size:.8em;opacity:.75">${T('nearNote').replace('{r}',radius)}</small>`+(openMeta&&openMeta.mode==='near'&&openMeta.truncated?`<small class="near-note" style="flex-basis:100%;font-size:.8em">${T('nearMore')}</small>`:''):''):'');}
 let leafletLoading=null;
 const darkUI=()=>document.documentElement.classList.contains('dark');
