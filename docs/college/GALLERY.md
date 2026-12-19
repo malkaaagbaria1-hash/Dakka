@@ -66,3 +66,9 @@ This static screenshot shows a real MapKit JS driving route between two public l
 ![Dakka in Hebrew with Apple Maps showing Habima Square and Dizengoff Square](screens/apple-landing-he.png)
 
 <img src="screens/apple-route-en.png" width="354" alt="English mobile browser preview of a sample route on Apple Maps">
+
+## Restaurant delivery map
+
+![Apple road directions for a synthetic staging order](screens/apple-restaurant.png)
+
+The purple marker shows pickup, the green marker shows a synthetic courier position and the dark marker shows the delivery address. The restaurant and courier maps each showed 111 points on the road route. The staging test moved the courier marker, completed the order and ended the shift.

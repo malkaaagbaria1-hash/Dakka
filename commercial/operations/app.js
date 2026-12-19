@@ -291,12 +291,8 @@ function heroPhones(host){
  const pin='<svg viewBox="0 0 64 64" width="22" height="22"><path fill="#A3FF12" d="M39 60S20 41.5 20 26a19 19 0 0 1 38 0c0 15.5-19 34-19 34Z"/><circle cx="39" cy="26" r="11" fill="#0B0B0B"/><path d="M39 26v-7M39 26l5 3" stroke="#A3FF12" stroke-width="3.2" stroke-linecap="round"/></svg>'
  const T=(he,en)=>lang==='en'?en:he
  host.innerHTML=`<div class="phone back"><div class="notch"></div><div class="screen">
-  <div class="ph-top">${pin}<b>${T('דקה','Dakka')}</b><span class="ph-chip">${T('חי','Live')}</span></div>
+  <div class="ph-top">${pin}<b>${T('דקה','Dakka')}</b><span class="ph-chip">${T('דוגמה','Sample')}</span></div>
   <div class="ph-stats"><div><small>${T('בדרך','En route')}</small><b>7</b></div><div><small>${T('שליחים','Couriers')}</small><b>12</b></div><div><small>${T('ממוצע','Avg')}</small><b>24′</b></div></div>
-  <svg class="ph-map" viewBox="0 0 200 150"><rect width="200" height="150" rx="14" fill="#141322"/>
-   <g stroke="#262338" stroke-width="7" fill="none"><path d="M-5 40H205M-5 105H205M45-5V155M130-5V155"/><path d="M0 150L200 0" stroke-width="5"/></g>
-   <path d="M45 105C80 105 95 70 130 40" stroke="#A3FF12" stroke-width="3.5" fill="none" stroke-dasharray="7 5"/>
-   <circle cx="45" cy="105" r="8" fill="#9270F0"/><circle cx="130" cy="40" r="8" fill="#A3FF12"/><circle cx="92" cy="75" r="6" fill="#fff" stroke="#A3FF12" stroke-width="3"/></svg>
   <div class="ph-card"><span class="ph-dot"></span><div><b>${T('הזמנה חדשה מהקופה','New order from POS')}</b><small>${T('שובץ אוטומטית · 18 דק׳','Auto-assigned · 18 min')}</small></div></div>
  </div></div>
  <div class="phone front"><div class="notch"></div><div class="screen">
@@ -374,7 +370,7 @@ function login(){
  }
  const area=sample?panel(f,'login',true):f
  // Public product site below the sign-in box (production/pilot only; the presentation build keeps its own landing).
- if(pilot&&!window.offlineShow)siteSections(root,{lang,api,openMap:liveMap,onLogin:()=>{window.scrollTo({top:0,behavior:'smooth'});setTimeout(()=>email.focus(),400)}})
+ if(pilot&&!window.offlineShow)siteSections(root,{lang,api,hero:phones,openMap:liveMap,onLogin:()=>{window.scrollTo({top:0,behavior:'smooth'});setTimeout(()=>email.focus(),400)}})
  const email=input(area,'email','','email'),password=input(area,'password','','password')
  for(const k of (pilot?['login']:['login','signup']))button(area,k,async()=>{
   const r=await api(k,{email:email.value,password:password.value})

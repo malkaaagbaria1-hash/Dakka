@@ -1,6 +1,6 @@
 // Public product site (pilot/production home page). Hebrew default, English second. No Arabic.
 // Honest by design: no invented customers, logos, statistics or testimonials; features not live yet are labelled "soon".
-export function siteSections(host,{lang,api,onLogin,openMap}){
+export function siteSections(host,{lang,api,onLogin,openMap,hero}){
  const T=(he,en)=>lang==='en'?en:he
  const h=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e}
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
@@ -89,7 +89,15 @@ export function siteSections(host,{lang,api,onLogin,openMap}){
   area.replaceChildren(view.box)
   view.update({points:[{key:'start',title:pickup,kind:'pickup',at:from,glyph:'A'},{key:'end',title:drop,kind:'destination',at:to,glyph:'B'}],route:{from,to}})
  }).catch(unavailable)
- ops.append(opsText,board)
+ if(hero){
+  const phones=h('div','devices')
+  phones.setAttribute('aria-hidden','true')
+  phones.append(...hero.childNodes)
+  hero.removeAttribute('aria-hidden')
+  hero.className='route-preview'
+  hero.append(board)
+  ops.append(opsText,phones)
+ }else ops.append(opsText,board)
 
  // 3. Product modules
  const mods=h('section','s-mods');site.append(mods)

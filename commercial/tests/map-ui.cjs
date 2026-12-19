@@ -9,12 +9,13 @@ const run=crypto.randomBytes(3).toString('hex'),pw='Ui-'+crypto.randomBytes(9).t
 ;(async()=>{
  const M=mk();await M('login',{email,password})
  const RUN=run,PW=pw
+ const zone='map-'+RUN
+ await M('zonePolicy',{zone,center:[32.1808,34.8743],radiusM:6000,active:true,extra:0})
  const join=async(role,name)=>{const U=mk();const {code}=await M('invite',{role});await U('signupInvite',{terms:true,code,name,email:role+RUN+'@ui.test',password:PW});return U}
  const C=await join('courier','Map Courier '+RUN),B=await join('business','Map Kitchen '+RUN)
- await M('zonePolicy',{name:'sharon',active:true,extra:0}).catch(()=>{})
- if(!(await C('board')).me.shift)await C('start',{zone:'sharon',vehicle:'scooter',location:[32.1790,34.8760],radius:15})
+ if(!(await C('board')).me.shift)await C('start',{zone,vehicle:'scooter',location:[32.1790,34.8760],radius:15})
  const shift=(await C('board')).me.shift;await C('gps',{shift,location:[32.1790,34.8760],at:Date.now()})
- await B('branch',{name:'Map Kitchen '+RUN,address:'Ahuza 120, Raanana',from:[32.1808,34.8743],zone:'sharon',active:true})
+ await B('branch',{name:'Map Kitchen '+RUN,address:'Ahuza 120, Raanana',from:[32.1808,34.8743],zone,active:true})
  const br=(await B('board')).branches.find(b=>b.name==='Map Kitchen '+RUN).id
  const q=await B('quote',{channel:'fleet',branch:br,to:[32.1780,34.9080],dropoff:'Weizmann 100, Kfar Saba',vehicle:'any',payment:'cash'})
  const {id}=await B('confirm',{id:q.id})

@@ -190,3 +190,11 @@ button.danger{background:#3a1420;color:#ff8a9a;border-color:#6b2433}
 .sb-legend span{display:inline-flex;gap:8px;align-items:center}
 .sb-legend span:before{content:"A";background:#7446ce;color:white;border-radius:50%;width:23px;line-height:23px;text-align:center;font-weight:800}
 .sb-legend .sb-destination:before{content:"B";background:#398600}
+.route-preview{min-width:0;width:100%;align-self:center}
+.route-preview .s-board{direction:inherit;padding:12px}
+.route-preview .sb-top{flex-wrap:wrap;gap:5px}
+.route-preview .sb-area{min-height:275px}
+.route-preview .liveMap{height:clamp(275px,39vh,420px);min-height:275px;direction:ltr;text-align:start}
+.route-preview .sb-legend{font-size:13px;gap:8px}
+.s-ops .devices{width:100%;max-width:470px;margin:auto}
+@media(max-width:760px){.portal .route-preview{order:2;max-width:520px;margin:12px auto}}
