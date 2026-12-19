@@ -29,3 +29,10 @@ The isolated RC22.3 host passed [online checks](../../commercial/tests/online.cj
 ## Repeat safely
 
 Use the commands in the [README](../../README.md). The isolated recovery drill can also be run with `node --test tests/pos-recovery.cjs` from the commercial folder. Do not point automated tests at a live merchant or production database.
+
+
+## 20 December 2026
+
+The public page preview used the staging origin with local UI changes in Chrome. Apple served the map tiles and driving directions. The Hebrew desktop and English mobile layouts each showed two markers and one road overlay. These are browser captures. Native iPhone and Android testing remains separate.
+
+The updated offline review passed all nine slides and two delivery flows in Chrome with networking disabled.

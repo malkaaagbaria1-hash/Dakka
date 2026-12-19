@@ -2,6 +2,12 @@
 
 [Project home](../../README.md) · [Screens](GALLERY.md) · [Technical evidence](TESTS.md)
 
+[Open the offline Apple Maps edition](https://github.com/malkaaagbaria1-hash/Dakka/releases/download/college-2026-12-20/Dakka-College-Apple-Maps.html)
+
+This static screenshot shows a real MapKit JS driving route between two public landmarks in Tel Aviv. The interactive demonstration runs offline with sample orders. Live directions require a connection.
+
+![Dakka in Hebrew with Apple Maps showing Habima Square and Dizengoff Square](screens/apple-landing-he.png)
+
 ## 1 · The dispatch decision
 
 A restaurant has a hot meal ready. Its usual courier may be busy. Can the restaurant use its own delivery company and still reach an independent courier when needed?

@@ -57,3 +57,12 @@ Review the administration workspace.
 Browse the separate merchant storefront. This screenshot uses a test catalog.
 
 ![Express · public menu](screens/express.png)
+
+
+## Road directions in Tel Aviv
+
+This static screenshot shows a real MapKit JS driving route between two public landmarks in Tel Aviv. The interactive demonstration runs offline with sample orders. Live directions require a connection.
+
+![Dakka in Hebrew with Apple Maps showing Habima Square and Dizengoff Square](screens/apple-landing-he.png)
+
+<img src="screens/apple-route-en.png" width="354" alt="English mobile browser preview of a sample route on Apple Maps">
