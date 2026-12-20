@@ -1,0 +1,16 @@
+{
+  "HE": {
+    "promotionalText": "דקה מחברת מסעדות, חברות שליחויות ושליחים עצמאיים: שיבוץ אוטומטי, מעקב חי, הוכחת מסירה וחשבונות במקום אחד.",
+    "description": "דקה היא פלטפורמה לניהול משלוחים עבור מסעדות ועסקים, חברות שליחויות ושליחים עצמאיים.\n\nלחברות שליחויות:\n• שיבוץ ידני או אוטומטי לפי זמינות השליחים\n• משמרות, אזורי שירות, מצבי עומס, תבניות שכר ודוחות התחשבנות\n• כללי תפעול: זמן תגובה לשליח, חסימת דחייה, רדיוס מסירה וצילום מסירה חובה\n• מפת שיבוץ ומעקב אחר שליחים שמשתפים מיקום במשמרת\n\nלמסעדות ועסקים:\n• קבלת הצעת מחיר לפני אישור המשלוח\n• ניהול סניפים והרשאות לקופאים ואפשרות להשהות קבלת הזמנות\n• תפריט דיגיטלי עם תוספות, איסוף עצמי, משלוח ללקוח וקיוסק\n• צ'אט עם השליח וקישור למעקב אחר המשלוח עבור הלקוח\n\nלשליחים:\n• משמרות וזמינות, התראות על משלוחים חדשים\n• תצוגת מסלול ב‑Apple Maps ב‑iPhone עם חיבור לאינטרנט\n• ניווט ב-Apple Maps, Google Maps ו-Waze\n• מסירה עם קוד ללקוח וצילום הוכחה\n• היסטוריית משלוחים, רווחים והתחשבנויות\n\nשוק דקה הפתוח מחבר מסעדות עצמאיות לשליחים עצמאיים ולחברות שליחויות.\nהמיקום נשלח רק בזמן משמרת פעילה. ניתן למחוק את החשבון מתוך האפליקציה.",
+    "keywords": "משלוחים,שליחים,שיבוץ,מעקב,מסעדות,שליח,הזמנות,מסירה",
+    "supportUrl": "https://dakka.co.il/help.html",
+    "marketingUrl": "https://dakka.co.il"
+  },
+  "EN": {
+    "promotionalText": "Dakka connects restaurants, delivery companies and independent couriers: automatic dispatch, live tracking, proof of delivery and settlements in one place.",
+    "description": "Dakka is a delivery management platform for restaurants and businesses, delivery companies and independent couriers.\n\nFor delivery companies:\n• Assign deliveries manually or automatically based on courier availability\n• Shifts, service zones, workload modes, pay templates and settlement reports\n• Operating rules: reply window, decline lock, drop-off radius and required delivery photo\n• View couriers who share their location during a shift\n\nFor restaurants and businesses:\n• Check the delivery quote before confirming an order\n• Branches, cashiers and permissions, the option to pause new orders\n• Digital menu with extras, pickup, customer delivery and kiosk mode\n• Chat with the courier and share a delivery tracking link with the customer\n\nFor couriers:\n• Shifts and availability, alerts for new jobs\n• Preview a route in Apple Maps on iPhone with an internet connection\n• Navigation with Apple Maps, Google Maps and Waze\n• Delivery with a customer code and a proof photo\n• Delivery history, earnings and settlements\n\nThe Dakka open market connects independent restaurants with independent couriers and delivery companies.\nLocation is shared only during an active shift. You can delete your account inside the app.",
+    "keywords": "delivery,courier,dispatch,tracking,restaurant,fleet,driver,orders,last mile",
+    "supportUrl": "https://dakka.co.il/help.html",
+    "marketingUrl": "https://dakka.co.il"
+  }
+}
