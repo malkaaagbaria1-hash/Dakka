@@ -37,18 +37,22 @@ function identifier(id){
  if(typeof id!=='string'||!/^[a-zA-Z0-9][a-zA-Z0-9-]{0,79}$/.test(id))throw Error()
  return id
 }
+class AuditFailure extends Error{}
 async function apple(path,fields){
- const {APP_STORE_CONNECT_KEY_IDENTIFIER:kid,APP_STORE_CONNECT_ISSUER_ID:iss,APP_STORE_CONNECT_PRIVATE_KEY:key}=process.env
- if(!kid||!iss||!key)throw Error()
+ const {APP_STORE_CONNECT_KEY_IDENTIFIER:kid,APP_STORE_CONNECT_ISSUER_ID:iss,APP_STORE_CONNECT_PRIVATE_KEY:pem}=process.env
+ if(!kid||!iss||!pem)throw new AuditFailure('integration')
+ const key=pem.replace(/\\n/g,'\n')
  const encode=x=>Buffer.from(JSON.stringify(x)).toString('base64url')
  const iat=Math.floor(Date.now()/1000)
  const payload=encode({alg:'ES256',kid,typ:'JWT'})+'.'+encode({iss,iat,exp:iat+180,aud:'appstoreconnect-v1'})
- const sig=require('node:crypto').sign('sha256',Buffer.from(payload),{key,dsaEncoding:'ieee-p1363'})
+ let sig
+ try{sig=require('node:crypto').sign('sha256',Buffer.from(payload),{key,dsaEncoding:'ieee-p1363'})}
+ catch{throw new AuditFailure('signing')}
  const url=new URL('https://api.appstoreconnect.apple.com/v1/'+path)
  for(const [type,names] of Object.entries(fields))url.searchParams.set('fields['+type+']',names)
  const r=await fetch(url,{method:'GET',redirect:'error',signal:AbortSignal.timeout(12000),
   headers:{Authorization:'Bearer '+payload+'.'+sig.toString('base64url')}})
- if(!r.ok)throw Error()
+ if(!r.ok)throw new AuditFailure([400,401,403,404,429].includes(r.status)?'HTTP '+r.status:'service')
  const json=await r.json()
  if(json.links?.next||json.data===undefined)throw Error()
  return json.data
@@ -58,7 +62,7 @@ async function coverage({app,id,rows},get=apple){
  const lines=[]
  const check=async(label,fn)=>{
   try{lines.push('DRAFT '+label+' '+await fn())}
-  catch{lines.push('DRAFT '+label+' unavailable')}
+  catch(error){lines.push('DRAFT '+label+(error instanceof AuditFailure?' '+error.message:'')+' unavailable')}
  }
  const has=x=>typeof x==='string'&&!!x.trim()
  await check('build',async()=>{

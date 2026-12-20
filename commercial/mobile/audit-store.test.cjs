@@ -1,6 +1,28 @@
 'use strict'
 const test=require('node:test'),assert=require('node:assert/strict'),audit=require('./audit-store.cjs')
 const ctx={app:'123',id:'v1',rows:['he','en-US'].map(locale=>({id:locale,attributes:{locale}}))}
+test('isolated transport uses GET only, rejects redirects and suppresses remote error text',async t=>{
+ const {generateKeyPairSync}=require('node:crypto')
+ const {privateKey}=generateKeyPairSync('ec',{namedCurve:'prime256v1'})
+ const env={...process.env,APP_STORE_CONNECT_KEY_IDENTIFIER:'test',APP_STORE_CONNECT_ISSUER_ID:'test',
+  APP_STORE_CONNECT_PRIVATE_KEY:privateKey.export({type:'pkcs8',format:'pem'}).replace(/\n/g,'\\n')}
+ const original=process.env
+ t.after(()=>{process.env=original})
+ process.env=env
+ const http=t.mock.method(globalThis,'fetch',async(url,opts)=>{
+  assert.equal(url.origin,'https://api.appstoreconnect.apple.com')
+  assert.equal(opts.method,'GET')
+  assert.equal(opts.redirect,'error')
+  return {ok:false,status:403,statusText:'PRIVATE'}
+ })
+ const lines=await audit.coverage(ctx)
+ assert.equal(http.mock.callCount(),5)
+ assert.equal(lines.filter(l=>l.endsWith(' HTTP 403 unavailable')).length,5)
+ assert.doesNotMatch(lines.join(' '),/PRIVATE/)
+ delete env.APP_STORE_CONNECT_KEY_IDENTIFIER
+ assert.equal((await audit.coverage(ctx)).filter(l=>l.endsWith(' integration unavailable')).length,5)
+ assert.equal(http.mock.callCount(),5)
+})
 test('only report processing counts and presence, never private fields',async()=>{
  const calls=[]
  const lines=await audit.coverage(ctx,async(path,fields)=>{
