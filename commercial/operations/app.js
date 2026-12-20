@@ -1390,6 +1390,7 @@ function render(b){
    const key=Uint8Array.from(atob(publicKey.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))
    const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key})
    await api('pushSubscribe',{subscription:sub.toJSON(),lang})
+   sessionStorage.dakkaWebEndpoint=sub.endpoint
    sessionStorage.dakkaWebPush=b.uid;alerts.remove();notice.textContent=tr('','✓ התראות הופעלו במכשיר הזה','✓ Notifications enabled on this device')
   })
   alerts.textContent=tr('','🔔 הפעלת התראות','🔔 Enable notifications')
@@ -1459,6 +1460,7 @@ function render(b){
    nativePushFor=null
    delete sessionStorage.dakkaPush
    delete sessionStorage.dakkaWebPush
+   delete sessionStorage.dakkaWebEndpoint
    await refresh()
    notice.textContent='✓'
   })
@@ -1560,7 +1562,21 @@ exit.onclick=async()=>{
    await api('removeDevice',{token:sessionStorage.dakkaPush}).catch(error)
    delete sessionStorage.dakkaPush
   }
-  await api('logout')
+  // A browser subscription survives tab closure. Look it up even on a new tab.
+  // The server detaches only the signed-in account's matching endpoint.
+  let webEndpoint=sessionStorage.dakkaWebEndpoint
+  if(!window.Capacitor?.isNativePlatform?.()&&navigator.serviceWorker&&'PushManager' in window){
+   try{
+    const subscription=await Promise.race([
+     navigator.serviceWorker.getRegistration('/').then(reg=>reg?.pushManager?.getSubscription()),
+     new Promise(resolve=>setTimeout(resolve,1200))
+    ])
+    webEndpoint=subscription?.endpoint||webEndpoint
+   }catch{}
+  }
+  await api('logout',{webEndpoint})
+  delete sessionStorage.dakkaWebPush
+  delete sessionStorage.dakkaWebEndpoint
   location.reload()
  }catch(e){notice.textContent=t('connection');reconnect()}
 }

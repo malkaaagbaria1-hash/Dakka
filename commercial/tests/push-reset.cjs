@@ -23,8 +23,13 @@ const random=()=>crypto.randomBytes(20).toString('base64url')
 async function register(token){
  await api(token,'device',{platform:'ios',token:random()})
  await api(token,'device',{platform:'android',token:random()})
- await api(token,'pushSubscribe',{subscription:{endpoint:'https://fcm.googleapis.com/'+random(),
+ return web(token)
+}
+async function web(token){
+ const endpoint='https://fcm.googleapis.com/'+random()
+ await api(token,'pushSubscribe',{subscription:{endpoint,
   keys:{auth:random(),p256dh:crypto.randomBytes(65).toString('base64url')}}})
+ return endpoint
 }
 function atomicity(){
  const {db,rotateCredentials}=require('../local/store.cjs')()
@@ -61,7 +66,7 @@ async function run(){
    return [db.prepare("SELECT count(*) n FROM docs WHERE c='dispatchDevices' AND json_extract(v,'$.uid')=?").get(uid).n,
     db.prepare('SELECT count(*) n FROM push_subs WHERE uid=?').get(uid).n]
   }
-  await register(first);await register(neighbor)
+  await register(first);const neighborEndpoint=await register(neighbor)
   const password=random()+'D7'
   await api(first,'password',{current:random(),password},401)
   assert.deepEqual(counts(a),[2,1])
@@ -81,6 +86,15 @@ async function run(){
   await api(neighbor,'board')
   assert.deepEqual(counts(b),[2,1])
   console.log('PASS operator reset, new login and independent tenant registrations')
+  const session=await login(a,replacement)
+  const endpoint=await web(session)
+  await web(session)
+  await api(session,'logout',{webEndpoint:endpoint})
+  await api(session,'board',{},401)
+  assert.deepEqual(counts(a),[0,1])
+  await api(await login(a,replacement),'logout',{webEndpoint:neighborEndpoint})
+  assert.deepEqual(counts(b),[2,1])
+  console.log('PASS logout detaches only this browser for the authenticated account')
  }finally{db?.close();child.kill()}
 }
 run().catch(e=>{console.error(e.name,e.message);process.exitCode=1})

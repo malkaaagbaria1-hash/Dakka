@@ -476,7 +476,11 @@ async function handler(req,res){
    user.demoMerchant=accounts.get('business@example.test').uid
    user.demoRecipient=accounts.get('customer@example.test').uid
   }
-  if(a==='logout'){sessions.revoke(user.id);hub.remove(user.id);return send({})}
+  if(a==='logout'){
+   sessions.revoke(user.id);hub.remove(user.id)
+   if(typeof d.webEndpoint==='string'&&d.webEndpoint.length<=2048)notifier.unsubscribe(user,{endpoint:d.webEndpoint})
+   return send({})
+  }
   if(a==='changes')return hub.wait(user.id,d.since,res,send)
   if(a==='deleteAccount'){
    // Disable credentials and remove profile data. Linked order and chat records need a separate retention policy.
