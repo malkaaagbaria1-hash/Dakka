@@ -18,8 +18,10 @@ function check(changes={},inspect=true){
 test('processing alone makes no beta availability claim',()=>assert.deepEqual(check({},false),['Apple build 8 state VALID']))
 test('inspect build 9 independently of internal build 8',()=>{
  assert.deepEqual(check({build:{version:'9'}},'9'),['Apple build 9 state VALID','Apple iOS 1.0 (9) internal state READY_FOR_BETA_TESTING'])
- assert.throws(()=>check({},'9'))
- assert.throws(()=>check({build:{version:'9',processingState:'PROCESSING'}},'9'))
+ assert.match(check({},'9').at(-1),/not visible/)
+ for(const processingState of ['PROCESSING','FAILED','INVALID']){
+  assert.deepEqual(check({build:{version:'9',processingState}},'9'),['Apple build 9 state '+processingState])
+ }
  assert.throws(()=>check({build:{version:'9'},duplicate:true},'9'))
  assert.throws(()=>check({build:{version:'10'}},'10'))
 })

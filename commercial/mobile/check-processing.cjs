@@ -29,6 +29,13 @@ function report(get=read,inspectBeta=false){
   result.push('Apple build '+a.version+' state '+a.processingState+(a.expired?' expired':''))
  }
  if(!result.length)throw Error()
+ if(inspectBeta==='9'){
+  const exact=rows.filter(row=>row.attributes.version==='9')
+  if(!exact.length)return [...result,'Apple build 9 not visible in inventory yet. Do not upload again.']
+  if(exact.length===1&&['PROCESSING','FAILED','INVALID'].includes(exact[0].attributes.processingState)){
+   return ['Apple build 9 state '+exact[0].attributes.processingState]
+  }
+ }
  if(inspectBeta)result.push(betaState(rows,get,inspectBeta===true?'8':inspectBeta))
  return result
 }

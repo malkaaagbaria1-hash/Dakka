@@ -6,7 +6,7 @@ College presentation · 20 December 2026 · Commercial candidate RC22.3
 
 ![Dakka in Hebrew with Apple Maps showing Habima Square and Dizengoff Square](docs/college/screens/apple-landing-he.png)
 
-[Open the offline Apple Maps edition](https://github.com/malkaaagbaria1-hash/Dakka/releases/download/college-2026-12-20/Dakka-College-Apple-Maps.html)
+[Open the offline presentation with iPhone MapKit](https://github.com/malkaaagbaria1-hash/Dakka/releases/download/college-2026-12-20/Dakka-College-iPhone-MapKit.html)
 
 This static screenshot shows a real MapKit JS driving route between two public landmarks in Tel Aviv. The interactive demonstration runs offline with sample orders. Live directions require a connection.
 
