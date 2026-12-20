@@ -58,7 +58,7 @@ function signingInput(value){
   return key
  }catch{throw new AuditFailure('key input')}
 }
-async function apple(path,fields){
+function appleHeaders(){
  const {APP_STORE_CONNECT_KEY_IDENTIFIER:kid,APP_STORE_CONNECT_ISSUER_ID:iss,APP_STORE_CONNECT_PRIVATE_KEY:pem}=process.env
  if(!kid||!iss||!pem)throw new AuditFailure('integration')
  const key=signingInput(pem)
@@ -68,10 +68,13 @@ async function apple(path,fields){
  let sig
  try{sig=require('node:crypto').sign('sha256',Buffer.from(payload),{key,dsaEncoding:'ieee-p1363'})}
  catch{throw new AuditFailure('signing')}
+ return {Authorization:'Bearer '+payload+'.'+sig.toString('base64url')}
+}
+async function apple(path,fields){
  const url=new URL('https://api.appstoreconnect.apple.com/v1/'+path)
  for(const [type,names] of Object.entries(fields))url.searchParams.set('fields['+type+']',names)
  const r=await fetch(url,{method:'GET',redirect:'error',signal:AbortSignal.timeout(12000),
-  headers:{Authorization:'Bearer '+payload+'.'+sig.toString('base64url')}})
+  headers:appleHeaders()})
  if(!r.ok)throw new AuditFailure([400,401,403,404,429].includes(r.status)?'HTTP '+r.status:'service')
  const json=await r.json()
  if(json.links?.next||json.data===undefined)throw Error()
@@ -128,6 +131,9 @@ async function coverage({app,id,rows},get=apple){
 }
 module.exports=audit
 module.exports.coverage=coverage
+module.exports.apple=apple
+module.exports.appleHeaders=appleHeaders
+module.exports.identifier=identifier
 if(require.main===module)try{
  if(process.argv.length!==2)throw Error()
  const context={}
