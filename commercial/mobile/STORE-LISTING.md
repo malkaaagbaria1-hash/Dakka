@@ -1,7 +1,7 @@
 # Dakka · App Store and Google Play submission pack
 
 Nothing here is submitted automatically. Submission for review and public release happen **only after the owner's final approval**.
-RC20 browser drafts are in evidence/rc17/rc20-store on the preparation PC. The five Android emulator images in evidence/rc17/android-rc19-screens show staging. Inspect actual native captures before submission. See STORE-PRIVACY.md and LEGAL-REVIEW.md.
+Evidence checked on 20 December 2026. App Store Connect processed iOS 1.0 (9) as VALID and IN_BETA_TESTING. Android 1.0.13 (13) is verified locally. Both stores still require device checks and review of the proposed disclosures.
 
 ## 1. Identity
 
@@ -17,8 +17,8 @@ RC20 browser drafts are in evidence/rc17/rc20-store on the preparation PC. The f
 | Marketing URL | https://dakka.co.il |
 | Privacy policy URL | https://dakka.co.il/privacy.html |
 | Account deletion URL (Play) | https://dakka.co.il/account-deletion.html (also inside the app: Account deletion panel) |
-| Copyright | `© 2027 [operating entity name]` (fill in after the company details are final) |
-| Age rating | Apple 16+ (set by the owner in App Store Connect) · Play: answer the questionnaire the same way (no violence, gambling or public user content; chat is private between order parties) |
+| Copyright | `© [year] [operating entity name]` (fill in after the company details are final) |
+| Age rating | Recheck both questionnaires with the owner, including public merchant menus and private order chat. |
 | Target audience (Play) | 18+ (business and courier users) |
 
 ## 2. Description
@@ -31,19 +31,20 @@ EN: Dakka connects restaurants, delivery companies and independent couriers: aut
 דקה היא פלטפורמה לניהול משלוחים עבור מסעדות ועסקים, חברות שליחויות ושליחים עצמאיים.
 
 לחברות שליחויות:
-• שיבוץ אוטומטי או ידני לשליח הקרוב והזמין, עד 4 משלוחים במקביל עם מסלול אופטימלי
+• שיבוץ ידני או אוטומטי לפי זמינות השליחים
 • משמרות, אזורי שירות, מצבי עומס, תבניות שכר ודוחות התחשבנות
 • כללי תפעול: זמן תגובה לשליח, חסימת דחייה, רדיוס מסירה וצילום מסירה חובה
-• מפת שיבוץ חיה ומעקב אחר כל שליח
+• מפת שיבוץ ומעקב אחר שליחים שמשתפים מיקום במשמרת
 
 למסעדות ועסקים:
-• הזמנת משלוח בשניות עם מחיר לפי מרחק נסיעה אמיתי
-• סניפים, קופאים והרשאות, חיבור לקופה (POS) והשהיית קבלת הזמנות
+• קבלת הצעת מחיר לפני אישור המשלוח
+• ניהול סניפים והרשאות לקופאים ואפשרות להשהות קבלת הזמנות
 • תפריט דיגיטלי עם תוספות, איסוף עצמי, משלוח ללקוח וקיוסק
-• צ'אט עם השליח ומעקב חי ללקוח, בלי לחשוף פרטים אישיים
+• צ'אט עם השליח וקישור למעקב אחר המשלוח עבור הלקוח
 
 לשליחים:
 • משמרות וזמינות, התראות על משלוחים חדשים
+• תצוגת מסלול ב‑Apple Maps ב‑iPhone עם חיבור לאינטרנט
 • ניווט ב-Apple Maps, Google Maps ו-Waze
 • מסירה עם קוד ללקוח וצילום הוכחה
 • היסטוריית משלוחים, רווחים והתחשבנויות
@@ -55,19 +56,20 @@ EN: Dakka connects restaurants, delivery companies and independent couriers: aut
 Dakka is a delivery management platform for restaurants and businesses, delivery companies and independent couriers.
 
 For delivery companies:
-• Automatic or manual dispatch to the nearest available courier, up to 4 jobs per courier on an optimized route
+• Assign deliveries manually or automatically based on courier availability
 • Shifts, service zones, workload modes, pay templates and settlement reports
 • Operating rules: reply window, decline lock, drop-off radius and required delivery photo
-• Live dispatch map of every courier
+• View couriers who share their location during a shift
 
 For restaurants and businesses:
-• Order a delivery in seconds, priced by real road distance
-• Branches, cashiers and permissions, POS connection and order-intake pause
+• Check the delivery quote before confirming an order
+• Branches, cashiers and permissions, the option to pause new orders
 • Digital menu with extras, pickup, customer delivery and kiosk mode
-• Chat with the courier and live customer tracking without exposing personal details
+• Chat with the courier and share a delivery tracking link with the customer
 
 For couriers:
 • Shifts and availability, alerts for new jobs
+• Preview a route in Apple Maps on iPhone with an internet connection
 • Navigation with Apple Maps, Google Maps and Waze
 • Delivery with a customer code and a proof photo
 • Delivery history, earnings and settlements
@@ -76,16 +78,18 @@ The Dakka open market connects independent restaurants with independent couriers
 Location is shared only during an active shift. You can delete your account inside the app.
 
 **Keywords (iOS, ≤100)**
-HE: `משלוחים,שליחים,שיבוץ,מעקב,מסעדות,שליח,הזמנות,ניהול משלוחים,מסירה,קופה`
-EN: `delivery,courier,dispatch,tracking,restaurant,fleet,driver,orders,last mile,POS`
+HE: `משלוחים,שליחים,שיבוץ,מעקב,מסעדות,שליח,הזמנות,ניהול משלוחים,מסירה`
+EN: `delivery,courier,dispatch,tracking,restaurant,fleet,driver,orders,last mile`
 
 **What's new (1.0)**: First release.
 
-## 3. Screenshots
+## 3. Screenshot targets and draft assets
+
+The 1398 × 2034 native iPhone simulator captures document staging. Keep them for QA. Capture new approved store images at the target sizes, preserve Apple attribution and use synthetic orders. Verify each image before upload. Earlier marketing frames may show outdated maps.
 
 | Store | Files | Size |
 |---|---|---|
-| App Store, iPhone 6.9" (main slot) | `AppStore-iPhone-6.9\appstore-6.9in-1…6-*.png` (6 marketing frames in Hebrew, from the real app) | 1320 × 2868 |
+| App Store, iPhone 6.9" (main slot) | `AppStore-iPhone-6.9\appstore-6.9in-1…6-*.png` (six draft Hebrew marketing frames) | 1320 × 2868 |
 | App Store, iPhone 6.7" (optional) | `AppStore-iPhone-6.7\…` | 1290 × 2796 |
 | Google Play phone | `android-1-courier.png` … `android-4-menu.png` | 1080 × 1920 |
 | Play feature graphic | `play-feature-1024x500.png` | 1024 × 500 |
@@ -104,23 +108,23 @@ The app is iPhone-only (`TARGETED_DEVICE_FAMILY=1`), so no iPad screenshots are 
 
 | Requirement | Status |
 |---|---|
-| Apple Distribution and App Store profile | Pending a successful Codemagic archive and entitlement checks. |
-| iOS SDK and Xcode version | Record versions from the successful archive. The first unsigned attempt failed while building dependencies. |
+| Apple Distribution and App Store profile | Passed signing, profile and production APNs entitlement checks for build 9. Device delivery remains unverified. |
+| iOS SDK and Xcode version | Signed IPA reports iphoneos27.2, Xcode 27.2 (27B52), deployment target iOS 15.0 and iPhone family 1. |
 | Privacy manifest (`PrivacyInfo.xcprivacy`) | Done |
 | Permission texts: location (when in use + always), camera, photos | Done (Hebrew + English) |
 | In-app account deletion | Done (password required, see features test) |
 | Privacy nutrition label | Draft under review. Confirm final App Store Connect answers. |
 | Demo accounts for review | Revalidate before submission. |
 | Guideline 4.2 (minimum functionality) | Risk: the app loads the Dakka web app. Mitigation: native background location, push and camera. If Apple asks, we answer with the reviewer notes above |
-| Legal pages final (not draft) | **Waiting for the lawyer**. Apple accepts the pages, but the "draft" banner should be removed before public release |
+| Legal pages final (not draft) | Awaiting legal review and operator details. Keep the draft banner until approved. |
 
 ## 6. Google Play requirements status
 
 | Requirement | Status |
 |---|---|
-| Developer account ($25 one-time) | **Needs the owner's approval and payment** |
-| Personal account rule | New personal accounts must run a **closed test with at least 12 testers for 14 days** before production. An organization account needs a D-U-N-S number and skips that rule |
-| Signed AAB | Version 1.0.12, code 12 under evidence/rc17/api36v12. APK target 36 verified. Confirm unused version code and Play upload certificate before any upload. |
+| Developer account | Check existing owner access and Play Console status. No purchases authorized. |
+| Testing eligibility | Confirm the requirements shown for the actual Play Console account before requesting production access. |
+| Signed AAB | Version 1.0.13, code 13. Bundletool validated the AAB, minimum API 23 and target 36. The APK and 514 signed AAB entries share one certificate. Confirm unused version code and Play upload certificate before any upload. |
 | Play App Signing | Use the existing upload key (backup: `Desktop\Dakka-Signing-Backup`) |
 | Data safety form | Answers in `STORE-PRIVACY.md` |
 | Background location declaration | Text below plus a short video of the courier shift (record on a phone during the device test) |
@@ -138,5 +142,5 @@ HE: דקה משמשת שליחים. בזמן משמרת פעילה האפליק�
 1. TestFlight build installed and checked on a real iPhone: login, shift, location in the background, push, camera photo, account deletion.
 2. Android APK checked on a real phone with the same list.
 3. Company details filled in the legal pages and the draft banner removed after the lawyer's review.
-4. support@dakka.co.il receives mail (ImprovMX test).
+4. Owner confirmed receipt at support@dakka.co.il. Verify reply delivery and resolve the separate info mailbox issue.
 5. Owner's explicit approval to submit to Apple review and to publish on Google Play.
