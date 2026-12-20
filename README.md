@@ -12,9 +12,11 @@ This static screenshot shows a real MapKit JS driving route between two public l
 
 ### Native iPhone route preview
 
-<img src="docs/college/screens/ios-mapkit-large.png" width="340" alt="Native Apple Maps driving route between two public landmarks in Tel Aviv with pickup and destination markers">
+| Hebrew | English |
+| --- | --- |
+| <img src="docs/college/screens/ios-mapkit-large.png" width="315" alt="Hebrew Apple Maps route preview in Dakka"> | <img src="docs/college/screens/ios-mapkit-large-en.png" width="315" alt="English Apple Maps route preview in Dakka"> |
 
-Static iPhone 17 Pro Max simulator capture with original RGB pixels from the staging app on 20 December 2026. Apple MapKit calculated the green driving route from Habima Square to Dizengoff Square. The simulator opened the native preview through Capacitor using public coordinates. This test did not use a real courier or verify device GPS.
+Static iPhone 17 Pro Max simulator captures with original RGB pixels from the staging app on 20 December 2026. Apple MapKit calculated the 1.4 km driving route from Habima Square to Dizengoff Square. The simulator opened the native preview through Capacitor using public coordinates. This test did not use a real courier or verify device GPS.
 
 ## Start here
 
