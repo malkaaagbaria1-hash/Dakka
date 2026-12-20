@@ -1,7 +1,7 @@
 # Dakka · App Store and Google Play submission pack
 
 Nothing here is submitted automatically. Submission for review and public release happen **only after the owner's final approval**.
-Evidence checked on 20 December 2026. App Store Connect processed iOS 1.0 (9) as VALID and IN_BETA_TESTING. Android 1.0.13 (13) is verified locally. Both stores still require device checks and review of the proposed disclosures.
+Evidence checked on 20 December 2026. App Store Connect processed iOS 1.0 (10) as VALID and IN_BETA_TESTING. Android 1.0.13 (13) is verified locally. Both stores still require device checks and review of the proposed disclosures.
 
 ## 1. Identity
 
@@ -77,15 +77,15 @@ For couriers:
 The Dakka open market connects independent restaurants with independent couriers and delivery companies.
 Location is shared only during an active shift. You can delete your account inside the app.
 
-**Keywords (iOS, ≤100)**
-HE: `משלוחים,שליחים,שיבוץ,מעקב,מסעדות,שליח,הזמנות,ניהול משלוחים,מסירה`
+**Keywords (iOS, ≤100 UTF-8 bytes per locale)**
+HE: `משלוחים,שליחים,שיבוץ,מעקב,מסעדות,שליח,הזמנות,מסירה`
 EN: `delivery,courier,dispatch,tracking,restaurant,fleet,driver,orders,last mile`
 
 **What's new (1.0)**: First release.
 
 ## 3. Screenshot targets and draft assets
 
-The 1398 × 2034 native iPhone simulator captures document staging. Keep them for QA. Capture new approved store images at the target sizes, preserve Apple attribution and use synthetic orders. Verify each image before upload. Earlier marketing frames may show outdated maps.
+The Hebrew native route candidates are in `Dakka-Final/Screens/iOS-Store-Candidates/HE`. Both 1206 × 2622 and 1320 × 2868 captures show the same 1.4 km Apple Maps route on simulated iPhones. Keep the original resolution and Apple attribution. Capture the remaining product screens with synthetic orders before submission. Keep the older 1398 × 2034 captures for QA and exclude marketing frames that show outdated maps.
 
 | Store | Files | Size |
 |---|---|---|
@@ -108,7 +108,7 @@ The app is iPhone-only (`TARGETED_DEVICE_FAMILY=1`), so no iPad screenshots are 
 
 | Requirement | Status |
 |---|---|
-| Apple Distribution and App Store profile | Passed signing, profile and production APNs entitlement checks for build 9. Device delivery remains unverified. |
+| Apple Distribution and App Store profile | Passed signing, profile and production APNs entitlement checks for build 10. Device delivery remains unverified. |
 | iOS SDK and Xcode version | Signed IPA reports iphoneos27.2, Xcode 27.2 (27B52), deployment target iOS 15.0 and iPhone family 1. |
 | Privacy manifest (`PrivacyInfo.xcprivacy`) | Done |
 | Permission texts: location (when in use + always), camera, photos | Done (Hebrew + English) |

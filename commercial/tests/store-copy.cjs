@@ -27,7 +27,15 @@ for (const lang of ['HE','EN']) {
     if(field !== 'name') assert.equal(/[א-ת]/.test(value),he)
   }
   assert(fields.description.includes('Apple Maps'))
-  assert.equal(new Set(fields.keywords.split(',')).size,fields.keywords.split(',').length)
+  validateKeywords(fields.keywords)
   drafts[lang] = fields
 }
+// https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/
+function validateKeywords(text) {
+  assert(Buffer.byteLength(text,'utf8') <= 100, 'Keyword list exceeds 100 UTF-8 bytes')
+  const terms = text.split(',').map(term => term.trim().normalize('NFC').toLowerCase())
+  assert(terms.every(term => Array.from(term).length > 2), 'Each keyword must exceed two characters')
+  assert.equal(new Set(terms).size,terms.length,'Repeated keyword')
+}
+module.exports = {validateKeywords, drafts}
 if(require.main === module) console.log(JSON.stringify(drafts,null,2))
