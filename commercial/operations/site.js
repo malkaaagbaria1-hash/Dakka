@@ -1,6 +1,6 @@
 // Public product site (pilot/production home page). Hebrew default, English second. No Arabic.
 // Honest by design: no invented customers, logos, statistics or testimonials; features not live yet are labelled "soon".
-export function siteSections(host,{lang,api,onLogin,openMap,hero}){
+export function siteSections(host,{lang,api,onLogin,openMap,hero,nativeRoute}){
  const T=(he,en)=>lang==='en'?en:he
  const h=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e}
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
@@ -74,6 +74,7 @@ export function siteSections(host,{lang,api,onLogin,openMap,hero}){
  legend.append(h('span','sb-origin',pickup),h('span','sb-destination',drop))
  board.append(head,area,legend)
  const from=[32.07275,34.77911],to=[32.07785,34.77409]
+ nativeRoute?.(board,from,to)
  const unavailable=()=>{
   status.textContent=T('המפה אינה זמינה כעת','Map currently unavailable')
   const link=h('a','',T('פתיחת המסלול במפות Apple','Open route in Apple Maps'))

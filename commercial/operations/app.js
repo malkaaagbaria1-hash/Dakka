@@ -166,6 +166,21 @@ function closeUnusedMaps(){
   mapHosts.delete(id)
  }
 }
+function nativeRoute(parent,from,to){
+ const cap=window.Capacitor
+ if(window.offlineShow||cap?.getPlatform?.()!=='ios'||!cap.isPluginAvailable?.('DakkaRoute'))return
+ if(![from,to].every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&Math.abs(p[0])<=90&&Math.abs(p[1])<=180))return
+ const b=el(parent,'button',lang==='en'?'Preview in Apple Maps':'תצוגת מסלול במפות Apple')
+ b.type='button'
+ b.dataset.action='nativeRoute'
+ b.onclick=async()=>{
+  if(b.disabled)return
+  b.disabled=true
+  try{await cap.Plugins.DakkaRoute.show({a:from[0],b:from[1],c:to[0],d:to[1],lang})}
+  catch{b.textContent=lang==='en'?'Route unavailable. Try again':'המסלול אינו זמין. נסו שוב'}
+  finally{b.disabled=false}
+ }
+}
 function showRoute(parent,o){
  const live=liveMap('job-'+o.id,lang)
  if(live){
@@ -176,6 +191,7 @@ function showRoute(parent,o){
  }else tracking(parent,o,lang)
  const couriers=o.gps?[{name:t('courier'),location:o.gps.location}]:[]
  mapProvider(parent,'job-'+o.id,couriers,[o])
+ nativeRoute(parent,o.from,o.to)
  const link=el(parent,'a',t('nav')+' · Apple Maps ↗')
  link.href='https://maps.apple.com/directions?source='+o.from.join(',')+'&destination='+o.to.join(',')+'&mode=driving'
  link.target='_blank';link.rel='noopener noreferrer'
@@ -370,7 +386,7 @@ function login(){
  }
  const area=sample?panel(f,'login',true):f
  // Public product site below the sign-in box (production/pilot only; the presentation build keeps its own landing).
- if(pilot&&!window.offlineShow)siteSections(root,{lang,api,hero:phones,openMap:liveMap,onLogin:()=>{window.scrollTo({top:0,behavior:'smooth'});setTimeout(()=>email.focus(),400)}})
+ if(pilot&&!window.offlineShow)siteSections(root,{lang,api,hero:phones,openMap:liveMap,nativeRoute,onLogin:()=>{window.scrollTo({top:0,behavior:'smooth'});setTimeout(()=>email.focus(),400)}})
  const email=input(area,'email','','email'),password=input(area,'password','','password')
  for(const k of (pilot?['login']:['login','signup']))button(area,k,async()=>{
   const r=await api(k,{email:email.value,password:password.value})
@@ -1374,6 +1390,7 @@ function render(b){
    const key=Uint8Array.from(atob(publicKey.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))
    const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key})
    await api('pushSubscribe',{subscription:sub.toJSON(),lang})
+   sessionStorage.dakkaWebEndpoint=sub.endpoint
    sessionStorage.dakkaWebPush=b.uid;alerts.remove();notice.textContent=tr('','✓ התראות הופעלו במכשיר הזה','✓ Notifications enabled on this device')
   })
   alerts.textContent=tr('','🔔 הפעלת התראות','🔔 Enable notifications')
@@ -1437,7 +1454,16 @@ function render(b){
  if(pilot){
   const f=panel(root,'password',true),cur=input(f,'current','','password'),pw=input(f,'password','','password')
   f.querySelector('summary').textContent=tr('','שינוי סיסמה','Change password')
-  button(f,'save',async()=>{await api('password',{current:cur.value,password:pw.value});notice.textContent='✓'})
+  button(f,'save',async()=>{
+   await api('password',{current:cur.value,password:pw.value})
+   cur.value='';pw.value=''
+   nativePushFor=null
+   delete sessionStorage.dakkaPush
+   delete sessionStorage.dakkaWebPush
+   delete sessionStorage.dakkaWebEndpoint
+   await refresh()
+   notice.textContent='✓'
+  })
   // In-app account deletion (App Store / Google Play requirement).
   deletionPanel()
  }
@@ -1536,7 +1562,21 @@ exit.onclick=async()=>{
    await api('removeDevice',{token:sessionStorage.dakkaPush}).catch(error)
    delete sessionStorage.dakkaPush
   }
-  await api('logout')
+  // A browser subscription survives tab closure. Look it up even on a new tab.
+  // The server detaches only the signed-in account's matching endpoint.
+  let webEndpoint=sessionStorage.dakkaWebEndpoint
+  if(!window.Capacitor?.isNativePlatform?.()&&navigator.serviceWorker&&'PushManager' in window){
+   try{
+    const subscription=await Promise.race([
+     navigator.serviceWorker.getRegistration('/').then(reg=>reg?.pushManager?.getSubscription()),
+     new Promise(resolve=>setTimeout(resolve,1200))
+    ])
+    webEndpoint=subscription?.endpoint||webEndpoint
+   }catch{}
+  }
+  await api('logout',{webEndpoint})
+  delete sessionStorage.dakkaWebPush
+  delete sessionStorage.dakkaWebEndpoint
   location.reload()
  }catch(e){notice.textContent=t('connection');reconnect()}
 }

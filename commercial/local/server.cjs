@@ -476,7 +476,11 @@ async function handler(req,res){
    user.demoMerchant=accounts.get('business@example.test').uid
    user.demoRecipient=accounts.get('customer@example.test').uid
   }
-  if(a==='logout'){sessions.revoke(user.id);hub.remove(user.id);return send({})}
+  if(a==='logout'){
+   sessions.revoke(user.id);hub.remove(user.id)
+   if(typeof d.webEndpoint==='string'&&d.webEndpoint.length<=2048)notifier.unsubscribe(user,{endpoint:d.webEndpoint})
+   return send({})
+  }
   if(a==='changes')return hub.wait(user.id,d.since,res,send)
   if(a==='deleteAccount'){
    // Disable credentials and remove profile data. Linked order and chat records need a separate retention policy.
@@ -485,7 +489,11 @@ async function handler(req,res){
    const me=profileOf(user.uid)
    const active=db.prepare("SELECT COUNT(*) n FROM docs WHERE c='dispatchOrders' AND (json_extract(v,'$.owner')=? OR json_extract(v,'$.courier')=?) AND json_extract(v,'$.status') IN ('open','assigned','picked','scheduled')").get(user.uid,user.uid).n
    const pickup=db.prepare("SELECT 1 FROM docs WHERE c='pickupOrders' AND json_extract(v,'$.owner')=? AND json_extract(v,'$.state') IN ('waiting','preparing','ready') LIMIT 1").get(user.uid)
-   if(active||pickup||me?.load||me?.role==='manager'&&db.prepare("SELECT 1 FROM docs WHERE c='fleetProfiles' AND json_extract(v,'$.org')=? AND k<>? AND json_extract(v,'$.role')<>'manager' LIMIT 1").get(me.org,user.uid))
+   // Retain anonymized profiles for order history without treating them as current members.
+   const hasMembers=me?.role==='manager'&&db.prepare(`SELECT 1 FROM docs WHERE c='fleetProfiles'
+    AND json_extract(v,'$.org')=? AND k<>? AND json_extract(v,'$.role')<>'manager'
+    AND NOT (json_type(v,'$.deleted') IS 'integer' AND json_extract(v,'$.deleted')>0) LIMIT 1`).get(me.org,user.uid)
+   if(active||pickup||me?.load||hasMembers)
     return send({error:'Active orders'},409)
    const uid=user.uid,now=Date.now()
    db.exec('BEGIN')
@@ -512,7 +520,7 @@ async function handler(req,res){
    if(!pilot||!passwordMatches(String(d.current||''),row))return send({error:'Login'},401)
    if(!passwordOK(d.password))return send({error:'Invalid text'},400)
    const salt=crypto.randomUUID()
-   db.prepare('UPDATE accounts SET salt=?,password=? WHERE uid=?').run(salt,hashPassword(d.password,salt),user.uid)
+   if(!store.rotateCredentials(user.uid,row.salt,salt,hashPassword(d.password,salt)))return send({error:'Login'},401)
    for(const {id} of sessions.revokeUser(user.uid))hub.remove(id)
    return send({token:sessions.issue({uid:user.uid,salt})})
   }

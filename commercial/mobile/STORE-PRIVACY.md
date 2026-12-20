@@ -2,7 +2,7 @@
 
 Do not submit these proposed answers until checked against production settings and real devices. Review pickup order history, optional loyalty identifiers stored in the browser, kitchen staff access, third-party processors, actual retention, log content, contact availability and account deletion. Check whether the public menu requires additional user-content controls. The statements below are provisional.
 
-Public URLs (live once dakka.co.il is active; until then use the same paths on https://188-191-147-129.sslip.io):
+On 20 December 2026 all five URLs below returned distinct HTML pages over HTTPS with status 200. This confirms reachability only.
 
 | Field | URL |
 |---|---|
@@ -32,6 +32,8 @@ Tracking: **No** (no data is used to track across apps or websites; no ad SDKs).
 | Purchase History (delivery orders, amounts) | Yes | Yes | No | App Functionality |
 | Payment information | Review | Yes for order-linked records | No | Hosted checkout is intended to collect card details. Dakka stores payment references, process and transaction tokens and a pending checkout URL. Inspect actual Grow callbacks and SDK behavior before classifying this field. |
 | Crash / analytics data | No | — | — | — |
+
+Map review for build 9 — MapKit JS and native Apple Maps use route endpoints to request directions. The native preview receives pickup and destination coordinates and language. Check location disclosures, provider handling and retention with the operator. Opening an external navigation app can also share a destination. Review that flow separately from background courier location.
 
 Compare final answers against `ios/App/App/PrivacyInfo.xcprivacy`. The existing manifest covers purchase history. Resolve the payment classification and any SDK disclosures before submission.
 
@@ -65,7 +67,7 @@ Export compliance review. Check the built Info.plist, native dependencies, web p
 Review content rating and moderation. Merchant menu descriptions and images can be public. Chat stays within the order. Review reporting and takedown procedures before opening publication.
 Target audience: 18+.
 
-## RC20 review evidence to collect
+## Device review evidence to collect for iOS 1.0 (9) and Android 1.0.13
 
 Use synthetic reviewers and record device, OS, build number, language, consent choice and observed result. Keep credentials, tracking URLs and customer identifiers outside the release packet.
 

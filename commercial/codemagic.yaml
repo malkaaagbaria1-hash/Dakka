@@ -18,7 +18,31 @@ workflows:
           bash mobile/codemagic.sh simulator
     artifacts:
       - build/ios/*.zip
-      - build/ios/Dakka-staging-launch.png
+      - build/ios/Dakka-*-staging-launch.png
+      - build/ios/Dakka-*-native-route.png
+      - build/ios/Dakka-*-raw.png
+  ios-simulator-en:
+    name: Dakka English simulator check
+    instance_type: mac_mini_m2
+    max_build_duration: 25
+    environment:
+      vars:
+        DAKKA_SIMULATOR_SMOKE: "1"
+        DAKKA_SIMULATOR_LOCALE: "en"
+      node: 24
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Compile and verify simulator app
+        script: |
+          set -eu
+          if [ -d commercial/mobile ]; then cd commercial; fi
+          bash mobile/codemagic.sh simulator
+    artifacts:
+      - build/ios/*.zip
+      - build/ios/Dakka-*-staging-launch.png
+      - build/ios/Dakka-*-native-route.png
+      - build/ios/Dakka-*-raw.png
   ios-provision-existing:
     name: Dakka provision existing Apple identity
     instance_type: mac_mini_m2
@@ -116,6 +140,110 @@ workflows:
           set -eu
           if [ -d commercial/mobile ]; then cd commercial; fi
           bash mobile/codemagic.sh testflight
+    artifacts:
+      - build/ios/*.ipa
+      - build/ios/*.dSYM.zip
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        submit_to_app_store: false
+  ios-add-english-draft:
+    name: Dakka add missing English draft only without submission
+    instance_type: mac_mini_m2
+    max_build_duration: 6
+    integrations:
+      app_store_connect: Dakka iOS Build
+    environment:
+      node: 24
+    scripts:
+      - name: Verify manual release and add only missing en-US version text
+        script: |
+          set -eu
+          if [ -d commercial/mobile ]; then cd commercial; fi
+          node --test mobile/add-english.test.cjs
+          node mobile/add-english.cjs --create-missing-en-US
+  ios-draft-mapkit:
+    name: Dakka add verified MapKit screenshots to manual draft only
+    instance_type: mac_mini_m2
+    max_build_duration: 8
+    integrations:
+      app_store_connect: Dakka iOS Build
+    environment:
+      node: 24
+    scripts:
+      - name: Validate and add Hebrew and English screenshots without submission
+        script: |
+          set -eu
+          if [ -d commercial/mobile ]; then cd commercial; fi
+          node --test mobile/audit-store.test.cjs mobile/draft-shots.test.cjs
+          node mobile/draft-shots.cjs --add-mapkit
+  ios-link-build-10:
+    name: Dakka link existing build 10 to manual draft only
+    instance_type: mac_mini_m2
+    max_build_duration: 6
+    integrations:
+      app_store_connect: Dakka iOS Build
+    environment:
+      node: 24
+    scripts:
+      - name: Check eligibility and link draft without submission
+        script: |
+          set -eu
+          if [ -d commercial/mobile ]; then cd commercial; fi
+          node --test mobile/audit-store.test.cjs mobile/link-build.test.cjs
+          node mobile/link-build.cjs --attach-10
+  ios-draft-audit:
+    name: Dakka inspect store draft only without upload
+    instance_type: mac_mini_m2
+    max_build_duration: 6
+    integrations:
+      app_store_connect: Dakka iOS Build
+    environment:
+      node: 24
+    scripts:
+      - name: Inspect iOS release mode and localized field coverage
+        script: |
+          set -eu
+          if [ -d commercial/mobile ]; then cd commercial; fi
+          node --test mobile/audit-store.test.cjs
+          node mobile/audit-store.cjs
+  ios-processing:
+    name: Dakka inspect Apple processing without upload
+    instance_type: mac_mini_m2
+    max_build_duration: 6
+    integrations:
+      app_store_connect: Dakka iOS Build
+    environment:
+      node: 24
+    scripts:
+      - name: Inspect exact application and recent iOS build states
+        script: |
+          set -eu
+          if [ -d commercial/mobile ]; then cd commercial; fi
+          node mobile/check-processing.cjs --beta-10
+  ios-connect-10:
+    name: Dakka 1.0 build 10 upload only without review
+    instance_type: mac_mini_m2
+    max_build_duration: 25
+    integrations:
+      app_store_connect: Dakka iOS Build
+    environment:
+      node: 24
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: app.dakka.delivery
+    scripts:
+      - name: Check the next unused number and verify the signed archive
+        script: |
+          set -eu
+          if [ -d commercial/mobile ]; then cd commercial; fi
+          node --test mobile/check-processing.test.cjs
+          next=$(bash mobile/ios-build-number.sh)
+          test "$next" = 10 || { echo "Version already in use or inventory changed. Stop."; exit 1; }
+          DAKKA_APPROVED_CHANNEL=app-store DAKKA_IOS_BUILD=10 bash mobile/codemagic.sh app-store
     artifacts:
       - build/ios/*.ipa
       - build/ios/*.dSYM.zip

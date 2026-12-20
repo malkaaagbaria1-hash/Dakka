@@ -96,13 +96,50 @@ function stub(granted,platform){
     await action('start').waitFor({timeout:6000})
     console.log('PASS courier shift background opt-in, explicit consent, disable and shift end')
    }
+   const change=p.locator('details').filter({has:p.locator('input[name=current]')}).filter({has:p.locator('[data-action=save]')}).last()
+   await change.locator('summary').first().click({timeout:4000})
+   await change.locator('input[name=current]').fill(accounts[role].password,{timeout:4000})
+   await change.locator('input[name=password]').fill('Dk'+crypto.randomBytes(14).toString('base64url')+'7',{timeout:4000})
+   await change.locator('[data-action=save]').click({timeout:4000})
+   await p.waitForFunction(()=>window.__push.calls.filter(c=>c==='register').length===2&&sessionStorage.dakkaPush,null,{timeout:7000})
+   const activeDevice=api.filter(x=>x.action==='device').at(-1)
+   assert(activeDevice.token!==device.token)
+   assert.equal((await p.evaluate(()=>window.__push.calls)).filter(c=>c==='request').length,granted?0:1)
+   console.log('PASS '+platform+' re-registers this device after password rotation without a second permission prompt')
    await p.locator('#exit, [data-action="exit"]').first().click().catch(()=>{})
    for(let i=0;i<30&&!api.some(x=>x.action==='removeDevice');i++)await p.waitForTimeout(100)
-   assert(api.some(x=>x.action==='removeDevice'&&x.token===device.token),'device removed on logout: '+api.slice(-4).map(x=>x.action))
+   assert(api.some(x=>x.action==='removeDevice'&&x.token===activeDevice.token),'device removed on logout: '+api.slice(-4).map(x=>x.action))
    assert.deepEqual(errors,[])
    console.log(`PASS ${platform}: ${granted?'silent re-registration on launch':'button → permission → registration'}, tap refreshes, logout removes the device`)
    await ctx.unrouteAll({behavior:'ignoreErrors'});await ctx.close()
   }
+  const web=await browser.newContext({serviceWorkers:'block'})
+  await web.addInitScript(()=>{
+   const sub={endpoint:'https://fcm.googleapis.com/local-test',toJSON(){return {endpoint:this.endpoint,keys:{auth:'a'.repeat(20),p256dh:'b'.repeat(87)}}}}
+   const reg={pushManager:{subscribe:async()=>sub,getSubscription:async()=>sub}}
+   Object.defineProperty(navigator,'serviceWorker',{value:{ready:Promise.resolve(reg),register:async()=>reg,getRegistration:async()=>reg}})
+   Notification.requestPermission=async()=>'granted'
+  })
+  const tab=await web.newPage()
+  tab.setDefaultTimeout(6000)
+  await tab.goto(origin)
+  for(let pass=0;pass<2;pass++){
+   await tab.locator('input[name=email]').first().fill(managerEmail)
+   await tab.locator('input[name=password]').first().fill(mp)
+   await tab.locator('[data-action=login]').first().click()
+   const alerts=tab.locator('[data-action=alerts]').first()
+   await alerts.click()
+   await alerts.waitFor({state:'detached'})
+   assert.equal((await call('pushStatus',{},M)).subscriptions,1)
+   if(pass===0)await tab.evaluate(()=>{delete sessionStorage.dakkaWebEndpoint})
+   else await tab.evaluate(()=>{navigator.serviceWorker.getRegistration=async()=>{throw Error('unavailable')}})
+   await tab.locator('#exit').click()
+   await tab.locator('input[name=email]').first().waitFor()
+   assert.equal((await call('pushStatus',{},M)).subscriptions,0)
+   assert(await tab.evaluate(()=>!sessionStorage.dakkaWebPush&&!sessionStorage.dakkaWebEndpoint))
+  }
+  await web.close()
+  console.log('PASS shared browser logout, subscription lookup, storage fallback and repeat opt-in')
   console.log('native push checks passed')
  }finally{await browser.close();server.kill();await new Promise(r=>setTimeout(r,300));fs.rmSync(dir,{recursive:true,force:true});fs.rmSync(keys,{recursive:true,force:true})}
 })().catch(e=>{console.error('FAIL',e.message);process.exit(1)})
