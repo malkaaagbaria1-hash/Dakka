@@ -5,7 +5,7 @@ const bundle='app.dakka.delivery'
 const read=(...args)=>JSON.parse(execFileSync('app-store-connect',[...args,'--json'],{
  stdio:['ignore','pipe','pipe'],timeout:45000,maxBuffer:4194304
 }))
-function audit(get=read){
+function audit(get=read,context={}){
  const apps=get('apps','list','--bundle-id-identifier',bundle,'--strict-match-identifier')
  if(!Array.isArray(apps)||apps.length!==1||apps[0].attributes.bundleId!==bundle||!/^\d+$/.test(apps[0].id))throw Error()
  const versions=get('apps','app-store-versions',apps[0].id)
@@ -30,10 +30,86 @@ function audit(get=read){
    result.push('DRAFT '+tag+' empty='+(missing.join(',')||'none')+' keywordBytes='+bytes)
   }
  }
+ Object.assign(context,{app:apps[0].id,id,rows})
  return result
 }
+function identifier(id){
+ if(typeof id!=='string'||!/^[a-zA-Z0-9][a-zA-Z0-9-]{0,79}$/.test(id))throw Error()
+ return id
+}
+async function apple(path,fields){
+ const {APP_STORE_CONNECT_KEY_IDENTIFIER:kid,APP_STORE_CONNECT_ISSUER_ID:iss,APP_STORE_CONNECT_PRIVATE_KEY:key}=process.env
+ if(!kid||!iss||!key)throw Error()
+ const encode=x=>Buffer.from(JSON.stringify(x)).toString('base64url')
+ const iat=Math.floor(Date.now()/1000)
+ const payload=encode({alg:'ES256',kid,typ:'JWT'})+'.'+encode({iss,iat,exp:iat+180,aud:'appstoreconnect-v1'})
+ const sig=require('node:crypto').sign('sha256',Buffer.from(payload),{key,dsaEncoding:'ieee-p1363'})
+ const url=new URL('https://api.appstoreconnect.apple.com/v1/'+path)
+ for(const [type,names] of Object.entries(fields))url.searchParams.set('fields['+type+']',names)
+ const r=await fetch(url,{method:'GET',redirect:'error',signal:AbortSignal.timeout(12000),
+  headers:{Authorization:'Bearer '+payload+'.'+sig.toString('base64url')}})
+ if(!r.ok)throw Error()
+ const json=await r.json()
+ if(json.links?.next||json.data===undefined)throw Error()
+ return json.data
+}
+async function coverage({app,id,rows},get=apple){
+ const version='appStoreVersions/'+identifier(id)+'/'
+ const lines=[]
+ const check=async(label,fn)=>{
+  try{lines.push('DRAFT '+label+' '+await fn())}
+  catch{lines.push('DRAFT '+label+' unavailable')}
+ }
+ const has=x=>typeof x==='string'&&!!x.trim()
+ await check('build',async()=>{
+  const build=await get(version+'build',{builds:'version,processingState,expired'})
+  if(build===null)return 'unlinked'
+  const a=build.attributes
+  return 'linked=true build10='+(a.version==='10')+' valid='+(a.processingState==='VALID')+' unexpired='+(a.expired===false)
+ })
+ await check('review',async()=>{
+  const contact=['contactFirstName','contactLastName','contactPhone','contactEmail']
+  const row=await get(version+'appStoreReviewDetail',{appStoreReviewDetails:[...contact,'demoAccountRequired','demoAccountName','notes'].join(',')})
+  if(row===null)return 'missing'
+  const a=row.attributes
+  return 'contactComplete='+contact.every(k=>has(a[k]))+' demoRequired='+(typeof a.demoAccountRequired==='boolean'?a.demoAccountRequired:'unknown')+' demoName='+has(a.demoAccountName)+' notes='+has(a.notes)
+ })
+ await check('appInfo',async()=>{
+  const infos=await get('apps/'+identifier(app)+'/appInfos',{appInfos:'appStoreState'})
+  const drafts=infos.filter(i=>i.attributes.appStoreState==='PREPARE_FOR_SUBMISSION')
+  if(drafts.length!==1)throw Error()
+  const data=await get('appInfos/'+identifier(drafts[0].id)+'/appInfoLocalizations',{appInfoLocalizations:'locale,name,subtitle,privacyPolicyUrl'})
+  return ['he','en-US'].map(tag=>{
+   const matches=data.filter(i=>i.attributes.locale===tag)
+   if(matches.length!==1)return tag+' missing or ambiguous'
+   const a=matches[0].attributes
+   return tag+' name='+has(a.name)+' subtitle='+has(a.subtitle)+' privacy='+has(a.privacyPolicyUrl)
+  }).join(' / ')
+ })
+ for(const tag of ['he','en-US'])await check(tag+' screenshots',async()=>{
+  const matches=rows.filter(r=>r.attributes.locale===tag)
+  if(matches.length!==1)throw Error()
+  const sets=await get('appStoreVersionLocalizations/'+identifier(matches[0].id)+'/appScreenshotSets',{appScreenshotSets:'screenshotDisplayType'})
+  if(!Array.isArray(sets)||sets.length>12)throw Error()
+  const summary=[]
+  for(const set of sets){
+   const type=set.attributes.screenshotDisplayType
+   const shots=await get('appScreenshotSets/'+identifier(set.id)+'/appScreenshots',{appScreenshots:'assetDeliveryState'})
+   const complete=shots.filter(s=>s.attributes.assetDeliveryState?.state==='COMPLETE').length
+   summary.push((/^APP_IPHONE_[0-9]{2,3}$/.test(type)?type:'other')+' complete='+complete+'/'+shots.length)
+  }
+  return summary.join(', ')||'no sets'
+ })
+ return lines
+}
 module.exports=audit
+module.exports.coverage=coverage
 if(require.main===module)try{
  if(process.argv.length!==2)throw Error()
- for(const line of audit())console.log(line)
+ const context={}
+ for(const line of audit(read,context))console.log(line)
+ if(context.id)coverage(context).then(lines=>{
+  for(const line of lines)console.log(line)
+  if(lines.some(l=>l.endsWith(' unavailable')))process.exitCode=1
+ }).catch(()=>{console.error('DRAFT coverage unavailable');process.exitCode=1})
 }catch{console.error('DRAFT read unavailable. No changes made.');process.exitCode=1}

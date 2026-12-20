@@ -1,5 +1,43 @@
 'use strict'
 const test=require('node:test'),assert=require('node:assert/strict'),audit=require('./audit-store.cjs')
+const ctx={app:'123',id:'v1',rows:['he','en-US'].map(locale=>({id:locale,attributes:{locale}}))}
+test('only report processing counts and presence, never private fields',async()=>{
+ const calls=[]
+ const lines=await audit.coverage(ctx,async(path,fields)=>{
+  calls.push([path,fields])
+  switch(path){
+   case 'appStoreVersions/v1/build':return {attributes:{version:'10',processingState:'VALID',expired:false}}
+   case 'appStoreVersions/v1/appStoreReviewDetail':return {attributes:{contactEmail:'PRIVATE',demoAccountRequired:true,demoAccountName:'PRIVATE',notes:'PRIVATE'}}
+   case 'apps/123/appInfos':return [{id:'draft',attributes:{appStoreState:'PREPARE_FOR_SUBMISSION'}}]
+   case 'appInfos/draft/appInfoLocalizations':return [{attributes:{locale:'he',name:'PRIVATE',privacyPolicyUrl:'PRIVATE'}}]
+   case 'appStoreVersionLocalizations/he/appScreenshotSets':return [{id:'set1',attributes:{screenshotDisplayType:'APP_IPHONE_67'}}]
+   case 'appScreenshotSets/set1/appScreenshots':return ['COMPLETE','FAILED'].map(state=>({attributes:{assetDeliveryState:{state}}}))
+   case 'appStoreVersionLocalizations/en-US/appScreenshotSets':return []
+   default:throw Error()
+  }
+ })
+ assert.doesNotMatch(JSON.stringify(calls),/password/i)
+ assert.equal(calls.length,7)
+ assert.deepEqual(lines,[
+  'DRAFT build linked=true build10=true valid=true unexpired=true',
+  'DRAFT review contactComplete=false demoRequired=true demoName=true notes=true',
+  'DRAFT appInfo he name=true subtitle=false privacy=true / en-US missing or ambiguous',
+  'DRAFT he screenshots APP_IPHONE_67 complete=1/2',
+  'DRAFT en-US screenshots no sets'])
+})
+test('distinguish absent and inaccessible resources and block unsafe identifiers',async()=>{
+ const calls=[]
+ const lines=await audit.coverage({...ctx,rows:[{id:'../x',attributes:{locale:'he'}}]},async path=>{
+  calls.push(path)
+  if(path.endsWith('/build'))return null
+  throw Error('PRIVATE')
+ })
+ assert.equal(calls.length,3)
+ assert.equal(lines[0],'DRAFT build unlinked')
+ assert.equal(lines.filter(l=>l.endsWith(' unavailable')).length,4)
+ assert.doesNotMatch(lines.join(' '),/PRIVATE/)
+ await assert.rejects(audit.coverage({...ctx,id:undefined},()=>assert.fail()))
+})
 function inspect({app={},v={},id='version-1',duplicate=false,rows=[]}={}){
  const data={id,attributes:{platform:'IOS',versionString:'1.0',releaseType:'MANUAL',appStoreState:'PREPARE_FOR_SUBMISSION',...v}}
  return audit((...args)=>{
