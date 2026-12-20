@@ -11,6 +11,22 @@ const inventory={runtimes:[{isAvailable:false,identifier:runtime+'-beta',version
 assert.deepEqual(candidates(inventory),[[prefix+'iPhone-18',runtime],[prefix+'iPhone-17',runtime]])
 const uuid='12345678-abcd-1234-abcd-123456789abc'
 const {capture}=require('../mobile/ios-simulator.cjs')
+const {displayCandidates,checkSize}=require('../mobile/ios-simulator.cjs')
+const duo=structuredClone(inventory)
+duo.runtimes[1].supportedDeviceTypes=[{identifier:prefix+'iPhone-Duo'}]
+duo.runtimes.push({isAvailable:true,identifier:runtime+'-older',version:'26.1',supportedDeviceTypes:[{identifier:prefix+'iPhone-16-Pro-Max'}]})
+duo.devicetypes=[{identifier:prefix+'iPhone-17-Pro'}]
+assert.deepEqual(displayCandidates(duo,'large'),[[prefix+'iPhone-16-Pro-Max',runtime+'-older']])
+assert.deepEqual(displayCandidates(duo,'medium')[0],[prefix+'iPhone-17-Pro',runtime])
+assert.throws(()=>displayCandidates(duo,'unknown'))
+const header=Buffer.from('89504e470d0a1a0a0000000d494844520000000000000000','hex')
+for(const [w,h,group] of [[1206,2622,'medium'],[1320,2868,'large'],[1398,2034,'duo']]){
+ header.writeUInt32BE(w,16);header.writeUInt32BE(h,20)
+ if(group==='duo')assert.throws(()=>checkSize('large',header))
+ else assert.equal(checkSize(group,header),w+'x'+h)
+ assert.throws(()=>checkSize(group==='large'?'medium':'large',header))
+}
+console.log('PASS medium and large display selection, size checks and Duo exclusion')
 const multi=structuredClone(inventory)
 multi.runtimes[1].supportedDeviceTypes.push({identifier:prefix+'iPhone-17-Pro-Max'})
 assert.equal(candidates(multi)[0][0],prefix+'iPhone-17-Pro-Max')

@@ -38,11 +38,36 @@ function candidates({runtimes,devices={},devicetypes=[]}){
  }
  return pairs
 }
-function createPhone(run=require('node:child_process').spawnSync){
+// https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/
+const displaySizes={medium:['1206x2622','1179x2556'],large:['1320x2868','1290x2796','1260x2736']}
+function displayCandidates(inventory,group){
+ if(!group)return candidates(inventory)
+ assert(Object.hasOwn(displaySizes,group),'Unexpected display group')
+ const models=group==='medium'?['17-Pro','16-Pro','17','18-Pro','16','15-Pro','15','14-Pro']:
+  ['17-Pro-Max','16-Pro-Max','18-Pro-Max','15-Pro-Max','16-Plus','15-Plus','14-Pro-Max']
+ const pairs=candidates(inventory)
+ // Some runtimes list only precreated devices. Ask simctl to verify any
+ // matching installed device type instead of falling back to the Duo.
+ const runtimes=inventory.runtimes.filter(r=>r.isAvailable&&r.identifier.includes('.iOS-'))
+  .sort((a,b)=>b.version.localeCompare(a.version,'en',{numeric:true}))
+ return models.flatMap(model=>{
+  const id='com.apple.CoreSimulator.SimDeviceType.iPhone-'+model
+  return runtimes.filter(r=>pairs.some(([type,rt])=>type===id&&rt===r.identifier)||
+   inventory.devicetypes?.some(t=>t.identifier===id)).map(r=>[id,r.identifier])
+ })
+}
+function checkSize(group,png){
+ assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a')
+ assert.equal(png.toString('ascii',12,16),'IHDR')
+ const size=png.readUInt32BE(16)+'x'+png.readUInt32BE(20)
+ assert(displaySizes[group]?.includes(size),'Unexpected '+group+' screenshot '+size)
+ return size
+}
+function createPhone(run=require('node:child_process').spawnSync,group){
  const sim=(...args)=>run('xcrun',['simctl',...args],{encoding:'utf8',maxBuffer:8388608,timeout:30000})
  const list=sim('list','-j')
  assert.equal(list.status,0,'Cannot enumerate simulators')
- for(const [type,runtime] of candidates(JSON.parse(list.stdout))){
+ for(const [type,runtime] of displayCandidates(JSON.parse(list.stdout),group)){
   const result=sim('create','Dakka QA '+process.pid,type,runtime)
   if(result.status===0&&/^[a-f0-9-]{36}$/i.test(result.stdout.trim())){
    console.error('Created fresh simulator',type,runtime)
@@ -62,8 +87,9 @@ function capture(device,file,run=require('node:child_process').spawnSync){
  assert.equal(result.status,0,'Simulator screenshot failed: '+result.stderr)
 }
 if(require.main===module){
- if(process.argv[2]==='--create-phone')console.log(createPhone())
+ if(process.argv[2]==='--create-phone')console.log(createPhone(undefined,process.argv[3]))
+ else if(process.argv[2]==='--check-size')console.log('PASS simulator dimensions',process.argv[3],checkSize(process.argv[3],fs.readFileSync(process.argv[4])))
  else if(process.argv[2]==='--capture')capture(process.argv[3],process.argv[4])
  else prepare(process.argv[2])
 }
-module.exports={prepare,candidates,createPhone,capture}
+module.exports={prepare,candidates,createPhone,capture,displayCandidates,checkSize}

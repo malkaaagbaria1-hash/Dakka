@@ -18,8 +18,8 @@ workflows:
           bash mobile/codemagic.sh simulator
     artifacts:
       - build/ios/*.zip
-      - build/ios/Dakka-staging-launch.png
-      - build/ios/Dakka-native-route.png
+      - build/ios/Dakka-*-staging-launch.png
+      - build/ios/Dakka-*-native-route.png
   ios-provision-existing:
     name: Dakka provision existing Apple identity
     instance_type: mac_mini_m2
