@@ -163,6 +163,21 @@ workflows:
           if [ -d commercial/mobile ]; then cd commercial; fi
           node --test mobile/add-english.test.cjs
           node mobile/add-english.cjs --create-missing-en-US
+  ios-draft-mapkit:
+    name: Dakka add verified MapKit screenshots to manual draft only
+    instance_type: mac_mini_m2
+    max_build_duration: 8
+    integrations:
+      app_store_connect: Dakka iOS Build
+    environment:
+      node: 24
+    scripts:
+      - name: Validate and add Hebrew and English screenshots without submission
+        script: |
+          set -eu
+          if [ -d commercial/mobile ]; then cd commercial; fi
+          node --test mobile/audit-store.test.cjs mobile/draft-shots.test.cjs
+          node mobile/draft-shots.cjs --add-mapkit
   ios-link-build-10:
     name: Dakka link existing build 10 to manual draft only
     instance_type: mac_mini_m2
