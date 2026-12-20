@@ -1,0 +1,6 @@
+{
+  "name": "dakka-ios-capture-check",
+  "private": true,
+  "version": "1.0.0",
+  "dependencies": { "pngjs": "7.0.0" }
+}

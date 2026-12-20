@@ -20,6 +20,7 @@ workflows:
       - build/ios/*.zip
       - build/ios/Dakka-*-staging-launch.png
       - build/ios/Dakka-*-native-route.png
+      - build/ios/Dakka-*-raw.png
   ios-provision-existing:
     name: Dakka provision existing Apple identity
     instance_type: mac_mini_m2

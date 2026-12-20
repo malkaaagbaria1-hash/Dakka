@@ -47,6 +47,9 @@ if [[ "$mode" == simulator ]]; then
   node -e "require('assert').strictEqual(require(process.argv[1]).server.url,process.argv[2])" "$app/capacitor.config.json" "$expected_origin"
   ditto -c -k --keepParent "$app" "$out/Dakka-simulator.zip"
   if [[ "${DAKKA_SIMULATOR_SMOKE:-0}" == 1 ]]; then
+    checker="$source_dir/../tests/ios-capture"
+    npm ci --prefix "$checker" --ignore-scripts --no-audit --no-fund
+    node --test "$checker/check.test.cjs"
     route_failures=0
     for group in medium large; do
       # Use a fresh simulator only. No real accounts or customer data.
@@ -70,16 +73,22 @@ if [[ "$mode" == simulator ]]; then
         [[ -s "$data/tmp/dakka-map-ready" ]] && break
         sleep 1
       done
-      sleep 5
-      node "$source_dir/ios-simulator.cjs" --capture "$device" "$out/Dakka-$group-native-route.png"
-      test -s "$out/Dakka-$group-native-route.png"
-      node "$source_dir/ios-simulator.cjs" --check-size "$group" "$out/Dakka-$group-native-route.png"
       test -s "$data/tmp/dakka-route-click" || { echo "Staging route button not confirmed"; exit 1; }
       echo "PASS staging native route button click"
-      if test -s "$data/tmp/dakka-map-ready"; then
+      checked="$out/Dakka-$group-native-route.png"
+      test ! -e "$checked"
+      rendered=0
+      for attempt in 1 2 3 4; do
+        sleep 8
+        raw="$out/Dakka-$group-$attempt-raw.png"
+        node "$source_dir/ios-simulator.cjs" --capture "$device" "$raw"
+        test -s "$data/tmp/dakka-map-ready" || break
+        if node "$checker/check.cjs" "$group" "$raw" "$checked"; then rendered=1; break; fi
+      done
+      if [[ "$rendered" == 1 && -s "$data/tmp/dakka-map-ready" && -s "$checked" ]]; then
         echo "PASS native MapKit road directions and both annotations on $group"
       else
-        echo "Native MapKit route not confirmed on $group"
+        echo "Native MapKit route or rendered background not confirmed on $group"
         route_failures=$((route_failures + 1))
       fi
       xcrun simctl shutdown "$device"
