@@ -59,16 +59,31 @@ if [[ "$mode" == simulator ]]; then
       [[ -s "$data/tmp/dakka-ready" ]] && break
       sleep 1
     done
-    xcrun simctl io "$device" screenshot "$out/Dakka-staging-launch.png"
+    node "$source_dir/ios-simulator.cjs" --capture "$device" "$out/Dakka-staging-launch.png"
     test -s "$out/Dakka-staging-launch.png"
     test -s "$data/tmp/dakka-ready" || { echo "Foreground staging login not confirmed"; exit 1; }
     echo "PASS foreground staging login visible"
+    for n in {1..40}; do
+      [[ -s "$data/tmp/dakka-map-ready" ]] && break
+      sleep 1
+    done
+    sleep 2
+    node "$source_dir/ios-simulator.cjs" --capture "$device" "$out/Dakka-native-route.png"
+    test -s "$out/Dakka-native-route.png"
+    test -s "$data/tmp/dakka-map-ready" || { echo "Native MapKit route not confirmed"; exit 1; }
+    echo "PASS native MapKit road directions and both annotations"
   fi
   exit 0
 fi
 # Only use previously provisioned signing files. No certificate creation or revocation.
 /usr/bin/sed -i '' -E "s/CURRENT_PROJECT_VERSION = [0-9]+;/CURRENT_PROJECT_VERSION = $DAKKA_IOS_BUILD;/g" App.xcodeproj/project.pbxproj
-xcode-project use-profiles --project App.xcodeproj
+if [[ "$mode" == testflight ]]; then
+  xcode-project use-profiles --project App.xcodeproj --custom-export-options '{"testFlightInternalTestingOnly":true}'
+  [[ "$(plutil -extract testFlightInternalTestingOnly raw "$HOME/export_options.plist")" == true ]]
+  echo "Verified internal testing only export"
+else
+  xcode-project use-profiles --project App.xcodeproj
+fi
 xcode-project build-ipa --workspace App.xcworkspace --scheme App --archive-directory "$CM_BUILD_DIR/archives" --ipa-directory "$out"
 shopt -s nullglob
 ipas=("$out"/*.ipa)

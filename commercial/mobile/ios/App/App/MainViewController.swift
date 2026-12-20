@@ -1,11 +1,13 @@
 import UIKit
 import WebKit
 import Capacitor
+import MapKit
 
 /// Registers Dakka's local native plugins with the Capacitor bridge.
 class MainViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(ShiftLocationPlugin())
+        bridge?.registerPluginInstance(DakkaRoutePlugin())
 #if DEBUG && targetEnvironment(simulator)
         if ProcessInfo.processInfo.environment["DAKKA_SMOKE"] == "1" {
             checkLogin(remaining: 50)
@@ -27,9 +29,129 @@ class MainViewController: CAPBridgeViewController {
             web.evaluateJavaScript("['input[name=email]', 'input[name=password]', 'button[data-action=login]'].every(s => Array.from(document.querySelectorAll(s)).some(e => e.offsetWidth && e.offsetHeight))") { result, _ in
                 if result as? Bool == true {
                     try? "ready".write(toFile: NSTemporaryDirectory() + "dakka-ready", atomically: true, encoding: .utf8)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
+                        web.evaluateJavaScript("void window.Capacitor.Plugins.DakkaRoute.show({a:32.07275,b:34.77911,c:32.07785,d:34.77409,lang:'he'})", completionHandler: nil)
+                    }
                 } else { self.checkLogin(remaining: remaining - 1) }
             }
         }
     }
 #endif
+}
+
+/// Native route preview. No device location permission or account data needed.
+@objc(DakkaRoutePlugin)
+public class DakkaRoutePlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "DakkaRoutePlugin"
+    public let jsName = "DakkaRoute"
+    public let pluginMethods: [CAPPluginMethod] = [CAPPluginMethod(name: "show", returnType: CAPPluginReturnPromise)]
+
+    @objc func show(_ call: CAPPluginCall) {
+        guard let a = call.getDouble("a"), let b = call.getDouble("b"),
+              let c = call.getDouble("c"), let d = call.getDouble("d") else {
+            call.reject("Missing route coordinates")
+            return
+        }
+        let start = CLLocationCoordinate2D(latitude: a, longitude: b)
+        let end = CLLocationCoordinate2D(latitude: c, longitude: d)
+        guard CLLocationCoordinate2DIsValid(start), CLLocationCoordinate2DIsValid(end) else {
+            call.reject("Invalid route coordinates")
+            return
+        }
+        DispatchQueue.main.async { [weak self] in
+            #if targetEnvironment(simulator)
+            let allowed = ["staging-188-191-147-129.sslip.io"]
+            #else
+            let allowed = ["dakka.co.il", "www.dakka.co.il"]
+            #endif
+            guard let host = self?.bridge?.viewController,
+                  let url = self?.bridge?.webView?.url, url.scheme == "https",
+                  allowed.contains(url.host ?? ""), (url.port ?? 443) == 443,
+                  host.presentedViewController == nil, host.view.window != nil else {
+                call.reject("Route unavailable")
+                return
+            }
+            let screen = DeliveryRouteController()
+            screen.points = [start, end]
+            screen.english = call.getString("lang") == "en"
+            let nav = UINavigationController(rootViewController: screen)
+            nav.overrideUserInterfaceStyle = .dark
+            host.present(nav, animated: true) { call.resolve() }
+        }
+    }
+}
+
+private final class DeliveryRouteController: UIViewController, MKMapViewDelegate {
+    var points: [CLLocationCoordinate2D] = []
+    var english = false
+    private let map = MKMapView()
+    private var directions: MKDirections?
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .black
+        navigationItem.title = english ? "Driving route" : "מסלול נסיעה"
+        navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .close, target: self, action: #selector(closeRoute))
+        navigationItem.rightBarButtonItem = UIBarButtonItem(title: english ? "Navigate" : "ניווט", style: .plain, target: self, action: #selector(navigate))
+        navigationController?.navigationBar.tintColor = UIColor(red: 0.65, green: 1, blue: 0.08, alpha: 1)
+        map.delegate = self
+        map.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(map)
+        let area = view.safeAreaLayoutGuide
+        NSLayoutConstraint.activate([map.topAnchor.constraint(equalTo: area.topAnchor),
+            map.bottomAnchor.constraint(equalTo: area.bottomAnchor), map.leadingAnchor.constraint(equalTo: area.leadingAnchor),
+            map.trailingAnchor.constraint(equalTo: area.trailingAnchor)])
+        for (i, point) in points.enumerated() {
+            let pin = MKPointAnnotation()
+            pin.coordinate = point
+            pin.title = i == 0 ? "A" : "B"
+            map.addAnnotation(pin)
+        }
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        guard directions == nil, points.count == 2 else { return }
+        map.showAnnotations(map.annotations, animated: false)
+        let request = MKDirections.Request()
+        request.source = MKMapItem(placemark: MKPlacemark(coordinate: points[0]))
+        request.destination = MKMapItem(placemark: MKPlacemark(coordinate: points[1]))
+        request.transportType = .automobile
+        let query = MKDirections(request: request)
+        directions = query
+        query.calculate { [weak self] response, _ in
+            guard let self = self, self.view.window != nil else { return }
+            guard let route = response?.routes.first, route.polyline.pointCount > 1 else {
+                self.navigationItem.title = self.english ? "Route unavailable" : "המסלול אינו זמין"
+                return
+            }
+            self.map.addOverlay(route.polyline)
+            self.map.setVisibleMapRect(route.polyline.boundingMapRect, edgePadding: UIEdgeInsets(top: 85, left: 45, bottom: 60, right: 45), animated: false)
+            self.navigationItem.title = String(format: "%.1f %@", route.distance / 1000, self.english ? "km" : "ק״מ")
+            #if DEBUG && targetEnvironment(simulator)
+            if ProcessInfo.processInfo.environment["DAKKA_SMOKE"] == "1" && self.map.annotations.count == 2 {
+                try? "ready".write(toFile: NSTemporaryDirectory() + "dakka-map-ready", atomically: true, encoding: .utf8)
+            }
+            #endif
+        }
+    }
+    @objc private func closeRoute() { directions?.cancel(); dismiss(animated: true) }
+    @objc private func navigate() {
+        let items = points.map { MKMapItem(placemark: MKPlacemark(coordinate: $0)) }
+        MKMapItem.openMaps(with: items, launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeDriving])
+    }
+    func mapView(_ mapView: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
+        guard let pin = annotation as? MKPointAnnotation else { return nil }
+        let marker = MKMarkerAnnotationView(annotation: pin, reuseIdentifier: nil)
+        marker.glyphText = pin.title
+        marker.markerTintColor = pin.title == "A" ? UIColor(red: 0.46, green: 0.27, blue: 0.81, alpha: 1) : UIColor(red: 0.22, green: 0.52, blue: 0, alpha: 1)
+        return marker
+    }
+    func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
+        guard let line = overlay as? MKPolyline else { return MKOverlayRenderer(overlay: overlay) }
+        let renderer = MKPolylineRenderer(polyline: line)
+        renderer.strokeColor = UIColor(red: 0.65, green: 1, blue: 0.08, alpha: 1)
+        renderer.lineWidth = 5
+        return renderer
+    }
 }

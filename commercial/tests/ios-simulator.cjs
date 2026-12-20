@@ -10,6 +10,18 @@ const inventory={runtimes:[{isAvailable:false,identifier:runtime+'-beta',version
  devices:{[runtime]:[{isAvailable:true,deviceTypeIdentifier:prefix+'iPhone-18'}]}}
 assert.deepEqual(candidates(inventory),[[prefix+'iPhone-18',runtime],[prefix+'iPhone-17',runtime]])
 const uuid='12345678-abcd-1234-abcd-123456789abc'
+const {capture}=require('../mobile/ios-simulator.cjs')
+const multi=structuredClone(inventory)
+multi.runtimes[1].supportedDeviceTypes.push({identifier:prefix+'iPhone-17-Pro-Max'})
+assert.equal(candidates(multi)[0][0],prefix+'iPhone-17-Pro-Max')
+const calls=[]
+capture(uuid,'route.png',(_,args)=>{
+ calls.push(args)
+ return calls.length===1?{status:22,stderr:'Cannot choose between 2 displays. Specify one with --display:\n --display=3  LCD-1 (primary-1) 2007x2853\n --display=1  LCD (primary) 1398x2034'}:{status:0}
+})
+assert.deepEqual(calls,[['simctl','io',uuid,'screenshot','route.png'],['simctl','io',uuid,'screenshot','--display=1','route.png']])
+assert.throws(()=>capture(uuid,'route.png',()=>({status:1,stderr:'device offline'})),/device offline/)
+console.log('PASS phone preference, primary display fallback and capture failure propagation')
 assert.equal(createPhone((_,args)=>args[1]==='list'?{status:0,stdout:JSON.stringify(inventory)}:
  args[3].endsWith('18')?{status:147,stderr:'Incompatible device'}:{status:0,stdout:uuid}),uuid)
 assert.throws(()=>createPhone(()=>({status:0,stdout:'{"runtimes":[]}'})),/No compatible/)

@@ -32,7 +32,9 @@ function candidates({runtimes,devices={},devicetypes=[]}){
   const ids=[...(devices[r.identifier]||[]).filter(d=>d.isAvailable).map(d=>d.deviceTypeIdentifier),
    ...(r.supportedDeviceTypes||[]).map(t=>t.identifier),
    ...devicetypes.filter(t=>t.productFamily==='iPhone'&&t.minRuntimeVersion<=r.versionNumber&&t.maxRuntimeVersion>=r.versionNumber).map(t=>t.identifier)]
-  for(const id of new Set(ids))if(id?.startsWith('com.apple.CoreSimulator.SimDeviceType.iPhone-'))pairs.push([id,r.identifier])
+  // Prefer a single-screen iPhone for repeatable portrait captures.
+  const rank=id=>id?.endsWith('iPhone-17-Pro-Max')?0:id?.endsWith('iPhone-16-Pro-Max')?1:2
+  for(const id of [...new Set(ids)].sort((a,b)=>rank(a)-rank(b)))if(id?.startsWith('com.apple.CoreSimulator.SimDeviceType.iPhone-'))pairs.push([id,r.identifier])
  }
  return pairs
 }
@@ -50,8 +52,18 @@ function createPhone(run=require('node:child_process').spawnSync){
  }
  throw Error('No compatible iPhone and available iOS runtime')
 }
+function capture(device,file,run=require('node:child_process').spawnSync){
+ const shot=(...options)=>run('xcrun',['simctl','io',device,'screenshot',...options,file],{encoding:'utf8',timeout:30000})
+ let result=shot()
+ if(result.status!==0){
+  const primary=String(result.stderr).match(/^\s*--display=(\d+)\s+[^\r\n]*\(primary\)\s+/m)
+  if(primary&&/Cannot choose between/.test(result.stderr))result=shot('--display='+primary[1])
+ }
+ assert.equal(result.status,0,'Simulator screenshot failed: '+result.stderr)
+}
 if(require.main===module){
  if(process.argv[2]==='--create-phone')console.log(createPhone())
+ else if(process.argv[2]==='--capture')capture(process.argv[3],process.argv[4])
  else prepare(process.argv[2])
 }
-module.exports={prepare,candidates,createPhone}
+module.exports={prepare,candidates,createPhone,capture}
