@@ -489,7 +489,11 @@ async function handler(req,res){
    const me=profileOf(user.uid)
    const active=db.prepare("SELECT COUNT(*) n FROM docs WHERE c='dispatchOrders' AND (json_extract(v,'$.owner')=? OR json_extract(v,'$.courier')=?) AND json_extract(v,'$.status') IN ('open','assigned','picked','scheduled')").get(user.uid,user.uid).n
    const pickup=db.prepare("SELECT 1 FROM docs WHERE c='pickupOrders' AND json_extract(v,'$.owner')=? AND json_extract(v,'$.state') IN ('waiting','preparing','ready') LIMIT 1").get(user.uid)
-   if(active||pickup||me?.load||me?.role==='manager'&&db.prepare("SELECT 1 FROM docs WHERE c='fleetProfiles' AND json_extract(v,'$.org')=? AND k<>? AND json_extract(v,'$.role')<>'manager' LIMIT 1").get(me.org,user.uid))
+   // Retain anonymized profiles for order history without treating them as current members.
+   const hasMembers=me?.role==='manager'&&db.prepare(`SELECT 1 FROM docs WHERE c='fleetProfiles'
+    AND json_extract(v,'$.org')=? AND k<>? AND json_extract(v,'$.role')<>'manager'
+    AND NOT (json_type(v,'$.deleted') IS 'integer' AND json_extract(v,'$.deleted')>0) LIMIT 1`).get(me.org,user.uid)
+   if(active||pickup||me?.load||hasMembers)
     return send({error:'Active orders'},409)
    const uid=user.uid,now=Date.now()
    db.exec('BEGIN')
