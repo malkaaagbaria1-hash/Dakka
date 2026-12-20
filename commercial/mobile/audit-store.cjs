@@ -38,10 +38,30 @@ function identifier(id){
  return id
 }
 class AuditFailure extends Error{}
+// Resolve only the designated integration key. Never log the reference or content.
+function signingInput(value){
+ try{
+  if(value.startsWith('@file:')){
+   const fs=require('node:fs'),path=require('node:path')
+   const filename=value.slice(6).replace(/^(?:~|\$HOME|\$\{HOME\})\//,()=>require('node:os').homedir()+'/')
+   if(!path.isAbsolute(filename))throw Error()
+   const stat=fs.lstatSync(filename)
+   if(!stat.isFile()||stat.size>16384)throw Error()
+   value=fs.readFileSync(filename,'utf8')
+  }else if(value.startsWith('@env:')){
+   const name=value.slice(5)
+   if(!/^APP_STORE_CONNECT_PRIVATE_KEY_[A-Z0-9_]+$/.test(name))throw Error()
+   value=process.env[name]
+  }
+  const key=require('node:crypto').createPrivateKey(value.trim().replace(/\\n/g,'\n'))
+  if(key.asymmetricKeyType!=='ec'||key.asymmetricKeyDetails?.namedCurve!=='prime256v1')throw Error()
+  return key
+ }catch{throw new AuditFailure('key input')}
+}
 async function apple(path,fields){
  const {APP_STORE_CONNECT_KEY_IDENTIFIER:kid,APP_STORE_CONNECT_ISSUER_ID:iss,APP_STORE_CONNECT_PRIVATE_KEY:pem}=process.env
  if(!kid||!iss||!pem)throw new AuditFailure('integration')
- const key=pem.replace(/\\n/g,'\n')
+ const key=signingInput(pem)
  const encode=x=>Buffer.from(JSON.stringify(x)).toString('base64url')
  const iat=Math.floor(Date.now()/1000)
  const payload=encode({alg:'ES256',kid,typ:'JWT'})+'.'+encode({iss,iat,exp:iat+180,aud:'appstoreconnect-v1'})

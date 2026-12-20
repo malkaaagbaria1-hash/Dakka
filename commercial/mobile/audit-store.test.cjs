@@ -19,9 +19,26 @@ test('isolated transport uses GET only, rejects redirects and suppresses remote 
  assert.equal(http.mock.callCount(),5)
  assert.equal(lines.filter(l=>l.endsWith(' HTTP 403 unavailable')).length,5)
  assert.doesNotMatch(lines.join(' '),/PRIVATE/)
+ const fs=require('node:fs'),path=require('node:path')
+ const filename=path.resolve('fixture-not-on-disk.p8')
+ const originalRead=fs.readFileSync,originalStat=fs.lstatSync
+ const pem=env.APP_STORE_CONNECT_PRIVATE_KEY.replace(/\\n/g,'\n')
+ t.mock.method(fs,'lstatSync',(file,...args)=>file===filename?{size:pem.length,isFile:()=>true}:originalStat(file,...args))
+ t.mock.method(fs,'readFileSync',(file,...args)=>file===filename?pem:originalRead(file,...args))
+ env.APP_STORE_CONNECT_PRIVATE_KEY_DATA=pem
+ for(const source of ['@file:'+filename,'@env:APP_STORE_CONNECT_PRIVATE_KEY_DATA']){
+  env.APP_STORE_CONNECT_PRIVATE_KEY=source
+  assert.equal((await audit.coverage(ctx)).filter(l=>l.endsWith(' HTTP 403 unavailable')).length,5)
+ }
+ for(const source of ['@file:relative','@env:OTHER','PRIVATE']){
+  env.APP_STORE_CONNECT_PRIVATE_KEY=source
+  const result=await audit.coverage(ctx)
+  assert.equal(result.filter(l=>l.endsWith(' key input unavailable')).length,5)
+  assert.doesNotMatch(result.join(' '),/PRIVATE|relative|OTHER/)
+ }
  delete env.APP_STORE_CONNECT_KEY_IDENTIFIER
  assert.equal((await audit.coverage(ctx)).filter(l=>l.endsWith(' integration unavailable')).length,5)
- assert.equal(http.mock.callCount(),5)
+ assert.equal(http.mock.callCount(),15)
 })
 test('only report processing counts and presence, never private fields',async()=>{
  const calls=[]
