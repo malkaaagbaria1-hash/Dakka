@@ -10,6 +10,12 @@ College presentation · 20 December 2026 · Commercial candidate RC22.3
 
 This static screenshot shows a real MapKit JS driving route between two public landmarks in Tel Aviv. The interactive demonstration runs offline with sample orders. Live directions require a connection.
 
+### Native iPhone route preview
+
+<img src="docs/college/screens/ios-mapkit-route.png" width="340" alt="Native Apple Maps driving route between two public landmarks in Tel Aviv with pickup and destination markers">
+
+Static, unedited iOS Simulator capture from the staging app on 20 December 2026. Apple MapKit calculated the green driving route from Habima Square to Dizengoff Square. The simulator opened the native preview through Capacitor using public coordinates. This test did not use a real courier or verify device GPS.
+
 ## Start here
 
 A restaurant needs to send an order across town. It can dispatch a rider from its contractor's fleet or publish a job for independent couriers. Dakka coordinates the price, assignment, handover, tracking and settlement in both cases. The interface starts in Hebrew, with English available from the language menu.

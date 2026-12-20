@@ -70,6 +70,8 @@ if [[ "$mode" == simulator ]]; then
     sleep 2
     node "$source_dir/ios-simulator.cjs" --capture "$device" "$out/Dakka-native-route.png"
     test -s "$out/Dakka-native-route.png"
+    test -s "$data/tmp/dakka-route-click" || { echo "Staging route button not confirmed"; exit 1; }
+    echo "PASS staging native route button click"
     test -s "$data/tmp/dakka-map-ready" || { echo "Native MapKit route not confirmed"; exit 1; }
     echo "PASS native MapKit road directions and both annotations"
   fi

@@ -30,7 +30,22 @@ class MainViewController: CAPBridgeViewController {
                 if result as? Bool == true {
                     try? "ready".write(toFile: NSTemporaryDirectory() + "dakka-ready", atomically: true, encoding: .utf8)
                     DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
-                        web.evaluateJavaScript("void window.Capacitor.Plugins.DakkaRoute.show({a:32.07275,b:34.77911,c:32.07785,d:34.77409,lang:'he'})", completionHandler: nil)
+                        guard web.url?.scheme == "https",
+                              web.url?.host == "staging-188-191-147-129.sslip.io" else { return }
+                        // Exercise the actual landing-page action, including plugin discovery.
+                        web.evaluateJavaScript("""
+                            (() => {
+                                const button = document.querySelector('button[data-action=nativeRoute]')
+                                if (!button || button.disabled || !button.offsetWidth || !button.offsetHeight) return false
+                                button.scrollIntoView({block:'center'})
+                                button.click()
+                                return true
+                            })()
+                            """) { clicked, _ in
+                                if clicked as? Bool == true {
+                                    try? "clicked".write(toFile: NSTemporaryDirectory() + "dakka-route-click", atomically: true, encoding: .utf8)
+                                }
+                            }
                     }
                 } else { self.checkLogin(remaining: remaining - 1) }
             }
