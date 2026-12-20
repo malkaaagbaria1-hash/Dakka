@@ -19,6 +19,7 @@ workflows:
     artifacts:
       - build/ios/*.zip
       - build/ios/Dakka-staging-launch.png
+      - build/ios/Dakka-native-route.png
   ios-provision-existing:
     name: Dakka provision existing Apple identity
     instance_type: mac_mini_m2
@@ -116,6 +117,50 @@ workflows:
           set -eu
           if [ -d commercial/mobile ]; then cd commercial; fi
           bash mobile/codemagic.sh testflight
+    artifacts:
+      - build/ios/*.ipa
+      - build/ios/*.dSYM.zip
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        submit_to_app_store: false
+  ios-processing:
+    name: Dakka inspect Apple processing without upload
+    instance_type: mac_mini_m2
+    max_build_duration: 6
+    integrations:
+      app_store_connect: Dakka iOS Build
+    environment:
+      node: 24
+    scripts:
+      - name: Inspect exact application and recent iOS build states
+        script: |
+          set -eu
+          if [ -d commercial/mobile ]; then cd commercial; fi
+          node mobile/check-processing.cjs --beta-9
+  ios-connect-9:
+    name: Dakka 1.0 build 9 upload only without review
+    instance_type: mac_mini_m2
+    max_build_duration: 25
+    integrations:
+      app_store_connect: Dakka iOS Build
+    environment:
+      node: 24
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: app.dakka.delivery
+    scripts:
+      - name: Check the next unused number and verify the signed archive
+        script: |
+          set -eu
+          if [ -d commercial/mobile ]; then cd commercial; fi
+          node --test mobile/check-processing.test.cjs
+          next=$(bash mobile/ios-build-number.sh)
+          test "$next" = 9 || { echo "Version already in use or inventory changed. Stop."; exit 1; }
+          DAKKA_APPROVED_CHANNEL=app-store DAKKA_IOS_BUILD=9 bash mobile/codemagic.sh app-store
     artifacts:
       - build/ios/*.ipa
       - build/ios/*.dSYM.zip
