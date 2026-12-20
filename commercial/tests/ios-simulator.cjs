@@ -58,6 +58,34 @@ capture(uuid,'route.png',(_,args)=>{
 })
 assert.deepEqual(calls,[['simctl','io',uuid,'screenshot','route.png'],['simctl','io',uuid,'screenshot','--display=1','route.png']])
 assert.throws(()=>capture(uuid,'route.png',()=>({status:1,stderr:'device offline'})),/device offline/)
+const {captureFresh}=require('../mobile/ios-simulator.cjs')
+const tmpShots=fs.mkdtempSync(path.join(os.tmpdir(),'dakka-sim-test-'))
+const target=path.join(tmpShots,'fixture.png')
+const icon=fs.readFileSync(path.join(mobile,'ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png'))
+const attempts=[]
+const timeout={status:null,error:Object.assign(Error('timeout'),{code:'ETIMEDOUT'})}
+captureFresh(uuid,target,(_,args,opts)=>{
+ assert.equal(opts.timeout,60000)
+ attempts.push(args.at(-1))
+ fs.writeFileSync(args.at(-1),attempts.length===1?icon.subarray(0,200):icon,{flag:'wx'})
+ return attempts.length===1?timeout:{status:0}
+})
+assert.equal(new Set(attempts).size,2)
+assert(fs.readFileSync(target).equals(icon))
+assert.throws(()=>captureFresh(uuid,target,()=>assert.fail()),/already exists/)
+let retries=0
+assert.throws(()=>captureFresh(uuid,target+'.timeout',()=>{retries++;return timeout}),/timeout/)
+assert.equal(retries,2)
+assert.throws(()=>captureFresh(uuid,target+'.partial',(_,args)=>{
+ fs.writeFileSync(args.at(-1),icon.subarray(0,200))
+ return {status:0}
+}),/Incomplete screenshot/)
+assert(!fs.existsSync(target+'.partial'))
+const shell=fs.readFileSync(path.join(mobile,'codemagic.sh'),'utf8')
+assert(shell.indexOf('dakka-login-captured')>shell.indexOf('--check-size'))
+assert(swift.includes('fileExists(atPath: NSTemporaryDirectory() + "dakka-login-captured")'))
+assert(swift.indexOf('dakka-login-captured')<swift.indexOf('button.click()'))
+console.log('PASS login capture handshake, bounded timeout recovery and incomplete PNG rejection')
 console.log('PASS phone preference, primary display fallback and capture failure propagation')
 assert.equal(createPhone((_,args)=>args[1]==='list'?{status:0,stdout:JSON.stringify(inventory)}:
  args[3].endsWith('18')?{status:147,stderr:'Incompatible device'}:{status:0,stdout:uuid}),uuid)

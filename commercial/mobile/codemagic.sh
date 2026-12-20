@@ -72,6 +72,7 @@ if [[ "$mode" == simulator ]]; then
       test -s "$data/tmp/dakka-ready" || { echo "Foreground staging login not confirmed"; exit 1; }
       [[ "$(cat "$data/tmp/dakka-ready")" == "$locale" ]] || exit 1
       echo "PASS foreground staging login visible in $locale"
+      printf '%s' "$locale" > "$data/tmp/dakka-login-captured"
       for n in {1..75}; do
         [[ -s "$data/tmp/dakka-map-ready" ]] && break
         sleep 1

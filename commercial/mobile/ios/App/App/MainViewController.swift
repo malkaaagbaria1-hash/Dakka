@@ -45,26 +45,35 @@ class MainViewController: CAPBridgeViewController {
                 """) { result, _ in
                 if result as? Bool == true {
                     try? locale.write(toFile: NSTemporaryDirectory() + "dakka-ready", atomically: true, encoding: .utf8)
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
-                        guard web.url?.scheme == "https",
-                              web.url?.host == "staging-188-191-147-129.sslip.io" else { return }
-                        // Exercise the actual landing-page action, including plugin discovery.
-                        web.evaluateJavaScript("""
-                            (() => {
-                                const button = document.querySelector('button[data-action=nativeRoute]')
-                                if (!button || button.disabled || !button.offsetWidth || !button.offsetHeight) return false
-                                button.scrollIntoView({block:'center'})
-                                button.click()
-                                return true
-                            })()
-                            """) { clicked, _ in
-                                if clicked as? Bool == true {
-                                    try? "clicked".write(toFile: NSTemporaryDirectory() + "dakka-route-click", atomically: true, encoding: .utf8)
-                                }
-                            }
-                    }
+                    self.waitForLoginCapture(remaining: 185)
                 } else { self.checkLogin(remaining: remaining - 1) }
             }
+        }
+    }
+    // simctl can take longer than the UI transition on a cold simulator.
+    private func waitForLoginCapture(remaining: Int) {
+        guard remaining > 0 else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+            guard let self = self, let web = self.webView,
+                  web.url?.scheme == "https", (web.url?.port ?? 443) == 443,
+                  web.url?.host == "staging-188-191-147-129.sslip.io" else { return }
+            guard FileManager.default.fileExists(atPath: NSTemporaryDirectory() + "dakka-login-captured") else {
+                self.waitForLoginCapture(remaining: remaining - 1)
+                return
+            }
+            web.evaluateJavaScript("""
+                (() => {
+                    const button = document.querySelector('button[data-action=nativeRoute]')
+                    if (!button || button.disabled || !button.offsetWidth || !button.offsetHeight) return false
+                    button.scrollIntoView({block:'center'})
+                    button.click()
+                    return true
+                })()
+                """) { clicked, _ in
+                    if clicked as? Bool == true {
+                        try? "clicked".write(toFile: NSTemporaryDirectory() + "dakka-route-click", atomically: true, encoding: .utf8)
+                    }
+                }
         }
     }
 #endif

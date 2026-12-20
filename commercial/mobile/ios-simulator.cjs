@@ -78,18 +78,40 @@ function createPhone(run=require('node:child_process').spawnSync,group){
  throw Error('No compatible iPhone and available iOS runtime')
 }
 function capture(device,file,run=require('node:child_process').spawnSync){
- const shot=(...options)=>run('xcrun',['simctl','io',device,'screenshot',...options,file],{encoding:'utf8',timeout:30000})
+ const shot=(...options)=>run('xcrun',['simctl','io',device,'screenshot',...options,file],{encoding:'utf8',timeout:60000})
  let result=shot()
  if(result.status!==0){
   const primary=String(result.stderr).match(/^\s*--display=(\d+)\s+[^\r\n]*\(primary\)\s+/m)
   if(primary&&/Cannot choose between/.test(result.stderr))result=shot('--display='+primary[1])
  }
+ if(result.error)throw result.error
  assert.equal(result.status,0,'Simulator screenshot failed: '+result.stderr)
+}
+function captureFresh(device,file,run){
+ // A killed process can leave a partial PNG. Never publish it as the completed shot.
+ assert(!fs.existsSync(file),'Capture target already exists')
+ for(let attempt=1;attempt<=2;attempt++){
+  const tmp=file+'.attempt-'+attempt+'.png'
+  assert(!fs.existsSync(tmp),'Capture attempt already exists')
+  try{capture(device,tmp,run)}
+  catch(e){
+   if(attempt===1&&e.code==='ETIMEDOUT'){
+    console.error('simctl timed out, retrying once with a fresh output path')
+    continue
+   }
+   throw e
+  }
+  const bytes=fs.readFileSync(tmp)
+  assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a')
+  assert.equal(bytes.subarray(-12).toString('hex'),'0000000049454e44ae426082','Incomplete screenshot')
+  fs.copyFileSync(tmp,file,fs.constants.COPYFILE_EXCL)
+  return
+ }
 }
 if(require.main===module){
  if(process.argv[2]==='--create-phone')console.log(createPhone(undefined,process.argv[3]))
  else if(process.argv[2]==='--check-size')console.log('PASS simulator dimensions',process.argv[3],checkSize(process.argv[3],fs.readFileSync(process.argv[4])))
- else if(process.argv[2]==='--capture')capture(process.argv[3],process.argv[4])
+ else if(process.argv[2]==='--capture')captureFresh(process.argv[3],process.argv[4])
  else prepare(process.argv[2])
 }
-module.exports={prepare,candidates,createPhone,capture,displayCandidates,checkSize}
+module.exports={prepare,candidates,createPhone,capture,captureFresh,displayCandidates,checkSize}
