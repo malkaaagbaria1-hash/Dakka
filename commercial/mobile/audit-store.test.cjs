@@ -1,6 +1,34 @@
 'use strict'
 const test=require('node:test'),assert=require('node:assert/strict'),audit=require('./audit-store.cjs')
 const ctx={app:'123',id:'v1',rows:['he','en-US'].map(locale=>({id:locale,attributes:{locale}}))}
+test('market audit reports selection, open reviews and classification without names or identifiers',async()=>{
+ const data={
+  'apps/123/appInfos':[{id:'draft',attributes:{appStoreState:'PREPARE_FOR_SUBMISSION'}}],
+  'appInfos/draft':{attributes:{appStoreAgeRating:'FOUR_PLUS'},relationships:{primaryCategory:{data:{id:'PRIVATE'}},ageRatingDeclaration:{data:null}}},
+  'apps/123/appAvailabilityV2':{id:'availability'},
+  'appAvailabilities/availability/territoryAvailabilities':['ISR','USA'].map(id=>({attributes:{available:id==='ISR'},relationships:{territory:{data:{id}}}})),
+  'apps/123/reviewSubmissions':['COMPLETE','IN_REVIEW','PRIVATE'].map(state=>({attributes:{state,platform:'IOS'}}))
+ }
+ const get=async(path,fields,options)=>{
+  if(path.endsWith('territoryAvailabilities'))assert.deepEqual(options,{version:2,include:'territory',limit:200})
+  return data[path]
+ }
+ const lines=await audit.market(ctx,get)
+ assert.doesNotMatch(lines.join(' '),/PRIVATE/)
+ assert.match(lines[0],/category=present declaration=absent/)
+ assert.equal(lines[1],'MARKET distribution IsraelSelected=true selectedCount=1')
+ assert.equal(lines[2],'MARKET review iOSrecords=3 unresolved=2')
+ data['apps/123/reviewSubmissions']=[]
+ data['appAvailabilities/availability/territoryAvailabilities'].shift()
+ const partial=await audit.market(ctx,get)
+ assert.equal(partial[1],'MARKET distribution unavailable')
+ assert.equal(partial[2],'MARKET review iOSrecords=0 unresolved=0')
+})
+test('provider and permission failures are not reported as empty records',async()=>{
+ const lines=await audit.market(ctx,async()=>{throw Error('PRIVATE')})
+ assert.equal(lines.filter(l=>l.endsWith(' unavailable')).length,3)
+ assert.doesNotMatch(lines.join(' '),/PRIVATE/)
+})
 test('isolated transport uses GET only, rejects redirects and suppresses remote error text',async t=>{
  const {generateKeyPairSync}=require('node:crypto')
  const {privateKey}=generateKeyPairSync('ec',{namedCurve:'prime256v1'})

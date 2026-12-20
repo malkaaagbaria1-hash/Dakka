@@ -70,8 +70,11 @@ function appleHeaders(){
  catch{throw new AuditFailure('signing')}
  return {Authorization:'Bearer '+payload+'.'+sig.toString('base64url')}
 }
-async function apple(path,fields){
- const url=new URL('https://api.appstoreconnect.apple.com/v1/'+path)
+async function apple(path,fields,{version=1,include,limit}={}){
+ if(![1,2].includes(version))throw Error()
+ const url=new URL('https://api.appstoreconnect.apple.com/v'+version+'/'+path)
+ if(include)url.searchParams.set('include',include)
+ if(limit)url.searchParams.set('limit',limit)
  for(const [type,names] of Object.entries(fields))url.searchParams.set('fields['+type+']',names)
  const r=await fetch(url,{method:'GET',redirect:'error',signal:AbortSignal.timeout(12000),
   headers:appleHeaders()})
@@ -79,6 +82,43 @@ async function apple(path,fields){
  const json=await r.json()
  if(json.links?.next||json.data===undefined)throw Error()
  return json.data
+}
+async function market({app},get=apple){
+ const base='apps/'+identifier(app)+'/'
+ const lines=[]
+ const check=async(label,read)=>{
+  try{lines.push('MARKET '+label+' '+await read())}
+  catch(e){lines.push('MARKET '+label+(e instanceof AuditFailure?' '+e.message:'')+' unavailable')}
+ }
+ await check('classification',async()=>{
+  const infos=await get(base+'appInfos',{appInfos:'appStoreState'})
+  const drafts=infos.filter(i=>i.attributes.appStoreState==='PREPARE_FOR_SUBMISSION')
+  if(drafts.length!==1)throw Error()
+  const info=await get('appInfos/'+identifier(drafts[0].id),{appInfos:'appStoreAgeRating,primaryCategory,ageRatingDeclaration'},{include:'primaryCategory,ageRatingDeclaration'})
+  const present=name=>{
+   const data=info.relationships?.[name]?.data
+   return data===null?'absent':data?.id?'present':'unknown'
+  }
+  const rating=info.attributes.appStoreAgeRating
+  return 'category='+present('primaryCategory')+' declaration='+present('ageRatingDeclaration')+' ageRating='+
+   (rating==null?'absent':/^(FOUR|NINE|TWELVE|THIRTEEN|SIXTEEN|SEVENTEEN|EIGHTEEN)_PLUS$/.test(rating)?rating:'unconfirmed')
+ })
+ await check('distribution',async()=>{
+  const availability=await get(base+'appAvailabilityV2',{appAvailabilities:'availableInNewTerritories'})
+  if(availability===null)return 'not configured'
+  const territories=await get('appAvailabilities/'+identifier(availability.id)+'/territoryAvailabilities',
+   {territoryAvailabilities:'available,territory'},{version:2,include:'territory',limit:200})
+  const israel=territories.filter(t=>t.relationships?.territory?.data?.id==='ISR')
+  if(israel.length!==1||typeof israel[0].attributes.available!=='boolean')throw Error()
+  return 'IsraelSelected='+israel[0].attributes.available+' selectedCount='+territories.filter(t=>t.attributes.available===true).length
+ })
+ await check('review',async()=>{
+  const reviews=await get(base+'reviewSubmissions',{reviewSubmissions:'platform,state'})
+  if(!Array.isArray(reviews)||reviews.some(r=>!r.attributes.platform||!r.attributes.state))throw Error()
+  const ios=reviews.filter(r=>r.attributes.platform==='IOS')
+  return 'iOSrecords='+ios.length+' unresolved='+ios.filter(r=>!['COMPLETE','CANCELED'].includes(r.attributes.state)).length
+ })
+ return lines
 }
 async function coverage({app,id,rows},get=apple){
  const version='appStoreVersions/'+identifier(id)+'/'
@@ -131,6 +171,7 @@ async function coverage({app,id,rows},get=apple){
 }
 module.exports=audit
 module.exports.coverage=coverage
+module.exports.market=market
 module.exports.apple=apple
 module.exports.appleHeaders=appleHeaders
 module.exports.identifier=identifier
@@ -138,7 +179,8 @@ if(require.main===module)try{
  if(process.argv.length!==2)throw Error()
  const context={}
  for(const line of audit(read,context))console.log(line)
- if(context.id)coverage(context).then(lines=>{
+ if(context.id)Promise.all([coverage(context),market(context)]).then(results=>{
+  const lines=results.flat()
   for(const line of lines)console.log(line)
   if(lines.some(l=>l.endsWith(' unavailable')))process.exitCode=1
  }).catch(()=>{console.error('DRAFT coverage unavailable');process.exitCode=1})
