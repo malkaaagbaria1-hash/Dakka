@@ -139,9 +139,9 @@ workflows:
         script: |
           set -eu
           if [ -d commercial/mobile ]; then cd commercial; fi
-          node mobile/check-processing.cjs --beta-9
-  ios-connect-9:
-    name: Dakka 1.0 build 9 upload only without review
+          node mobile/check-processing.cjs --beta-10
+  ios-connect-10:
+    name: Dakka 1.0 build 10 upload only without review
     instance_type: mac_mini_m2
     max_build_duration: 25
     integrations:
@@ -160,8 +160,8 @@ workflows:
           if [ -d commercial/mobile ]; then cd commercial; fi
           node --test mobile/check-processing.test.cjs
           next=$(bash mobile/ios-build-number.sh)
-          test "$next" = 9 || { echo "Version already in use or inventory changed. Stop."; exit 1; }
-          DAKKA_APPROVED_CHANNEL=app-store DAKKA_IOS_BUILD=9 bash mobile/codemagic.sh app-store
+          test "$next" = 10 || { echo "Version already in use or inventory changed. Stop."; exit 1; }
+          DAKKA_APPROVED_CHANNEL=app-store DAKKA_IOS_BUILD=10 bash mobile/codemagic.sh app-store
     artifacts:
       - build/ios/*.ipa
       - build/ios/*.dSYM.zip
