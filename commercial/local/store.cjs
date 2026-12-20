@@ -66,5 +66,20 @@ module.exports=function store(path=':memory:',router=null){
   queue=job.catch(()=>{})
   return job
  }
- return {run,db,subscribe}
+ // Notification registrations outlive sessions. Revoke the old device grants
+ // in the same transaction as credential rotation, even from the offline CLI.
+ function rotateCredentials(uid,oldSalt,salt,digest){
+  db.exec('BEGIN IMMEDIATE')
+  try{
+   const updated=db.prepare('UPDATE accounts SET salt=?,password=? WHERE uid=? AND salt=?').run(salt,digest,uid,oldSalt)
+   if(updated.changes!==1){db.exec('ROLLBACK');return false}
+   db.prepare("DELETE FROM docs WHERE c='dispatchDevices' AND json_extract(v,'$.uid')=?").run(uid)
+   if(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='push_subs'").get()){
+    db.prepare('DELETE FROM push_subs WHERE uid=?').run(uid)
+   }
+   db.exec('COMMIT')
+   return true
+  }catch(e){db.exec('ROLLBACK');throw e}
+ }
+ return {run,db,subscribe,rotateCredentials}
 }

@@ -43,10 +43,10 @@ async function main([cmd,...args]){
   return
  }
  if(cmd==='reset'){
-  const email=String(args[0]||'').toLowerCase(),row=db.prepare('SELECT uid FROM accounts WHERE email=?').get(email)
+  const email=String(args[0]||'').toLowerCase(),row=db.prepare('SELECT uid,salt FROM accounts WHERE email=?').get(email)
   if(!row)throw Error('No such account')
   const pw=password(),salt=crypto.randomUUID()
-  db.prepare('UPDATE accounts SET salt=?,password=? WHERE uid=?').run(salt,crypto.scryptSync(pw,salt,32).toString('hex'),row.uid)
+  if(!store.rotateCredentials(row.uid,row.salt,salt,crypto.scryptSync(pw,salt,32).toString('hex')))throw Error('Account changed, check before retrying')
   console.log('New password   '+email+'   '+pw+'   (all sessions signed out)')
   return
  }

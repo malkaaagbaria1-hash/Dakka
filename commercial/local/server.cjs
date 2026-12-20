@@ -512,7 +512,7 @@ async function handler(req,res){
    if(!pilot||!passwordMatches(String(d.current||''),row))return send({error:'Login'},401)
    if(!passwordOK(d.password))return send({error:'Invalid text'},400)
    const salt=crypto.randomUUID()
-   db.prepare('UPDATE accounts SET salt=?,password=? WHERE uid=?').run(salt,hashPassword(d.password,salt),user.uid)
+   if(!store.rotateCredentials(user.uid,row.salt,salt,hashPassword(d.password,salt)))return send({error:'Login'},401)
    for(const {id} of sessions.revokeUser(user.uid))hub.remove(id)
    return send({token:sessions.issue({uid:user.uid,salt})})
   }

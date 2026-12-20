@@ -1453,7 +1453,15 @@ function render(b){
  if(pilot){
   const f=panel(root,'password',true),cur=input(f,'current','','password'),pw=input(f,'password','','password')
   f.querySelector('summary').textContent=tr('','שינוי סיסמה','Change password')
-  button(f,'save',async()=>{await api('password',{current:cur.value,password:pw.value});notice.textContent='✓'})
+  button(f,'save',async()=>{
+   await api('password',{current:cur.value,password:pw.value})
+   cur.value='';pw.value=''
+   nativePushFor=null
+   delete sessionStorage.dakkaPush
+   delete sessionStorage.dakkaWebPush
+   await refresh()
+   notice.textContent='✓'
+  })
   // In-app account deletion (App Store / Google Play requirement).
   deletionPanel()
  }
