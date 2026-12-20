@@ -26,9 +26,25 @@ class MainViewController: CAPBridgeViewController {
                 self.checkLogin(remaining: remaining - 1)
                 return
             }
-            web.evaluateJavaScript("['input[name=email]', 'input[name=password]', 'button[data-action=login]'].every(s => Array.from(document.querySelectorAll(s)).some(e => e.offsetWidth && e.offsetHeight))") { result, _ in
+            let locale = ProcessInfo.processInfo.environment["DAKKA_SMOKE_LOCALE"] == "en" ? "en" : "he"
+            web.evaluateJavaScript("""
+                (() => {
+                    const target = '\(locale)'
+                    const select = document.querySelector('#lang')
+                    const login = ['input[name=email]', 'input[name=password]', 'button[data-action=login]']
+                    if (!select || !login.every(s => Array.from(document.querySelectorAll(s)).some(e => e.offsetWidth && e.offsetHeight))) return false
+                    if (document.documentElement.lang !== target) {
+                        if (select.value !== target) {
+                            select.value = target
+                            select.dispatchEvent(new Event('change', {bubbles:true}))
+                        }
+                        return false
+                    }
+                    return select.value === target && document.documentElement.dir === (target === 'en' ? 'ltr' : 'rtl')
+                })()
+                """) { result, _ in
                 if result as? Bool == true {
-                    try? "ready".write(toFile: NSTemporaryDirectory() + "dakka-ready", atomically: true, encoding: .utf8)
+                    try? locale.write(toFile: NSTemporaryDirectory() + "dakka-ready", atomically: true, encoding: .utf8)
                     DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
                         guard web.url?.scheme == "https",
                               web.url?.host == "staging-188-191-147-129.sslip.io" else { return }
@@ -169,7 +185,7 @@ private final class DeliveryRouteController: UIViewController, MKMapViewDelegate
             if ProcessInfo.processInfo.environment["DAKKA_SMOKE"] == "1" &&
                 self.map.annotations.compactMap({ ($0 as? MKPointAnnotation)?.title }).sorted() == ["A", "B"] &&
                 self.map.overlays.contains(where: { $0 is MKPolyline }) {
-                try? "ready".write(toFile: NSTemporaryDirectory() + "dakka-map-ready", atomically: true, encoding: .utf8)
+                try? (self.english ? "en" : "he").write(toFile: NSTemporaryDirectory() + "dakka-map-ready", atomically: true, encoding: .utf8)
             }
             #endif
         }

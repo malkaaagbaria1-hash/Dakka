@@ -2,6 +2,27 @@
 'use strict'
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),cp=require('node:child_process')
 const mobile=path.resolve(__dirname,'../mobile')
+const swift=fs.readFileSync(path.join(mobile,'ios/App/App/MainViewController.swift'),'utf8')
+const probe=swift.split('web.evaluateJavaScript("""')[1].split('"""')[0]
+assert(probe.includes('\\(locale)'))
+for(const target of ['he','en']){
+ const select={value:'he',dispatchEvent:e=>{assert.equal(e.type,'change');changes++}}
+ let changes=0,visible=false
+ const document={documentElement:{lang:'he',dir:'rtl'},querySelector:s=>s==='#lang'?select:null,
+  querySelectorAll:()=>visible?[{offsetWidth:10,offsetHeight:10}]:[]}
+ const evaluate=()=>require('node:vm').runInNewContext(probe.replace('\\(locale)',target),{document,Event})
+ assert.equal(evaluate(),false)
+ assert.equal(changes,0)
+ visible=true
+ assert.equal(evaluate(),target==='he')
+ assert.equal(changes,target==='he'?0:1)
+ document.documentElement.lang=target
+ document.documentElement.dir=target==='en'?'rtl':'ltr'
+ assert.equal(evaluate(),false)
+ document.documentElement.dir=target==='en'?'ltr':'rtl'
+ assert.equal(evaluate(),true)
+}
+console.log('PASS simulator language selection waits for login and correct page direction')
 const {prepare}=require('../mobile/ios-simulator.cjs')
 const {candidates,createPhone}=require('../mobile/ios-simulator.cjs')
 const prefix='com.apple.CoreSimulator.SimDeviceType.',runtime='com.apple.CoreSimulator.SimRuntime.iOS-27-2'

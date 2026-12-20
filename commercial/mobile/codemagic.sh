@@ -50,6 +50,8 @@ if [[ "$mode" == simulator ]]; then
     checker="$source_dir/../tests/ios-capture"
     npm ci --prefix "$checker" --ignore-scripts --no-audit --no-fund
     node --test "$checker/check.test.cjs"
+    locale="${DAKKA_SIMULATOR_LOCALE:-he}"
+    [[ "$locale" == he || "$locale" == en ]] || exit 1
     route_failures=0
     for group in medium large; do
       # Use a fresh simulator only. No real accounts or customer data.
@@ -58,7 +60,7 @@ if [[ "$mode" == simulator ]]; then
       trap 'xcrun simctl shutdown "$device" >/dev/null 2>&1 || true' EXIT
       xcrun simctl bootstatus "$device" -b
       xcrun simctl install "$device" "$app"
-      SIMCTL_CHILD_DAKKA_SMOKE=1 xcrun simctl launch "$device" app.dakka.delivery
+      SIMCTL_CHILD_DAKKA_SMOKE=1 SIMCTL_CHILD_DAKKA_SMOKE_LOCALE="$locale" xcrun simctl launch "$device" app.dakka.delivery
       data=$(xcrun simctl get_app_container "$device" app.dakka.delivery data)
       for n in {1..55}; do
         [[ -s "$data/tmp/dakka-ready" ]] && break
@@ -68,7 +70,8 @@ if [[ "$mode" == simulator ]]; then
       test -s "$out/Dakka-$group-staging-launch.png"
       node "$source_dir/ios-simulator.cjs" --check-size "$group" "$out/Dakka-$group-staging-launch.png"
       test -s "$data/tmp/dakka-ready" || { echo "Foreground staging login not confirmed"; exit 1; }
-      echo "PASS foreground staging login visible"
+      [[ "$(cat "$data/tmp/dakka-ready")" == "$locale" ]] || exit 1
+      echo "PASS foreground staging login visible in $locale"
       for n in {1..75}; do
         [[ -s "$data/tmp/dakka-map-ready" ]] && break
         sleep 1
@@ -86,7 +89,8 @@ if [[ "$mode" == simulator ]]; then
         if node "$checker/check.cjs" "$group" "$raw" "$checked"; then rendered=1; break; fi
       done
       if [[ "$rendered" == 1 && -s "$data/tmp/dakka-map-ready" && -s "$checked" ]]; then
-        echo "PASS native MapKit road directions and both annotations on $group"
+        [[ "$(cat "$data/tmp/dakka-map-ready")" == "$locale" ]] || exit 1
+        echo "PASS native MapKit road directions and both annotations on $group in $locale"
       else
         echo "Native MapKit route or rendered background not confirmed on $group"
         route_failures=$((route_failures + 1))
