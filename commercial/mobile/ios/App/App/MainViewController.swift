@@ -101,6 +101,8 @@ private final class DeliveryRouteController: UIViewController, MKMapViewDelegate
     var english = false
     private let map = MKMapView()
     private var directions: MKDirections?
+    private var timeout: DispatchWorkItem?
+    private var hasRoute = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -126,31 +128,81 @@ private final class DeliveryRouteController: UIViewController, MKMapViewDelegate
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        guard directions == nil, points.count == 2 else { return }
+        guard !hasRoute, directions == nil, points.count == 2 else { return }
         map.showAnnotations(map.annotations, animated: false)
+        requestRoute(retries: 1)
+    }
+
+    private func requestRoute(retries: Int) {
+        guard view.window != nil, points.count == 2, directions == nil, !hasRoute else { return }
+        navigationItem.title = english ? "Finding route…" : "מחפש מסלול…"
         let request = MKDirections.Request()
         request.source = MKMapItem(placemark: MKPlacemark(coordinate: points[0]))
         request.destination = MKMapItem(placemark: MKPlacemark(coordinate: points[1]))
         request.transportType = .automobile
         let query = MKDirections(request: request)
         directions = query
-        query.calculate { [weak self] response, _ in
-            guard let self = self, self.view.window != nil else { return }
+        // A cold simulator or a poor connection can leave directions pending indefinitely.
+        let deadline = DispatchWorkItem { [weak self, weak query] in
+            guard let self = self, let query = query, self.directions === query else { return }
+            self.cancelRequest()
+            self.routeFailed(retries: retries)
+        }
+        timeout = deadline
+        DispatchQueue.main.asyncAfter(deadline: .now() + 28, execute: deadline)
+        query.calculate { [weak self, weak query] response, error in
+            guard let self = self, let query = query, self.directions === query else { return }
+            self.timeout?.cancel()
+            self.timeout = nil
+            self.directions = nil
+            guard self.view.window != nil else { return }
             guard let route = response?.routes.first, route.polyline.pointCount > 1 else {
-                self.navigationItem.title = self.english ? "Route unavailable" : "המסלול אינו זמין"
+                let transient = (error as NSError?)?.domain == NSURLErrorDomain
+                self.routeFailed(retries: transient ? retries : 0)
                 return
             }
+            self.hasRoute = true
             self.map.addOverlay(route.polyline)
             self.map.setVisibleMapRect(route.polyline.boundingMapRect, edgePadding: UIEdgeInsets(top: 85, left: 45, bottom: 60, right: 45), animated: false)
             self.navigationItem.title = String(format: "%.1f %@", route.distance / 1000, self.english ? "km" : "ק״מ")
             #if DEBUG && targetEnvironment(simulator)
-            if ProcessInfo.processInfo.environment["DAKKA_SMOKE"] == "1" && self.map.annotations.count == 2 {
+            if ProcessInfo.processInfo.environment["DAKKA_SMOKE"] == "1" &&
+                self.map.annotations.compactMap({ ($0 as? MKPointAnnotation)?.title }).sorted() == ["A", "B"] &&
+                self.map.overlays.contains(where: { $0 is MKPolyline }) {
                 try? "ready".write(toFile: NSTemporaryDirectory() + "dakka-map-ready", atomically: true, encoding: .utf8)
             }
             #endif
         }
     }
-    @objc private func closeRoute() { directions?.cancel(); dismiss(animated: true) }
+    private func cancelRequest() {
+        timeout?.cancel()
+        timeout = nil
+        let current = directions
+        directions = nil
+        current?.cancel()
+    }
+    private func routeFailed(retries: Int) {
+        guard view.window != nil else { return }
+        if retries > 0 {
+            requestRoute(retries: retries - 1)
+            return
+        }
+        let retry = UIButton(type: .system)
+        retry.setTitle(english ? "Retry route" : "נסה שוב", for: .normal)
+        retry.addTarget(self, action: #selector(retryRoute), for: .touchUpInside)
+        retry.sizeToFit()
+        navigationItem.titleView = retry
+        navigationItem.title = english ? "Route unavailable" : "המסלול אינו זמין"
+    }
+    @objc private func retryRoute() {
+        navigationItem.titleView = nil
+        requestRoute(retries: 0)
+    }
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        cancelRequest()
+    }
+    @objc private func closeRoute() { cancelRequest(); dismiss(animated: true) }
     @objc private func navigate() {
         let items = points.map { MKMapItem(placemark: MKPlacemark(coordinate: $0)) }
         MKMapItem.openMaps(with: items, launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeDriving])
@@ -158,6 +210,7 @@ private final class DeliveryRouteController: UIViewController, MKMapViewDelegate
     func mapView(_ mapView: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
         guard let pin = annotation as? MKPointAnnotation else { return nil }
         let marker = MKMarkerAnnotationView(annotation: pin, reuseIdentifier: nil)
+        marker.displayPriority = .required
         marker.glyphText = pin.title
         marker.markerTintColor = pin.title == "A" ? UIColor(red: 0.46, green: 0.27, blue: 0.81, alpha: 1) : UIColor(red: 0.22, green: 0.52, blue: 0, alpha: 1)
         return marker

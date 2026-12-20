@@ -47,6 +47,7 @@ if [[ "$mode" == simulator ]]; then
   node -e "require('assert').strictEqual(require(process.argv[1]).server.url,process.argv[2])" "$app/capacitor.config.json" "$expected_origin"
   ditto -c -k --keepParent "$app" "$out/Dakka-simulator.zip"
   if [[ "${DAKKA_SIMULATOR_SMOKE:-0}" == 1 ]]; then
+    route_failures=0
     for group in medium large; do
       # Use a fresh simulator only. No real accounts or customer data.
       device=$(node "$source_dir/ios-simulator.cjs" --create-phone "$group")
@@ -65,21 +66,26 @@ if [[ "$mode" == simulator ]]; then
       node "$source_dir/ios-simulator.cjs" --check-size "$group" "$out/Dakka-$group-staging-launch.png"
       test -s "$data/tmp/dakka-ready" || { echo "Foreground staging login not confirmed"; exit 1; }
       echo "PASS foreground staging login visible"
-      for n in {1..40}; do
+      for n in {1..75}; do
         [[ -s "$data/tmp/dakka-map-ready" ]] && break
         sleep 1
       done
-      sleep 2
+      sleep 5
       node "$source_dir/ios-simulator.cjs" --capture "$device" "$out/Dakka-$group-native-route.png"
       test -s "$out/Dakka-$group-native-route.png"
       node "$source_dir/ios-simulator.cjs" --check-size "$group" "$out/Dakka-$group-native-route.png"
       test -s "$data/tmp/dakka-route-click" || { echo "Staging route button not confirmed"; exit 1; }
       echo "PASS staging native route button click"
-      test -s "$data/tmp/dakka-map-ready" || { echo "Native MapKit route not confirmed"; exit 1; }
-      echo "PASS native MapKit road directions and both annotations"
+      if test -s "$data/tmp/dakka-map-ready"; then
+        echo "PASS native MapKit road directions and both annotations on $group"
+      else
+        echo "Native MapKit route not confirmed on $group"
+        route_failures=$((route_failures + 1))
+      fi
       xcrun simctl shutdown "$device"
       trap - EXIT
     done
+    test "$route_failures" -eq 0 || exit 1
   fi
   exit 0
 fi
